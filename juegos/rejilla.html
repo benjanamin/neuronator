@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<title>Rejillas - Neuronator</title>
+<meta name="description" content="Sudoku, killer, kenken, termometros, mayor que, kakuro y binairo. Cada puzzle sale al azar y con una sola solucion.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/rejilla.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar" data-volver="../index.html"></header>
+
+<main class="wrap">
+  <div class="segmentos" id="juegos" role="group" aria-label="Juego"></div>
+  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad" style="margin-top:6px"></div>
+  <div id="tablero"></div>
+</main>
+
+<script src="../assets/js/rng.js"></script>
+<script src="../assets/js/catalogo.js"></script>
+<script src="../assets/js/motor.js"></script>
+<script src="../assets/js/variantes.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/rejilla-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var ORDEN = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
+  var CORTOS = {
+    clasico: 'Clasico',
+    killer: 'Killer',
+    kenken: 'KenKen',
+    termo: 'Termos',
+    desigualdad: 'Mayor que',
+    kakuro: 'Kakuro',
+    binairo: 'Binairo',
+  };
+
+  var params = new URLSearchParams(location.search);
+  var guardado = Neuro.cargar().ultimaRejilla || {};
+  var juego = params.get('juego') || guardado.juego || 'clasico';
+  var nivel = params.get('nivel') || guardado.nivel || 'medio';
+  if (ORDEN.indexOf(juego) < 0) juego = 'clasico';
+  if (Variantes.NIVELES.indexOf(nivel) < 0) nivel = 'medio';
+
+  // Boton de menu en la barra, a la derecha y con 48 px de alto.
+  var btnMenu = Neuro.el('button', {
+    clase: 'volver',
+    type: 'button',
+    'aria-label': 'Mas opciones',
+    html: '&#8943;',
+    onclick: abrirMenu,
+  });
+  Neuro.barra(Variantes.CATALOGO[juego].nombre, btnMenu);
+  Neuro.registrarSW('../sw.js');
+
+  var tablero = RejillaUI.crear({
+    raiz: document.getElementById('tablero'),
+    alCargar: function (p) {
+      Neuro.$('#topbar h1').textContent = p.catalogo ? p.catalogo.nombre : CORTOS[juego];
+    },
+  });
+
+  function segmentos(contenedor, opciones, actual, alElegir) {
+    contenedor.innerHTML = '';
+    opciones.forEach(function (op) {
+      contenedor.appendChild(
+        Neuro.el('button', {
+          type: 'button',
+          texto: op.texto,
+          'aria-pressed': op.valor === actual ? 'true' : 'false',
+          onclick: function () {
+            alElegir(op.valor);
+          },
+        })
+      );
+    });
+  }
+
+  function pintarSelectores() {
+    segmentos(
+      document.getElementById('juegos'),
+      ORDEN.map(function (j) {
+        return { valor: j, texto: CORTOS[j] };
+      }),
+      juego,
+      function (v) {
+        juego = v;
+        aplicar();
+      }
+    );
+    segmentos(
+      document.getElementById('niveles'),
+      Variantes.NIVELES.map(function (n) {
+        return { valor: n, texto: n.charAt(0).toUpperCase() + n.slice(1) };
+      }),
+      nivel,
+      function (v) {
+        nivel = v;
+        aplicar();
+      }
+    );
+  }
+
+  function aplicar(forzarNuevo) {
+    pintarSelectores();
+    var e = Neuro.cargar();
+    e.ultimaRejilla = { juego: juego, nivel: nivel };
+    Neuro.guardar();
+    Neuro.urlEstado('?juego=' + juego + '&nivel=' + nivel);
+    Neuro.$('#topbar h1').textContent = Variantes.CATALOGO[juego].nombre;
+    tablero.cargar(juego, nivel, null, { forzarNuevo: !!forzarNuevo });
+  }
+
+  // --------------------------------------------------------------- menu ---
+
+  function abrirMenu() {
+    var cuerpo = Neuro.el('div');
+    var acciones = [
+      {
+        texto: 'Puzzle nuevo',
+        nota: 'Otro al azar, del mismo juego y nivel.',
+        fn: function () {
+          aplicar(true);
+        },
+      },
+      {
+        texto: 'Empezar este de cero',
+        nota: 'Borra lo escrito y deja las pistas de salida.',
+        fn: function () {
+          tablero.reiniciar();
+        },
+      },
+      {
+        texto: 'Rellenar las notas',
+        nota: 'Apunta los candidatos simples en cada celda vacia.',
+        fn: function () {
+          tablero.rellenarNotas();
+        },
+      },
+      { texto: 'Ajustes', nota: 'Errores al instante, reloj, forma de escribir.', fn: abrirAjustes },
+      { texto: 'Como se juega', nota: 'Las reglas de esta variante.', fn: abrirReglas },
+    ];
+    acciones.forEach(function (a) {
+      var b = Neuro.el('button', {
+        clase: 'boton ancho',
+        type: 'button',
+        style: 'justify-content:flex-start;flex-direction:column;align-items:flex-start;padding:10px 14px;margin-bottom:8px;height:auto;min-height:56px',
+        onclick: function () {
+          cerrar();
+          a.fn();
+        },
+      });
+      b.appendChild(Neuro.el('span', { texto: a.texto, style: 'font-weight:600' }));
+      b.appendChild(Neuro.el('small', { texto: a.nota, style: 'color:var(--fg-dim);font-weight:400' }));
+      cuerpo.appendChild(b);
+    });
+    var p = Neuro.panel({ titulo: 'Opciones', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+    function cerrar() {
+      p.cerrar();
+    }
+  }
+
+  function abrirAjustes() {
+    var cuerpo = Neuro.el('div');
+    var lista = [
+      {
+        clave: 'marcarErrores',
+        texto: 'Marcar errores al instante',
+        nota: 'Apagado por defecto. Corregir sobre la marcha quita el trabajo de comprobar.',
+      },
+      { clave: 'mostrarReloj', texto: 'Mostrar el reloj', nota: 'Si la prisa molesta, apagalo.' },
+      {
+        clave: 'numeroPrimero',
+        texto: 'Escribir con el numero primero',
+        nota: 'Eliges un digito y luego tocas todas las celdas donde va.',
+      },
+      {
+        clave: 'resaltarIguales',
+        texto: 'Resaltar los numeros iguales',
+        nota: 'Al elegir una celda, se iluminan los demas con el mismo valor.',
+      },
+    ];
+    lista.forEach(function (a) {
+      var caja = Neuro.el('input', { type: 'checkbox' });
+      caja.checked = !!Neuro.ajuste(a.clave);
+      caja.addEventListener('change', function () {
+        Neuro.ajuste(a.clave, caja.checked);
+        tablero.repintar();
+      });
+      var fila = Neuro.el('label', { clase: 'ajuste' }, [
+        Neuro.el('span', {}, [
+          Neuro.el('span', { texto: a.texto }),
+          Neuro.el('small', { texto: a.nota }),
+        ]),
+        caja,
+      ]);
+      cuerpo.appendChild(fila);
+    });
+    Neuro.panel({ titulo: 'Ajustes', cuerpo: cuerpo, botones: [{ texto: 'Listo', principal: true }] });
+  }
+
+  var REGLAS = {
+    clasico:
+      'Cada fila, cada columna y cada bloque de 3x3 lleva los digitos del 1 al 9 sin repetir ninguno.',
+    killer:
+      'Las reglas del sudoku, mas las zonas punteadas: los numeros de cada zona suman la cifra pequena de su esquina, y dentro de una zona no se repite ningun digito.',
+    kenken:
+      'Cada fila y cada columna llevan los numeros del 1 al tamano de la rejilla sin repetir. Cada jaula tiene un objetivo y una operacion: los numeros de la jaula tienen que dar ese resultado. Aqui si se puede repetir un digito dentro de la jaula, siempre que fila y columna lo permitan.',
+    termo:
+      'Las reglas del sudoku, mas los termometros: desde el circulo (el bulbo) hacia la punta, los numeros van creciendo. Nunca se repiten ni se quedan igual.',
+    desigualdad:
+      'Las reglas del sudoku, mas los signos entre celdas vecinas. El signo apunta siempre hacia el numero menor.',
+    kakuro:
+      'Cada serie de celdas blancas suma el numero de su cabecera: el de arriba a la derecha manda en la serie horizontal, el de abajo a la izquierda en la vertical. Dentro de una misma serie no se repite ningun digito. Solo se usan del 1 al 9.',
+    binairo:
+      'Solo hay ceros y unos. Cada fila y cada columna llevan la misma cantidad de cada uno. Nunca puede haber tres iguales seguidos. Y no hay dos filas iguales, ni dos columnas iguales.',
+  };
+
+  function abrirReglas() {
+    var cuerpo = Neuro.el('div');
+    cuerpo.appendChild(Neuro.el('p', { texto: REGLAS[juego] }));
+    cuerpo.appendChild(
+      Neuro.el('p', {
+        clase: 'nota',
+        texto:
+          'Entrena: ' +
+          Variantes.CATALOGO[juego].entrena.toLowerCase() +
+          '. Ningun puzzle aparece sin que el motor haya comprobado que tiene una sola solucion.',
+      })
+    );
+    Neuro.panel({
+      titulo: Variantes.CATALOGO[juego].nombre,
+      cuerpo: cuerpo,
+      botones: [{ texto: 'Cerrar', principal: true }],
+    });
+  }
+
+  aplicar(false);
+})();
+</script>
+
+</body>
+</html>

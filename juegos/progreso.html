@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<title>Progreso - Neuronator</title>
+<meta name="description" content="Como va cada juego, la racha y las palabras que mas se te resisten.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+.juego-fila {
+  background: var(--bg-card); border: 1px solid var(--line);
+  border-radius: var(--radio); padding: 12px 14px; margin-bottom: 10px;
+}
+.juego-fila header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.juego-fila h3 { margin: 0; font-size: 16px; flex: 1; }
+.juego-fila .valor { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.juego-fila .detalle { color: var(--fg-dim); font-size: 13px; margin: 2px 0 6px; }
+.calendario { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 8px; }
+.calendario i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
+.calendario i.hecho { background: var(--accent); }
+.falladas { margin: 6px 0 0; padding: 0; list-style: none; }
+.falladas li { border-bottom: 1px solid var(--line); padding: 7px 0; font-size: 14px;
+  display: flex; gap: 10px; align-items: baseline; }
+.falladas li:last-child { border-bottom: 0; }
+.falladas strong { flex: 1; font-size: 16px; }
+.falladas span { color: var(--fg-dim); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar" data-volver="../index.html"></header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>Progreso</h1>
+    <p>Lo que importa es tu propia linea en el tiempo, no el numero suelto de hoy.</p>
+  </div>
+
+  <section>
+    <div class="cifras" id="cabecera"></div>
+    <p class="nota">Los ultimos 28 dias. Cada cuadrado es un dia.</p>
+    <div class="calendario" id="calendario"></div>
+  </section>
+
+  <h2 class="seccion">Por juego</h2>
+  <div id="juegos"></div>
+
+  <h2 class="seccion">Ortografia</h2>
+  <div id="orto"></div>
+
+  <div class="botonera" style="margin-top:28px">
+    <button class="boton" type="button" id="borrar">Borrar todo mi progreso</button>
+  </div>
+
+  <footer class="sitio">
+    <p>Todo esto vive solo en este telefono, en el almacenamiento del navegador. No sale de aqui y nadie mas lo ve.</p>
+  </footer>
+</main>
+
+<script src="../data/bundle.js"></script>
+<script src="../assets/js/catalogo.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/ortografia.js"></script>
+<script src="../assets/js/entrenamiento.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  Neuro.barra('Progreso');
+  Neuro.registrarSW('../sw.js');
+
+  var REJILLAS = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
+  var ATENCION = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia'];
+
+  function nombreDe(juego) {
+    if (Catalogo.rejillas[juego]) return Catalogo.rejillas[juego].nombre;
+    if (Entrenamiento.JUEGOS[juego]) return Entrenamiento.JUEGOS[juego].nombre;
+    if (juego === 'ortografia') return 'Ortografia';
+    return juego;
+  }
+
+  // ---------------------------------------------------------- cabecera ---
+
+  function pintarCabecera() {
+    var hist = Neuro.historial();
+    var total = 0;
+    var ultimos = 0;
+    var hoy = Neuro.hoy();
+    for (var j in hist) {
+      total += hist[j].length;
+      for (var i = 0; i < hist[j].length; i++) if (hist[j][i].f === hoy) ultimos++;
+    }
+    var caja = document.getElementById('cabecera');
+    caja.innerHTML = '';
+    [
+      { n: Neuro.racha(), pie: 'dias seguidos' },
+      { n: ultimos, pie: 'partidas hoy' },
+      { n: total, pie: 'partidas en total' },
+    ].forEach(function (c) {
+      caja.appendChild(
+        Neuro.el('div', {}, [
+          Neuro.el('strong', { texto: String(c.n) }),
+          Neuro.el('small', { texto: c.pie }),
+        ])
+      );
+    });
+
+    var cal = document.getElementById('calendario');
+    cal.innerHTML = '';
+    var dias = Object.create(null);
+    var e = Neuro.cargar();
+    for (var d = 0; d < e.dias.length; d++) dias[e.dias[d]] = 1;
+    for (var k = 27; k >= 0; k--) {
+      var clave = Neuro.diaMenos(k);
+      cal.appendChild(Neuro.el('i', { clase: dias[clave] ? 'hecho' : '', title: clave }));
+    }
+  }
+
+  // ----------------------------------------------------------- juegos ---
+
+  function resumeJuego(juego) {
+    var h = Neuro.historial(juego);
+    if (!h.length) return null;
+    var ultimos = h.slice(-30);
+    var fila = Neuro.el('div', { clase: 'juego-fila' });
+
+    var aciertos = ultimos
+      .filter(function (x) {
+        return typeof x.acierto === 'number';
+      })
+      .map(function (x) {
+        return x.acierto;
+      });
+    var tiempos = ultimos
+      .filter(function (x) {
+        return x.ms;
+      })
+      .map(function (x) {
+        return x.ms;
+      });
+
+    var titular, serie, etiqueta;
+    if (aciertos.length) {
+      titular = Neuro.porcentaje(aciertos[aciertos.length - 1]);
+      serie = aciertos;
+      etiqueta = 'acierto';
+    } else if (tiempos.length) {
+      titular = Neuro.reloj(tiempos[tiempos.length - 1]);
+      // Para el tiempo se invierte, asi la linea sube cuando mejoras.
+      var max = Math.max.apply(null, tiempos);
+      serie = tiempos.map(function (t) {
+        return max - t;
+      });
+      etiqueta = 'tiempo';
+    } else {
+      titular = String(ultimos.length);
+      serie = [];
+      etiqueta = 'partidas';
+    }
+
+    var cab = Neuro.el('header', {}, [
+      Neuro.el('h3', { texto: nombreDe(juego) }),
+      Neuro.el('span', { clase: 'valor', texto: titular }),
+    ]);
+    fila.appendChild(cab);
+
+    var detalle = ultimos.length + (ultimos.length === 1 ? ' partida' : ' partidas');
+    if (etiqueta === 'acierto' && aciertos.length > 3) {
+      var mitad = Math.floor(aciertos.length / 2);
+      var antes = media(aciertos.slice(0, mitad));
+      var ahora = media(aciertos.slice(mitad));
+      var delta = Math.round((ahora - antes) * 100);
+      if (Math.abs(delta) >= 3) {
+        detalle += ' - ' + (delta > 0 ? 'subiste ' : 'bajaste ') + Math.abs(delta) + ' puntos';
+      }
+    }
+    if (tiempos.length) detalle += ' - mejor ' + Neuro.reloj(Math.min.apply(null, tiempos));
+    fila.appendChild(Neuro.el('p', { clase: 'detalle', texto: detalle }));
+
+    if (serie.length > 1) fila.appendChild(Neuro.sparkline(serie, { titulo: nombreDe(juego) }));
+    return fila;
+  }
+
+  function media(l) {
+    var s = 0;
+    for (var i = 0; i < l.length; i++) s += l[i];
+    return l.length ? s / l.length : 0;
+  }
+
+  function pintarJuegos() {
+    var caja = document.getElementById('juegos');
+    caja.innerHTML = '';
+    var hubo = false;
+    REJILLAS.concat(['ortografia'], ATENCION).forEach(function (j) {
+      var fila = resumeJuego(j);
+      if (fila) {
+        caja.appendChild(fila);
+        hubo = true;
+      }
+    });
+    if (!hubo) {
+      caja.appendChild(
+        Neuro.el('p', {
+          clase: 'nota',
+          texto: 'Todavia no hay partidas. Juega una y vuelve: aqui se ve como evoluciona cada cosa.',
+        })
+      );
+    }
+  }
+
+  // ------------------------------------------------------- ortografia ---
+
+  function pintarOrto() {
+    var caja = document.getElementById('orto');
+    caja.innerHTML = '';
+    var r = Ortografia.resumen();
+    var cifras = Neuro.el('div', { clase: 'cifras' });
+    [
+      { n: r.repaso, pie: 'tocan hoy' },
+      { n: r.sabidas, pie: 'ya fijadas' },
+      { n: r.nuevas, pie: 'sin ver' },
+    ].forEach(function (c) {
+      cifras.appendChild(
+        Neuro.el('div', {}, [
+          Neuro.el('strong', { texto: String(c.n) }),
+          Neuro.el('small', { texto: c.pie }),
+        ])
+      );
+    });
+    caja.appendChild(cifras);
+
+    var peores = Ortografia.masFalladas(12);
+    if (!peores.length) {
+      caja.appendChild(
+        Neuro.el('p', { clase: 'nota', texto: 'Aun no has fallado ninguna. Empieza una ronda.' })
+      );
+      return;
+    }
+    caja.appendChild(Neuro.el('p', { clase: 'nota', texto: 'Las que mas se te resisten:' }));
+    var ul = Neuro.el('ul', { clase: 'falladas' });
+    peores.forEach(function (x) {
+      var texto = x.item.tipo === 'par' ? x.item.opciones[x.item.correcta] : x.item.palabra;
+      ul.appendChild(
+        Neuro.el('li', {}, [
+          Neuro.el('strong', { texto: texto }),
+          Neuro.el('span', { texto: x.fallos + (x.fallos === 1 ? ' fallo' : ' fallos') }),
+          Neuro.el('span', { texto: 'caja ' + x.caja }),
+        ])
+      );
+    });
+    caja.appendChild(ul);
+  }
+
+  // ------------------------------------------------------------ borrar ---
+
+  document.getElementById('borrar').addEventListener('click', function () {
+    Neuro.panel({
+      titulo: 'Borrar todo?',
+      texto:
+        'Se va la racha, el historial, las partidas a medias y el repaso de ortografia. No se puede deshacer.',
+      botones: [
+        {
+          texto: 'Si, borrar',
+          accion: function () {
+            Neuro.olvidarTodo();
+            location.reload();
+          },
+        },
+        { texto: 'Cancelar', principal: true },
+      ],
+    });
+  });
+
+  pintarCabecera();
+  pintarJuegos();
+  pintarOrto();
+})();
+</script>
+
+</body>
+</html>

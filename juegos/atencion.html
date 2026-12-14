@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<title>Atencion - Neuronator</title>
+<meta name="description" content="N-back, Stroop, calculo en cadena, lectura y retencion, ruta alternante y secuencia espacial.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/atencion.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar" data-volver="../index.html"></header>
+
+<main class="wrap">
+  <div class="segmentos" id="juegos" role="group" aria-label="Juego"></div>
+  <div class="pista-juego">
+    <div class="marcador" id="marcador"></div>
+    <div class="zona-juego" id="zona"></div>
+    <div class="acciones-juego" id="acciones"></div>
+  </div>
+</main>
+
+<script src="../data/bundle.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/entrenamiento.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var ORDEN = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia'];
+  var CORTOS = {
+    nback: 'N-back',
+    stroop: 'Stroop',
+    calculo: 'Calculo',
+    lectura: 'Lectura',
+    ruta: 'Ruta',
+    secuencia: 'Secuencia',
+  };
+
+  var params = new URLSearchParams(location.search);
+  var juego = params.get('juego') || Neuro.cargar().ultimaAtencion || 'nback';
+  if (ORDEN.indexOf(juego) < 0) juego = 'nback';
+
+  var zona = document.getElementById('zona');
+  var acciones = document.getElementById('acciones');
+  var marcador = document.getElementById('marcador');
+  var corriendo = null;
+
+  Neuro.barra(Entrenamiento.JUEGOS[juego].nombre, Neuro.el('button', {
+    clase: 'volver',
+    type: 'button',
+    'aria-label': 'Como se juega',
+    html: '&#8943;',
+    onclick: abrirReglas,
+  }));
+  Neuro.registrarSW('../sw.js');
+
+  function pintarSelector() {
+    var caja = document.getElementById('juegos');
+    caja.innerHTML = '';
+    ORDEN.forEach(function (j) {
+      caja.appendChild(
+        Neuro.el('button', {
+          type: 'button',
+          texto: CORTOS[j],
+          'aria-pressed': j === juego ? 'true' : 'false',
+          onclick: function () {
+            juego = j;
+            var e = Neuro.cargar();
+            e.ultimaAtencion = j;
+            Neuro.guardar();
+            Neuro.urlEstado('?juego=' + j);
+            arrancar();
+          },
+        })
+      );
+    });
+  }
+
+  // El contrato que cada juego recibe.
+  var ctx = {
+    zona: zona,
+    acciones: acciones,
+    marcador: function (cifras) {
+      marcador.innerHTML = '';
+      cifras.forEach(function (c) {
+        marcador.appendChild(
+          Neuro.el('div', {}, [
+            Neuro.el('strong', { texto: String(c.valor) }),
+            Neuro.el('small', { texto: c.pie }),
+          ])
+        );
+      });
+    },
+    cargarNivel: function (clave, defecto) {
+      var n = Neuro.cargar().niveles || {};
+      return n[clave] === undefined ? defecto : n[clave];
+    },
+    guardarNivel: function (clave, valor) {
+      var e = Neuro.cargar();
+      if (!e.niveles) e.niveles = {};
+      e.niveles[clave] = valor;
+      Neuro.guardar();
+    },
+    terminar: terminar,
+  };
+
+  function arrancar() {
+    if (corriendo && corriendo.parar) corriendo.parar();
+    pintarSelector();
+    var def = Entrenamiento.JUEGOS[juego];
+    Neuro.$('#topbar h1').textContent = def.nombre;
+    zona.innerHTML = '';
+    acciones.innerHTML = '';
+    marcador.innerHTML = '';
+    corriendo = def.crear(ctx);
+  }
+
+  function terminar(resultado) {
+    var def = Entrenamiento.JUEGOS[juego];
+    var datos = { acierto: resultado.acierto, juego: juego };
+    if (resultado.ms) datos.ms = resultado.ms;
+    for (var k in resultado.extra || {}) datos[k] = resultado.extra[k];
+    Neuro.registrar(juego, datos);
+
+    zona.innerHTML = '';
+    acciones.innerHTML = '';
+    var caja = Neuro.el('div', { clase: 'remate' });
+    caja.appendChild(
+      Neuro.el('div', { clase: 'resultado' }, [
+        Neuro.el('div', { clase: 'cifra', texto: Neuro.porcentaje(resultado.acierto) }),
+        Neuro.el('div', { clase: 'pie', texto: 'de acierto en ' + def.nombre }),
+      ])
+    );
+    var cifras = Neuro.el('div', { clase: 'cifras' });
+    (resultado.cifras || []).forEach(function (c) {
+      cifras.appendChild(
+        Neuro.el('div', {}, [
+          Neuro.el('strong', { texto: String(c.valor) }),
+          Neuro.el('small', { texto: c.pie }),
+        ])
+      );
+    });
+    caja.appendChild(cifras);
+    if (resultado.nota) caja.appendChild(Neuro.el('p', { clase: 'nota', texto: resultado.nota }));
+    zona.appendChild(caja);
+
+    acciones.appendChild(
+      Neuro.el('div', { clase: 'botonera' }, [
+        Neuro.el('button', {
+          clase: 'boton principal grande',
+          type: 'button',
+          texto: 'Otra ronda',
+          style: 'flex:1',
+          onclick: arrancar,
+        }),
+        Neuro.el('a', {
+          clase: 'boton grande',
+          href: '../index.html',
+          texto: 'Volver',
+          style: 'flex:1;text-decoration:none',
+        }),
+      ])
+    );
+  }
+
+  function abrirReglas() {
+    var def = Entrenamiento.JUEGOS[juego];
+    var cuerpo = Neuro.el('div');
+    cuerpo.appendChild(Neuro.el('p', { texto: def.reglas }));
+    cuerpo.appendChild(
+      Neuro.el('p', {
+        clase: 'nota',
+        texto:
+          'Entrena: ' +
+          def.entrena.toLowerCase() +
+          '. Se nota sobre todo en esta misma tarea; el salto a la vida diaria es mas limitado.',
+      })
+    );
+    Neuro.panel({ titulo: def.nombre, cuerpo: cuerpo, botones: [{ texto: 'Cerrar', principal: true }] });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && corriendo && corriendo.parar) corriendo.parar();
+  });
+
+  arrancar();
+})();
+</script>
+
+</body>
+</html>

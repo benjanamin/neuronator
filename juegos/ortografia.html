@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<title>Ortografia - Neuronator</title>
+<meta name="description" content="Letra que falta, pares confusos y tildes, con repaso espaciado: lo que fallas vuelve pronto.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/ortografia.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar" data-volver="../index.html"></header>
+
+<main class="wrap">
+  <div class="segmentos" id="modos" role="group" aria-label="Modo"></div>
+  <div class="ronda">
+    <div class="avance">
+      <span id="cuenta">0 / 0</span>
+      <span class="barra"><i id="barra"></i></span>
+      <span id="aciertos"></span>
+    </div>
+    <div class="pregunta" id="pregunta"></div>
+    <div class="opciones" id="opciones"></div>
+  </div>
+</main>
+
+<script src="../data/bundle.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/ortografia.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var LARGO = 15; // una ronda corta: unos cuatro minutos
+
+  var params = new URLSearchParams(location.search);
+  var modo = params.get('modo') || Neuro.cargar().ultimoModoOrto || 'todo';
+  if (!Ortografia.MODOS[modo]) modo = 'todo';
+
+  var ronda = [];
+  var pos = 0;
+  var aciertos = 0;
+  var falladas = [];
+  var contestada = false;
+  var crono = Neuro.cronometro();
+
+  var elPregunta = document.getElementById('pregunta');
+  var elOpciones = document.getElementById('opciones');
+  var elCuenta = document.getElementById('cuenta');
+  var elBarra = document.getElementById('barra');
+  var elAciertos = document.getElementById('aciertos');
+
+  Neuro.barra('Ortografia', Neuro.el('button', {
+    clase: 'volver',
+    type: 'button',
+    'aria-label': 'Mas opciones',
+    html: '&#8943;',
+    onclick: abrirMenu,
+  }));
+  Neuro.registrarSW('../sw.js');
+
+  // --------------------------------------------------------- selectores ---
+
+  function pintarModos() {
+    var caja = document.getElementById('modos');
+    caja.innerHTML = '';
+    Object.keys(Ortografia.MODOS).forEach(function (k) {
+      caja.appendChild(
+        Neuro.el('button', {
+          type: 'button',
+          texto: Ortografia.MODOS[k].nombre,
+          'aria-pressed': k === modo ? 'true' : 'false',
+          onclick: function () {
+            modo = k;
+            var e = Neuro.cargar();
+            e.ultimoModoOrto = k;
+            Neuro.guardar();
+            Neuro.urlEstado('?modo=' + k);
+            empezar();
+          },
+        })
+      );
+    });
+  }
+
+  // ------------------------------------------------------------- ronda ---
+
+  function empezar() {
+    pintarModos();
+    ronda = Ortografia.armarRonda(modo, LARGO);
+    pos = 0;
+    aciertos = 0;
+    falladas = [];
+    crono.poner(0);
+    crono.iniciar();
+    if (!ronda.length) {
+      elOpciones.innerHTML = '';
+      elPregunta.innerHTML = '';
+      elPregunta.appendChild(
+        Neuro.el('p', { clase: 'pie-pregunta', texto: 'No hay palabras de este tipo en el banco.' })
+      );
+      return;
+    }
+    mostrar();
+  }
+
+  function mostrar() {
+    contestada = false;
+    var item = ronda[pos];
+    var q = Ortografia.pregunta(item);
+
+    elCuenta.textContent = pos + 1 + ' / ' + ronda.length;
+    elBarra.style.width = Math.round((pos / ronda.length) * 100) + '%';
+    elAciertos.textContent = pos ? Math.round((aciertos / pos) * 100) + '%' : '';
+
+    elPregunta.innerHTML = '';
+    var enunciado = Neuro.el('div', { clase: 'enunciado' + (q.tipo === 'par' ? ' frase' : '') });
+
+    if (q.tipo === 'letra') {
+      enunciado.appendChild(document.createTextNode(q.muestra.slice(0, q.marcaDesde)));
+      enunciado.appendChild(
+        Neuro.el('span', { clase: 'hueco', texto: q.muestra.slice(q.marcaDesde, q.marcaHasta) })
+      );
+      enunciado.appendChild(document.createTextNode(q.muestra.slice(q.marcaHasta)));
+    } else if (q.tipo === 'par') {
+      var trozos = q.muestra.split('___');
+      enunciado.appendChild(document.createTextNode(trozos[0]));
+      enunciado.appendChild(Neuro.el('span', { clase: 'hueco', texto: '   ' }));
+      enunciado.appendChild(document.createTextNode(trozos[1] || ''));
+    } else {
+      enunciado.textContent = q.muestra;
+    }
+    elPregunta.appendChild(enunciado);
+
+    var pie = {
+      letra: 'Que va en el hueco?',
+      par: 'Cual de las dos?',
+      tilde: 'Donde va la tilde, si es que lleva?',
+    }[q.tipo];
+    elPregunta.appendChild(Neuro.el('p', { clase: 'pie-pregunta', texto: pie }));
+
+    elOpciones.innerHTML = '';
+    elOpciones.className = 'opciones' + (q.opciones.length > 3 ? ' muchas' : '');
+    elOpciones.style.setProperty('--cols', String(Math.min(q.opciones.length, q.opciones.length > 4 ? 4 : q.opciones.length)));
+    q.opciones.forEach(function (texto, i) {
+      elOpciones.appendChild(
+        Neuro.el('button', {
+          type: 'button',
+          texto: texto,
+          onclick: function () {
+            responder(i, q, item);
+          },
+        })
+      );
+    });
+  }
+
+  function responder(elegida, q, item) {
+    if (contestada) return;
+    contestada = true;
+    var acerto = elegida === q.correcta;
+    if (acerto) aciertos++;
+    else falladas.push(item);
+    Ortografia.anotar(item.id, acerto);
+
+    var botones = Array.prototype.slice.call(elOpciones.querySelectorAll('button'));
+    botones.forEach(function (b, i) {
+      b.disabled = true;
+      if (i === q.correcta) b.classList.add('bien');
+      else if (i === elegida) b.classList.add('mal');
+    });
+
+    if (acerto) {
+      // Al acertar no hace falta pararse: se pasa solo.
+      setTimeout(siguiente, 450);
+      return;
+    }
+
+    // Al fallar si: aqui esta el aprendizaje, y por eso espera un toque.
+    var caja = Neuro.el('div', { clase: 'veredicto mal' });
+    caja.appendChild(Neuro.el('h3', { texto: 'Se escribe asi' }));
+    var correcta = Neuro.el('div', { clase: 'correcta' });
+    pintarSolucion(correcta, q, item);
+    caja.appendChild(correcta);
+    caja.appendChild(Neuro.el('p', { texto: item.regla }));
+    if (item.ejemplos && item.ejemplos.length) {
+      caja.appendChild(Neuro.el('p', { clase: 'ejemplos', texto: 'Compara: ' + item.ejemplos.join(', ') }));
+    }
+    caja.appendChild(
+      Neuro.el('p', {
+        clase: 'ejemplos',
+        texto: 'Esta vuelve a salir en esta misma ronda y manana otra vez.',
+      })
+    );
+    elPregunta.appendChild(caja);
+
+    // La palabra fallada vuelve mas adelante en la misma ronda.
+    var masTarde = Math.min(ronda.length, pos + 4);
+    ronda.splice(masTarde, 0, item);
+
+    elOpciones.appendChild(
+      Neuro.el('button', {
+        clase: 'seguir',
+        type: 'button',
+        texto: 'Seguir',
+        onclick: siguiente,
+      })
+    );
+  }
+
+  /* Resalta la parte que importa dentro de la palabra correcta. */
+  function pintarSolucion(caja, q, item) {
+    if (item.tipo === 'letra') {
+      caja.appendChild(document.createTextNode(item.palabra.slice(0, item.hueco[0])));
+      caja.appendChild(Neuro.el('em', { texto: item.palabra.slice(item.hueco[0], item.hueco[1]) }));
+      caja.appendChild(document.createTextNode(item.palabra.slice(item.hueco[1])));
+    } else if (item.tipo === 'par') {
+      var trozos = item.frase.split('___');
+      caja.appendChild(document.createTextNode(trozos[0]));
+      caja.appendChild(Neuro.el('em', { texto: item.opciones[item.correcta] }));
+      caja.appendChild(document.createTextNode(trozos[1] || ''));
+    } else {
+      var pelada = Ortografia.sinTildes(item.palabra);
+      if (item.correcta === null) {
+        caja.appendChild(document.createTextNode(pelada));
+        caja.appendChild(Neuro.el('em', { texto: ' (sin tilde)' }));
+      } else {
+        caja.appendChild(document.createTextNode(pelada.slice(0, item.correcta)));
+        caja.appendChild(Neuro.el('em', { texto: Ortografia.CON_TILDE[pelada[item.correcta]] }));
+        caja.appendChild(document.createTextNode(pelada.slice(item.correcta + 1)));
+      }
+    }
+  }
+
+  function siguiente() {
+    pos++;
+    if (pos >= ronda.length) return terminar();
+    mostrar();
+  }
+
+  function terminar() {
+    var ms = crono.parar();
+    var total = ronda.length;
+    var acierto = total ? aciertos / total : 0;
+    Neuro.registrar('ortografia', { acierto: acierto, ms: ms, total: total, modo: modo });
+
+    elBarra.style.width = '100%';
+    elCuenta.textContent = total + ' / ' + total;
+    elOpciones.innerHTML = '';
+    elPregunta.innerHTML = '';
+
+    var caja = Neuro.el('div', { clase: 'resultado' });
+    caja.appendChild(Neuro.el('div', { clase: 'cifra', texto: Neuro.porcentaje(acierto) }));
+    caja.appendChild(
+      Neuro.el('div', { clase: 'pie', texto: aciertos + ' de ' + total + ' en ' + Neuro.reloj(ms) })
+    );
+    elPregunta.appendChild(caja);
+
+    if (falladas.length) {
+      var titulo = Neuro.el('p', {
+        clase: 'pie-pregunta',
+        texto: 'Estas vuelven manana. Es a proposito: repetirlas espaciadas es lo que las fija.',
+      });
+      elPregunta.appendChild(titulo);
+      var lista = Neuro.el('ul', { clase: 'falladas' });
+      var vistas = {};
+      falladas.forEach(function (it) {
+        if (vistas[it.id]) return;
+        vistas[it.id] = 1;
+        var li = Neuro.el('li');
+        li.appendChild(
+          Neuro.el('strong', {
+            texto: it.tipo === 'par' ? it.opciones[it.correcta] : it.palabra,
+          })
+        );
+        li.appendChild(Neuro.el('span', { texto: it.regla }));
+        lista.appendChild(li);
+      });
+      elPregunta.appendChild(lista);
+    } else {
+      elPregunta.appendChild(
+        Neuro.el('p', { clase: 'pie-pregunta', texto: 'Ronda limpia, sin fallos.' })
+      );
+    }
+
+    elOpciones.style.setProperty('--cols', '2');
+    elOpciones.appendChild(
+      Neuro.el('button', { type: 'button', texto: 'Otra ronda', onclick: empezar })
+    );
+    elOpciones.appendChild(
+      Neuro.el('a', {
+        clase: 'boton',
+        href: '../index.html',
+        texto: 'Volver',
+        style: 'min-height:60px;text-decoration:none',
+      })
+    );
+  }
+
+  // --------------------------------------------------------------- menu ---
+
+  function abrirMenu() {
+    var r = Ortografia.resumen();
+    var cuerpo = Neuro.el('div');
+    cuerpo.appendChild(
+      Neuro.el('div', { clase: 'cifras' }, [
+        Neuro.el('div', {}, [
+          Neuro.el('strong', { texto: String(r.repaso) }),
+          Neuro.el('small', { texto: 'tocan hoy' }),
+        ]),
+        Neuro.el('div', {}, [
+          Neuro.el('strong', { texto: String(r.nuevas) }),
+          Neuro.el('small', { texto: 'sin ver' }),
+        ]),
+        Neuro.el('div', {}, [
+          Neuro.el('strong', { texto: String(r.sabidas) }),
+          Neuro.el('small', { texto: 'ya fijadas' }),
+        ]),
+      ])
+    );
+    cuerpo.appendChild(
+      Neuro.el('p', {
+        clase: 'nota',
+        texto:
+          'Banco de ' +
+          r.total +
+          ' palabras. Lo que fallas vuelve el mismo dia; lo que aciertas tarda 1, 3, 7 y 21 dias en volver.',
+      })
+    );
+
+    var peores = Ortografia.masFalladas(8);
+    if (peores.length) {
+      cuerpo.appendChild(Neuro.el('p', { clase: 'seccion', texto: 'Las que mas se te resisten' }));
+      var ul = Neuro.el('ul', { clase: 'falladas' });
+      peores.forEach(function (x) {
+        var li = Neuro.el('li');
+        li.appendChild(
+          Neuro.el('strong', {
+            texto: x.item.tipo === 'par' ? x.item.opciones[x.item.correcta] : x.item.palabra,
+          })
+        );
+        li.appendChild(Neuro.el('span', { texto: x.fallos + ' fallos' }));
+        ul.appendChild(li);
+      });
+      cuerpo.appendChild(ul);
+    }
+
+    Neuro.panel({
+      titulo: 'Como va el repaso',
+      cuerpo: cuerpo,
+      botones: [{ texto: 'Cerrar', principal: true }],
+    });
+  }
+
+  empezar();
+})();
+</script>
+
+</body>
+</html>

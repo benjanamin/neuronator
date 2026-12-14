@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<title>Neuronator</title>
+<meta name="description" content="Sudoku y variantes, ortografia con repaso espaciado y juegos de atencion. Sin anuncios, sin cuenta y sin conexion.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+/* Solo lo propio de la portada. */
+.bloques { display: grid; gap: 10px; }
+.bloque {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg-card); border: 1px solid var(--line);
+  border-radius: var(--radio); padding: 12px 14px;
+  text-decoration: none; color: inherit; min-height: 64px;
+}
+.bloque:active { background: var(--bg-alto); }
+.bloque .marca {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid var(--line-fuerte); display: flex;
+  align-items: center; justify-content: center; font-size: 15px; color: var(--fg-tenue);
+}
+.bloque.hecho .marca { border-color: var(--ok); color: var(--ok); }
+.bloque .texto { flex: 1; min-width: 0; }
+.bloque .texto strong { display: block; font-size: 16px; }
+.bloque .texto small { color: var(--fg-dim); font-size: 13px; }
+.bloque .flecha { color: var(--fg-tenue); font-size: 20px; }
+.cabecera-racha { display: flex; align-items: baseline; gap: 8px; }
+.cabecera-racha strong { font-size: 20px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>Neuronator</h1>
+    <a class="volver" href="juegos/progreso.html" aria-label="Progreso">&#9680;</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <h1>Hoy toca esto</h1>
+    <p id="intro">Tres bloques, unos doce minutos. Es la misma tanda todo el dia, asi que puedes dejarla a medias y volver.</p>
+  </div>
+
+  <div class="bloques" id="sesion"></div>
+
+  <section>
+    <div class="cabecera-racha">
+      <strong id="racha">0 dias</strong>
+      <span class="nota">seguidos</span>
+    </div>
+    <div class="racha" id="semana"></div>
+  </section>
+
+  <h2 class="seccion">Rejillas</h2>
+  <div class="tarjetas" id="rejillas"></div>
+
+  <h2 class="seccion">Palabras</h2>
+  <div class="tarjetas" id="palabras"></div>
+
+  <h2 class="seccion">Atencion y memoria</h2>
+  <div class="tarjetas" id="atencion"></div>
+
+  <div class="aviso franco">
+    <p><strong>Lo que esto hace y lo que no.</strong> Los estudios encuentran mejoras reales en memoria de trabajo y velocidad de procesamiento, pero con una condicion: cada juego mejora sobre todo la habilidad que entrena. El salto a la vida diaria es mas limitado de lo que promete la publicidad del genero.</p>
+    <p>Lo que si tiene respaldo fuerte es el repaso espaciado del modo Ortografia: recuperar de memoria y espaciar en el tiempo son las dos tecnicas de estudio con mas evidencia.</p>
+  </div>
+
+  <div class="aviso">
+    <p>Sin anuncios, sin cuenta, sin notificaciones y sin conexion. Todo lo que juegas se guarda solo en este telefono. Perder un dia no borra nada.</p>
+  </div>
+
+  <footer class="sitio">
+    <p>Pagina personal. En el telefono, usa <strong>Anadir a pantalla de inicio</strong>: se instala como aplicacion y funciona sin datos.</p>
+  </footer>
+
+</main>
+
+<script src="assets/js/rng.js"></script>
+<script src="assets/js/catalogo.js"></script>
+<script src="data/bundle.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/ortografia.js"></script>
+<script src="assets/js/entrenamiento.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  Neuro.registrarSW('sw.js');
+
+  var REJILLAS = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
+  var ATENCION = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia'];
+
+  // ------------------------------------------------------ sesion de hoy ---
+
+  /* La tanda sale de la fecha, asi que es la misma durante todo el dia y se
+     puede dejar a medias. Manana cambia sola. */
+  function sesionDeHoy() {
+    var rng = Rng.crear(Rng.semillaDelDia('sesion'));
+    var rejilla = rng.elegir(REJILLAS);
+    var nivel = rng.elegir(['facil', 'medio', 'medio', 'dificil']);
+    var atencion = rng.elegir(ATENCION);
+    return [
+      {
+        juego: rejilla,
+        titulo: Catalogo.rejillas[rejilla].nombre,
+        pie: Catalogo.rejillas[rejilla].entrena + ' - nivel ' + nivel,
+        href: 'juegos/rejilla.html?juego=' + rejilla + '&nivel=' + nivel,
+      },
+      {
+        juego: 'ortografia',
+        titulo: 'Ortografia',
+        pie: pieOrtografia(),
+        href: 'juegos/ortografia.html',
+      },
+      {
+        juego: atencion,
+        titulo: Entrenamiento.JUEGOS[atencion].nombre,
+        pie: Entrenamiento.JUEGOS[atencion].entrena,
+        href: 'juegos/atencion.html?juego=' + atencion,
+      },
+    ];
+  }
+
+  function pieOrtografia() {
+    var pend = Ortografia.pendientes();
+    if (pend > 0) return pend + ' palabras tocan hoy';
+    return 'Repaso espaciado de b/v, s/c/z y tildes';
+  }
+
+  /* Un bloque esta hecho si hay una partida suya anotada con fecha de hoy. */
+  function hechoHoy(juego) {
+    var h = Neuro.historial(juego);
+    var hoy = Neuro.hoy();
+    for (var i = h.length - 1; i >= 0; i--) if (h[i].f === hoy) return true;
+    return false;
+  }
+
+  function pintarSesion() {
+    var caja = document.getElementById('sesion');
+    caja.innerHTML = '';
+    var bloques = sesionDeHoy();
+    var hechos = 0;
+    bloques.forEach(function (b) {
+      var listo = hechoHoy(b.juego);
+      if (listo) hechos++;
+      caja.appendChild(
+        Neuro.el('a', { clase: 'bloque' + (listo ? ' hecho' : ''), href: b.href }, [
+          Neuro.el('span', { clase: 'marca', html: listo ? '&#10003;' : '&#9675;' }),
+          Neuro.el('span', { clase: 'texto' }, [
+            Neuro.el('strong', { texto: b.titulo }),
+            Neuro.el('small', { texto: b.pie }),
+          ]),
+          Neuro.el('span', { clase: 'flecha', html: '&#8250;' }),
+        ])
+      );
+    });
+    if (hechos === bloques.length) {
+      document.getElementById('intro').textContent =
+        'Los tres bloques de hoy estan hechos. Si quieres seguir, abajo tienes todo lo demas.';
+    }
+  }
+
+  // ------------------------------------------------------------- racha ---
+
+  function pintarRacha() {
+    var n = Neuro.racha();
+    document.getElementById('racha').textContent = n === 1 ? '1 dia' : n + ' dias';
+    var caja = document.getElementById('semana');
+    caja.innerHTML = '';
+    Neuro.semana().forEach(function (d) {
+      caja.appendChild(Neuro.el('i', { clase: d.hecho ? 'hecho' : '', title: d.dia }));
+    });
+  }
+
+  // ----------------------------------------------------------- catalogo ---
+
+  function tarjeta(titulo, resumen, entrena, href) {
+    return Neuro.el('a', { clase: 'tarjeta', href: href }, [
+      Neuro.el('h3', { texto: titulo }),
+      Neuro.el('p', { texto: resumen }),
+      entrena ? Neuro.el('span', { clase: 'entrena', texto: entrena }) : null,
+    ]);
+  }
+
+  function pintarCatalogo() {
+    var rej = document.getElementById('rejillas');
+    REJILLAS.forEach(function (j) {
+      var c = Catalogo.rejillas[j];
+      rej.appendChild(tarjeta(c.nombre, c.resumen, c.entrena, 'juegos/rejilla.html?juego=' + j));
+    });
+
+    var pal = document.getElementById('palabras');
+    var r = Ortografia.resumen();
+    pal.appendChild(
+      tarjeta(
+        'Ortografia',
+        'Letra que falta, pares confusos y tildes. ' +
+          r.total +
+          ' palabras, y las que fallas vuelven hasta que se quedan.',
+        'Memoria a largo plazo',
+        'juegos/ortografia.html'
+      )
+    );
+
+    var at = document.getElementById('atencion');
+    ATENCION.forEach(function (j) {
+      var d = Entrenamiento.JUEGOS[j];
+      at.appendChild(tarjeta(d.nombre, d.resumen, d.entrena, 'juegos/atencion.html?juego=' + j));
+    });
+  }
+
+  pintarSesion();
+  pintarRacha();
+  pintarCatalogo();
+})();
+</script>
+
+</body>
+</html>

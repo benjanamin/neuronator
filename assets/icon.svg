@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Neuronator">
+  <rect width="512" height="512" rx="104" fill="#0f1218"/>
+  <g stroke="#2a3142" stroke-width="10" stroke-linecap="round">
+    <path d="M128 213h256M128 299h256M213 128v256M299 128v256"/>
+  </g>
+  <rect x="128" y="128" width="256" height="256" rx="18" fill="none" stroke="#3d465e" stroke-width="14"/>
+  <rect x="222" y="222" width="68" height="68" rx="10" fill="#5ec8c0"/>
+  <circle cx="171" cy="171" r="13" fill="#5ec8c0" opacity="0.55"/>
+  <circle cx="341" cy="341" r="13" fill="#5ec8c0" opacity="0.55"/>
+  <circle cx="341" cy="171" r="13" fill="#5ec8c0" opacity="0.3"/>
+  <circle cx="171" cy="341" r="13" fill="#5ec8c0" opacity="0.3"/>
+</svg>

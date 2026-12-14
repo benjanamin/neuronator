@@ -1,0 +1,25 @@
+{
+  "name": "Neuronator",
+  "short_name": "Neuronator",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1218",
+  "theme_color": "#0f1218",
+  "lang": "es",
+  "description": "Sudoku y variantes, ortografia con repaso espaciado y juegos de atencion. Sin anuncios y sin conexion.",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Ortografia", "url": "./juegos/ortografia.html" },
+    { "name": "Sudoku", "url": "./juegos/rejilla.html?juego=clasico" },
+    { "name": "Progreso", "url": "./juegos/progreso.html" }
+  ]
+}

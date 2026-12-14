@@ -1,0 +1,426 @@
+/* Rejillas: sudoku, killer, kenken, termometros, mayor que, kakuro y binairo.
+
+   La rejilla se mide sola para caber a lo ancho sin scroll horizontal.
+   El teclado va pegado abajo, en la zona del pulgar. */
+
+.juego {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 60px);
+  min-height: calc(100dvh - 60px);
+}
+
+.zona-rejilla {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+/* --lado lo pone el JS. El resto se calcula a partir de ahi. */
+.rejilla {
+  --borde: 2px;
+  --celda: min(
+    calc((100vw - 28px - var(--borde) * 2) / var(--lado)),
+    calc((min(640px, 100vw) - 32px) / var(--lado)),
+    52px
+  );
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--lado), var(--celda));
+  grid-template-rows: repeat(var(--lado), var(--celda));
+  border: var(--borde) solid var(--line-fuerte);
+  border-radius: 4px;
+  background: var(--line);
+  gap: 0;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.celda {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-soft);
+  color: var(--fg);
+  font-size: calc(var(--celda) * 0.52);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: inset -1px -1px 0 0 var(--line);
+}
+
+/* Las pistas de salida no se pueden cambiar: se marcan con peso, no con color
+   solamente, para que se distingan sin depender de la vista del color. */
+.celda.dada {
+  font-weight: 700;
+  color: var(--fg);
+  background: var(--bg-alto);
+  cursor: default;
+}
+
+.celda.puesta {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.celda.bloqueada {
+  background: var(--bg);
+  cursor: default;
+}
+
+/* Resaltados. El de la celda elegida manda sobre los demas. */
+.celda.pariente {
+  background: var(--bg-card);
+}
+
+.celda.mismo-valor {
+  background: var(--accent-suave);
+}
+
+.celda.elegida {
+  background: var(--accent);
+  color: var(--accent-fg);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  z-index: 3;
+}
+
+.celda.elegida.puesta,
+.celda.elegida.dada {
+  color: var(--accent-fg);
+}
+
+.celda.mala {
+  background: var(--mal-suave);
+  color: var(--mal);
+}
+
+.celda.elegida.mala {
+  background: var(--mal);
+  color: #fff;
+}
+
+.celda.pista {
+  outline: 3px solid var(--aviso);
+  outline-offset: -3px;
+  z-index: 2;
+}
+
+/* Lineas gruesas entre bloques de 3x3, con la misma sombra interior. */
+.rejilla.con-cajas .celda[data-borde-der] {
+  box-shadow: inset -2px -1px 0 0 var(--line-fuerte);
+}
+
+.rejilla.con-cajas .celda[data-borde-abajo] {
+  box-shadow: inset -1px -2px 0 0 var(--line-fuerte);
+}
+
+.rejilla.con-cajas .celda[data-borde-der][data-borde-abajo] {
+  box-shadow: inset -2px -2px 0 0 var(--line-fuerte);
+}
+
+/* ------------------------------------------------------------- notas --- */
+
+.notas {
+  position: absolute;
+  inset: 1px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  font-size: calc(var(--celda) * 0.24);
+  line-height: 1;
+  color: var(--fg-dim);
+  pointer-events: none;
+}
+
+.notas b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 400;
+}
+
+.celda.elegida .notas {
+  color: var(--accent-fg);
+}
+
+/* ------------------------------------------------------------ kakuro --- */
+
+.celda.cabecera {
+  background: var(--bg-alto);
+  font-size: calc(var(--celda) * 0.3);
+  font-weight: 600;
+  color: var(--fg-dim);
+  cursor: default;
+}
+
+.celda.cabecera .barra {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.celda.cabecera .barra::after {
+  content: '';
+  position: absolute;
+  left: -10%;
+  top: -10%;
+  width: 140%;
+  height: 140%;
+  border-bottom: 1px solid var(--line-fuerte);
+  transform: rotate(45deg);
+  transform-origin: 0 0;
+}
+
+.celda.cabecera .sv {
+  position: absolute;
+  left: 8%;
+  bottom: 4%;
+  color: var(--fg);
+}
+
+.celda.cabecera .sh {
+  position: absolute;
+  right: 8%;
+  top: 4%;
+  color: var(--fg);
+}
+
+/* ------------------------------------------------------------ binairo --- */
+
+.rejilla.binairo .celda {
+  font-size: calc(var(--celda) * 0.48);
+  font-weight: 600;
+}
+
+.rejilla.binairo .celda.valor-0 {
+  color: var(--fg-dim);
+}
+
+.rejilla.binairo .celda.valor-1 {
+  color: var(--accent);
+}
+
+.rejilla.binairo .celda.elegida.valor-0,
+.rejilla.binairo .celda.elegida.valor-1 {
+  color: var(--accent-fg);
+}
+
+/* --------------------------------------------------------- dibujo SVG --- */
+
+/* Jaulas, termometros y signos se pintan encima, en unidades de celda. */
+.capa {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+}
+
+.capa .jaula {
+  fill: none;
+  stroke: var(--fg-dim);
+  stroke-width: 0.03;
+  stroke-dasharray: 0.1 0.07;
+  stroke-linecap: round;
+}
+
+.capa .etiqueta {
+  fill: var(--fg);
+  font-size: 0.22px;
+  font-weight: 700;
+  font-family: var(--fuente);
+  paint-order: stroke;
+  stroke: var(--bg-soft);
+  stroke-width: 0.06px;
+  stroke-linejoin: round;
+}
+
+.capa .termo {
+  fill: none;
+  stroke: var(--line-fuerte);
+  stroke-width: 0.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.capa .bulbo {
+  fill: var(--line-fuerte);
+  opacity: 0.85;
+}
+
+.capa .signo {
+  fill: var(--fg-dim);
+  font-size: 0.3px;
+  font-weight: 700;
+  font-family: var(--fuente);
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 0.08px;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------------------ controles --- */
+
+.controles {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  margin: 0 -16px;
+}
+
+.controles-inner {
+  max-width: var(--ancho);
+  margin: 0 auto;
+}
+
+.acciones {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.acciones .boton {
+  padding: 0 4px;
+  font-size: 13px;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.1;
+}
+
+.acciones .boton .icono {
+  font-size: 17px;
+}
+
+/* El teclado numerico: la zona mas usada y la mas cercana al pulgar. */
+.teclado {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(var(--teclas, 5), 1fr);
+}
+
+.teclado button {
+  min-height: 52px;
+  border: 1px solid var(--line-fuerte);
+  border-radius: var(--radio-chico);
+  background: var(--bg-card);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  cursor: pointer;
+  position: relative;
+}
+
+.teclado button:active {
+  background: var(--bg-alto);
+}
+
+.teclado button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.teclado button.lleno {
+  color: var(--fg-tenue);
+  border-color: var(--line);
+}
+
+.teclado button .restan {
+  position: absolute;
+  right: 4px;
+  bottom: 1px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--fg-tenue);
+}
+
+.teclado button[aria-pressed='true'] .restan {
+  color: var(--accent-fg);
+  opacity: 0.8;
+}
+
+.teclado .borrar {
+  font-size: 18px;
+}
+
+/* ---------------------------------------------------------- estado --- */
+
+.barra-juego {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 2px;
+  font-size: 13px;
+  color: var(--fg-dim);
+}
+
+.barra-juego .etiqueta-nivel {
+  background: var(--accent-suave);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.barra-juego .reloj {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.generando {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--fg-dim);
+}
+
+.generando .punto {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 0 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.35;
+  animation: late 1.2s infinite;
+}
+
+.generando .punto:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.generando .punto:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes late {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.leyenda {
+  font-size: 13px;
+  color: var(--fg-dim);
+  margin: 6px 0 0;
+}

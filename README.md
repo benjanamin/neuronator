@@ -1,0 +1,253 @@
+# Neuronator
+
+Juegos para recuperar atencion, memoria de trabajo y seguridad ortografica.
+Pensado para el telefono, en tandas cortas. Sin anuncios, sin cuenta, sin
+notificaciones y sin conexion.
+
+Trece juegos repartidos en tres bloques:
+
+| Bloque | Juegos |
+|---|---|
+| Rejillas | Sudoku clasico, Killer, KenKen, Termometros, Mayor que, Kakuro, Binairo |
+| Palabras | Ortografia: letra que falta, par confuso, tildes |
+| Atencion | N-back, Stroop, calculo en cadena, lectura y retencion, ruta alternante, secuencia espacial |
+
+## Como abrirla
+
+### En el PC
+
+Abre `index.html` con doble clic. Ya esta.
+
+La pagina usa scripts normales, no modulos, justo para que esto funcione. Lo
+unico que cambia con doble clic es que los puzzles se generan en el hilo
+principal en vez de en segundo plano, porque el navegador bloquea los workers
+en `file://`. Se nota en un parpadeo, nada mas.
+
+Si lo prefieres servido:
+
+```bash
+python -m http.server 8777
+```
+
+Y abre `http://127.0.0.1:8777`.
+
+### En el telefono
+
+Publica la pagina (abajo) y usa **Anadir a pantalla de inicio**. Se instala
+como aplicacion y funciona sin datos despues de la primera visita.
+
+Para probarla sin publicar nada, levanta el servidor en el PC y entra desde el
+telefono a `http://IP_DE_TU_PC:8777`, estando los dos en la misma red.
+
+## Publicar en GitHub Pages
+
+```bash
+cd neuronator
+git init
+git add .
+git commit -m "Primera version"
+git branch -M main
+gh repo create TU_USUARIO/neuronator --public --source=. --push
+gh api -X POST repos/TU_USUARIO/neuronator/pages \
+  -f 'source[branch]=main' -f 'source[path]=/'
+```
+
+En un minuto queda en `https://TU_USUARIO.github.io/neuronator/`.
+
+El archivo `.nojekyll` evita que GitHub Pages ignore carpetas. No lo borres.
+Todo el codigo usa rutas relativas, asi que funciona igual bajo un subdirectorio.
+
+## Lo que hace y lo que no
+
+Los metaanalisis recientes encuentran mejoras reales en memoria de trabajo y
+velocidad de procesamiento con este tipo de juegos. Tambien encuentran un
+limite: **cada juego mejora sobre todo la habilidad que entrena**, y el salto
+a la vida diaria es menor de lo que promete la publicidad del genero.
+
+Lo que si tiene respaldo fuerte es el repaso espaciado del modo Ortografia.
+Recuperar de memoria y espaciar las repeticiones son las dos tecnicas de
+estudio con mas evidencia, y una palabra mal escrita es justo el tipo de dato
+que el espaciado arregla.
+
+Eso esta escrito tambien en la portada de la app, a la vista.
+
+## Decisiones de diseno
+
+No son de gusto. Salen de como funciona la atencion.
+
+- **Todo lo que se toca vive en el tercio inferior.** Esa zona recibe mucha
+  mas interaccion que el resto, porque es donde llega el pulgar.
+- **Ningun objetivo tactil baja de 48 px.**
+- **Marcar errores al instante viene apagado.** Comprobar es a peticion.
+  Corregir sobre la marcha quita el trabajo de comprobar, que es parte del
+  ejercicio.
+- **Sin presion de tiempo por defecto.** El reloj se puede ocultar. La prisa
+  sube la carga mental.
+- **Sin rachas culposas.** Perder un dia no borra nada ni muestra alarmas.
+- **Cero animacion de adorno**, y se respeta `prefers-reduced-motion`.
+- **La pista nombra la tecnica** en vez de regalar el numero. Solo lo revela
+  si insistes.
+
+## Generacion de puzzles
+
+Ningun puzzle viene enlatado. Cada uno sale de una semilla al azar y **no
+aparece en pantalla hasta que el motor ha probado que tiene exactamente una
+solucion**. Por debajo de experto, ademas, se comprueba que se puede resolver
+por logica, sin adivinar.
+
+La dificultad no se mide por cantidad de pistas, sino por que tecnicas humanas
+hacen falta:
+
+| Nivel | Basta con |
+|---|---|
+| Facil | unico candidato, unico lugar |
+| Medio | pareja desnuda, pareja oculta, par apuntador, caja-linea |
+| Dificil | trio desnudo, X-Wing, XY-Wing |
+| Experto | hace falta ensayo y error |
+
+En KenKen, Kakuro y Binairo la dificultad la marcan el tamano de la rejilla y
+la estructura, no esa escalera: la app lo dice asi en vez de fingir lo
+contrario.
+
+Dos cosas que conviene saber:
+
+- **Kakuro sale con unos pocos digitos a la vista.** Un kakuro de sumas al azar
+  casi nunca tiene solucion unica sin ayuda. El generador afina las sumas para
+  que sean lo mas restrictivas posible y despues deja el minimo de digitos
+  revelados que hace falta. El de periodico, hecho a mano, no los necesita.
+- **Killer tambien deja algunas pistas** por el mismo motivo.
+
+## Estructura
+
+```
+index.html                 Portada: sesion de hoy, racha y catalogo
+juegos/
+  rejilla.html             Los siete juegos de rejilla
+  ortografia.html          Los tres modos de ortografia
+  atencion.html            Los seis juegos de atencion
+  progreso.html            Historial, racha y palabras que se resisten
+assets/
+  css/app.css              Tokens y componentes comunes
+  css/rejilla.css          Rejillas y teclado
+  css/ortografia.css       Preguntas y opciones
+  css/atencion.css         Los seis juegos de atencion
+  js/rng.js                Generador aleatorio con semilla
+  js/catalogo.js           Nombres y descripciones de los juegos
+  js/motor.js              Solver, solver logico y generador
+  js/variantes.js          Como se arma cada juego de rejilla
+  js/worker-motor.js       Generacion en segundo plano
+  js/rejilla-ui.js         Interfaz de rejilla: notas, deshacer, pistas
+  js/core.js               Guardado, racha, cronometro, paneles
+  js/ortografia.js         Modos y caja de Leitner
+  js/entrenamiento.js      Los seis juegos de atencion
+  icon.svg
+data/
+  palabras.json            Banco de ortografia              (se edita)
+  lecturas.json            Textos de lectura                (se edita)
+  bundle.js                Lo anterior para el navegador    (generado)
+tools/
+  build_palabras.py        Genero el banco inicial (una vez)
+  build_bundle.py          json -> js
+  test_engine.mjs          Motor y generador
+  test_ui.mjs              Interfaz de rejillas
+  test_ortografia.mjs      Ortografia y repaso espaciado
+  test_atencion.mjs        Los seis juegos de atencion
+  test_app.mjs             Portada, progreso y coherencia del conjunto
+sw.js                      Cache offline
+```
+
+> **Importante.** El navegador lee `data/bundle.js`, no los `.json`. Los
+> `.json` son la fuente que se edita a mano. Despues de tocarlos, ejecuta
+> siempre:
+>
+> ```bash
+> python tools/build_bundle.py
+> ```
+
+## Mantenimiento
+
+### Anadir palabras al banco de ortografia
+
+Edita `data/palabras.json` y vuelve a generar el bundle. Hay tres formas.
+
+**Letra que falta.** `hueco` son las posiciones que se tapan, y la opcion
+correcta tiene que reconstruir la palabra exacta.
+
+```json
+{
+  "id": "l-cocina", "tipo": "letra", "palabra": "cocina",
+  "hueco": [2, 3], "opciones": ["c", "s"], "correcta": 0,
+  "regla": "Cocina va con c.", "ejemplos": ["cocinero"],
+  "nivel": 2, "tema": "s/c/z"
+}
+```
+
+**Par confuso.** El hueco se marca con `___`.
+
+```json
+{
+  "id": "p-echo", "tipo": "par", "frase": "Te ___ de menos.",
+  "opciones": ["echo", "hecho"], "correcta": 0,
+  "regla": "'Echo' viene de echar. 'Hecho' viene de hacer.",
+  "nivel": 2, "tema": "par confuso"
+}
+```
+
+**Tilde.** `correcta` es la posicion de la vocal que la lleva, o `null` si no
+lleva ninguna.
+
+```json
+{
+  "id": "t-arbol", "tipo": "tilde", "palabra": "arbol", "correcta": 0,
+  "regla": "Grave terminada en l: lleva tilde.", "nivel": 2, "tema": "tilde"
+}
+```
+
+El banco inicial se escribio con `tools/build_palabras.py`. Ese script
+sobreescribe `palabras.json` entero, asi que una vez que anadas cosas a mano,
+no lo vuelvas a correr.
+
+### Anadir textos de lectura
+
+Edita `data/lecturas.json`. Cada texto necesita titulo, al menos cien palabras
+y tres preguntas o mas. En el archivo la respuesta correcta va la primera; la
+app baraja las opciones en cada partida, asi que no se puede acertar por la
+posicion.
+
+### Comprobar que todo sigue bien
+
+```bash
+npm install          # solo la primera vez: instala jsdom para las pruebas
+npm test             # version rapida, unos dos minutos
+npm run test:completo   # genera 30 puzzles por juego y nivel, tarda mas
+```
+
+Las pruebas comprueban, entre otras cosas:
+
+- Que todo puzzle generado tiene **exactamente una** solucion.
+- Que los que no son experto se resuelven **sin adivinar**.
+- Que las jaulas de killer y kenken cubren la rejilla, son conexas y cuadran.
+- Que la interfaz escribe, borra, anota, deshace y detecta el final.
+- Que la caja de Leitner sube, baja y respeta los plazos.
+- Que ningun HTML pide un archivo que no existe.
+- Que el service worker lista todo lo que hace falta sin conexion.
+
+Las de interfaz corren la pagina de verdad dentro de jsdom y tocan botones,
+asi que cazan fallos que leyendo el codigo no se ven.
+
+### Despues de cambiar archivos
+
+Sube el numero de version en `sw.js`:
+
+```js
+const CACHE = 'neuronator-v2';
+```
+
+Si no lo haces, los telefonos que ya visitaron la pagina siguen viendo la
+version antigua.
+
+## Privacidad
+
+Todo lo que juegas se guarda en `localStorage`, en el propio telefono. No hay
+servidor, no hay cuenta y no sale nada del dispositivo. En Progreso hay un
+boton para borrarlo todo.

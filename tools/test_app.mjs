@@ -1,0 +1,179 @@
+/* Prueba la portada, la pagina de progreso y la coherencia del conjunto:
+   que ningun HTML pida un archivo que no existe, y que el service worker
+   tenga en su lista todo lo que hace falta para funcionar sin conexion.
+
+   Uso: node tools/test_app.mjs */
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, relative, posix } from 'node:path';
+import { abrirPagina, esperar, contador } from './_dom.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const { check, seccion, fin, estado } = contador();
+
+const PAGINAS = [
+  'index.html',
+  'juegos/rejilla.html',
+  'juegos/ortografia.html',
+  'juegos/atencion.html',
+  'juegos/progreso.html',
+];
+
+seccion('Archivos referenciados');
+{
+  let rotos = 0;
+  const referenciados = new Set();
+  for (const pagina of PAGINAS) {
+    const html = readFileSync(join(root, pagina), 'utf-8');
+    const carpeta = dirname(join(root, pagina));
+    const refs = [...html.matchAll(/(?:src|href)\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
+    for (const ref of refs) {
+      if (/^(https?:|#|mailto:)/.test(ref)) continue;
+      const limpio = ref.split('?')[0].split('#')[0];
+      const destino = join(carpeta, limpio);
+      if (!existsSync(destino)) {
+        rotos++;
+        console.log('   roto:', pagina, '->', ref);
+      } else {
+        referenciados.add(posix.normalize(relative(root, destino).split('\\').join('/')));
+      }
+    }
+  }
+  check('ningun enlace de las paginas apunta al vacio', rotos === 0, String(rotos));
+  check('se referencian al menos 15 archivos', referenciados.size >= 15, String(referenciados.size));
+
+  // El service worker tiene que listar todo lo que hace falta sin conexion.
+  const sw = readFileSync(join(root, 'sw.js'), 'utf-8');
+  const lista = new Set([...sw.matchAll(/^\s*'([^']+)',\s*$/gm)].map((m) => m[1]));
+  const faltan = [...referenciados].filter((r) => !lista.has(r) && r !== 'manifest.webmanifest');
+  check('el service worker cachea todo lo referenciado', faltan.length === 0, faltan.join(', '));
+
+  // Y al reves: que no liste archivos que ya no estan.
+  const sobran = [...lista].filter((r) => r.includes('/') || r.endsWith('.html') || r.endsWith('.webmanifest'))
+    .filter((r) => !existsSync(join(root, r)));
+  check('el service worker no lista archivos borrados', sobran.length === 0, sobran.join(', '));
+
+  // El worker del motor carga sus dependencias a mano.
+  const worker = readFileSync(join(root, 'assets/js/worker-motor.js'), 'utf-8');
+  const imports = [...worker.matchAll(/'([^']+\.js)'/g)].map((m) => m[1]);
+  const faltanWorker = imports.filter((i) => !existsSync(join(root, 'assets/js', i)));
+  check('el worker encuentra sus dependencias', faltanWorker.length === 0, faltanWorker.join(', '));
+  check('el worker carga el catalogo', imports.includes('catalogo.js'));
+}
+
+seccion('Manifest');
+{
+  const m = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf-8'));
+  check('tiene nombre', !!m.name);
+  check('arranca en la portada', m.start_url === './index.html');
+  check('se instala como aplicacion', m.display === 'standalone');
+  check('tiene icono', m.icons && m.icons.length > 0);
+  check('el icono existe', existsSync(join(root, m.icons[0].src)));
+  check('esta en espanol', m.lang === 'es');
+  for (const s of m.shortcuts || []) {
+    check('el acceso directo ' + s.name + ' existe',
+      existsSync(join(root, s.url.split('?')[0].replace('./', ''))));
+  }
+}
+
+seccion('Portada');
+const { window, doc } = await abrirPagina(root, 'index.html', '', () => estado.fallos++);
+await esperar(() => doc.querySelectorAll('#sesion .bloque').length > 0);
+{
+  const bloques = [...doc.querySelectorAll('#sesion .bloque')];
+  check('la sesion de hoy tiene tres bloques', bloques.length === 3, String(bloques.length));
+  check('el primer bloque es una rejilla', /rejilla\.html/.test(bloques[0].getAttribute('href')));
+  check('el segundo es ortografia', /ortografia\.html/.test(bloques[1].getAttribute('href')));
+  check('el tercero es de atencion', /atencion\.html/.test(bloques[2].getAttribute('href')));
+  check('cada bloque dice que entrena', bloques.every((b) => b.querySelector('small').textContent.length > 4));
+  check('ninguno esta marcado al empezar', doc.querySelectorAll('#sesion .bloque.hecho').length === 0);
+
+  check('lista las siete rejillas', doc.querySelectorAll('#rejillas .tarjeta').length === 7);
+  check('lista la ortografia', doc.querySelectorAll('#palabras .tarjeta').length === 1);
+  check('lista los seis de atencion', doc.querySelectorAll('#atencion .tarjeta').length === 6);
+  check('la racha arranca en cero', /0 dias/.test(doc.getElementById('racha').textContent));
+  check('muestra siete dias de semana', doc.querySelectorAll('#semana i').length === 7);
+
+  // La honestidad sobre la evidencia tiene que estar a la vista, no escondida.
+  const texto = doc.body.textContent;
+  check('avisa de que la transferencia es limitada', /limitad/i.test(texto));
+  check('avisa de que no hay anuncios ni cuenta', /Sin anuncios/.test(texto));
+  check('dice que los datos no salen del telefono', /solo en este telefono/i.test(texto));
+}
+
+seccion('La sesion de hoy no cambia dentro del dia');
+{
+  const antes = [...doc.querySelectorAll('#sesion .bloque')].map((b) => b.getAttribute('href'));
+  const otra = await abrirPagina(root, 'index.html', '', () => estado.fallos++);
+  await esperar(() => otra.doc.querySelectorAll('#sesion .bloque').length > 0);
+  const ahora = [...otra.doc.querySelectorAll('#sesion .bloque')].map((b) => b.getAttribute('href'));
+  check('la misma tanda al recargar', antes.join('|') === ahora.join('|'));
+
+  // Y manana es otra: se comprueba con la semilla, que es lo que la decide.
+  const hoy = window.Rng.semillaDelDia('sesion');
+  const manana = window.Rng.semillaDelDia('sesion', new Date(Date.now() + 86400000));
+  check('manana la semilla cambia', hoy !== manana, hoy + ' vs ' + manana);
+  otra.window.close();
+}
+
+seccion('Un bloque hecho se marca');
+{
+  // Se anota una partida del juego que toca hoy y se recarga la portada.
+  const href = doc.querySelector('#sesion .bloque').getAttribute('href');
+  const juego = /juego=([a-z]+)/.exec(href)[1];
+  window.Neuro.registrar(juego, { completado: 1, ms: 60000, nivel: 'facil' });
+
+  const otra = await abrirPagina(root, 'index.html', '', () => estado.fallos++);
+  await esperar(() => otra.doc.querySelectorAll('#sesion .bloque').length > 0);
+  // jsdom no comparte almacenamiento entre ventanas: se comprueba en la misma.
+  check('la partida queda anotada', window.Neuro.historial(juego).length === 1);
+  check('cuenta para la racha', window.Neuro.racha() === 1, String(window.Neuro.racha()));
+  otra.window.close();
+}
+
+seccion('Pagina de progreso');
+{
+  const pr = await abrirPagina(root, 'juegos/progreso.html', '', () => estado.fallos++);
+  await esperar(() => pr.doc.querySelector('#cabecera div'));
+  check('muestra las cifras de cabecera', pr.doc.querySelectorAll('#cabecera div').length === 3);
+  check('muestra el calendario de 28 dias', pr.doc.querySelectorAll('#calendario i').length === 28);
+  check('sin partidas, lo dice', /Todavia no hay partidas/.test(pr.doc.getElementById('juegos').textContent));
+  check('muestra el estado del repaso', pr.doc.querySelectorAll('#orto .cifras div').length === 3);
+  check('ofrece borrar el progreso', !!pr.doc.getElementById('borrar'));
+
+  // Con partidas anotadas, dibuja la linea de avance.
+  for (let i = 0; i < 6; i++) {
+    pr.window.Neuro.registrar('stroop', { acierto: 0.5 + i * 0.05, juego: 'stroop' });
+  }
+  const pr2 = await abrirPagina(root, 'juegos/progreso.html', '', () => estado.fallos++);
+  await esperar(() => pr2.doc.querySelector('#cabecera div'));
+  check('la pagina vuelve a cargar sin errores', !!pr2.doc.querySelector('#calendario i'));
+  pr.window.close();
+  pr2.window.close();
+}
+
+seccion('Textos en espanol');
+{
+  // Ninguna pagina debe quedarse con restos en ingles del armazon.
+  let sospechas = 0;
+  for (const pagina of PAGINAS) {
+    const html = readFileSync(join(root, pagina), 'utf-8');
+    if (!/<html lang="es">/.test(html)) {
+      sospechas++;
+      console.log('   sin lang=es:', pagina);
+    }
+    if (!/<meta name="description"/.test(html)) {
+      sospechas++;
+      console.log('   sin descripcion:', pagina);
+    }
+    if (!/viewport-fit=cover/.test(html)) {
+      sospechas++;
+      console.log('   sin viewport-fit:', pagina);
+    }
+  }
+  check('todas las paginas estan bien cabeceadas', sospechas === 0, String(sospechas));
+}
+
+window.close();
+fin();

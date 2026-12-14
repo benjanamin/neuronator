@@ -1,0 +1,87 @@
+/* Cache offline. Despues de cambiar cualquier archivo hay que subir el numero
+   de CACHE, o los telefonos que ya visitaron la pagina siguen viendo la
+   version vieja. */
+const CACHE = 'neuronator-v1';
+
+const SHELL = [
+  'index.html',
+  'manifest.webmanifest',
+  'assets/icon.svg',
+  'assets/css/app.css',
+  'assets/css/rejilla.css',
+  'assets/css/ortografia.css',
+  'assets/css/atencion.css',
+  'assets/js/rng.js',
+  'assets/js/catalogo.js',
+  'assets/js/motor.js',
+  'assets/js/variantes.js',
+  'assets/js/core.js',
+  'assets/js/rejilla-ui.js',
+  'assets/js/worker-motor.js',
+  'assets/js/ortografia.js',
+  'assets/js/entrenamiento.js',
+  'data/bundle.js',
+  'juegos/rejilla.html',
+  'juegos/ortografia.html',
+  'juegos/atencion.html',
+  'juegos/progreso.html',
+];
+
+const base = new URL('./', self.location).href;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then(async (cache) => {
+      // addAll falla entero si un archivo falta. Se guardan de uno en uno.
+      await Promise.all(
+        SHELL.map((ruta) =>
+          cache.add(new Request(base + ruta, { cache: 'reload' })).catch(() => {})
+        )
+      );
+      await cache.add(new Request(base, { cache: 'reload' })).catch(() => {});
+      self.skipWaiting();
+    })
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then(async (claves) => {
+      await Promise.all(claves.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+      await self.clients.claim();
+    })
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  // Los parametros de la URL eligen juego y nivel, pero el archivo es el mismo.
+  const sinParametros = new Request(req.url.split('?')[0], {
+    method: 'GET',
+    headers: req.headers,
+    mode: 'same-origin',
+    credentials: 'same-origin',
+  });
+
+  event.respondWith(
+    caches.match(sinParametros).then((hit) => {
+      if (hit) {
+        // Se refresca por detras, asi la proxima visita ya esta al dia.
+        fetch(sinParametros)
+          .then((res) => res.ok && caches.open(CACHE).then((c) => c.put(sinParametros, res.clone())))
+          .catch(() => {});
+        return hit;
+      }
+      return fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copia = res.clone();
+            caches.open(CACHE).then((c) => c.put(sinParametros, copia)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(base + 'index.html'));
+    })
+  );
+});
