@@ -197,4 +197,34 @@ seccion('Armado de la ronda');
   check('las mas falladas salen ordenadas', Ortografia.masFalladas(5).length >= 1);
 }
 
+seccion('Los textos llevan las tildes puestas');
+{
+  /* Este es el juego que existe para quitar la duda de como se escribe algo,
+     y explicaba las tildes con textos sin tildes: "Esdrujula: lleva tilde".
+     Esta lista son formas que SOLO existen con tilde: si aparece una, es que
+     el texto perdio las suyas. */
+  const SIN_TILDE = [
+    'tambien', 'despues', 'ademas', 'esdrujula', 'tonica', 'atencion',
+    'decision', 'cohesion', 'condicion', 'division', 'relacion', 'excepcion',
+    'conjuncion', 'preposicion', 'terminacion', 'rompio', 'todavia', 'ojala',
+    'avisame', 'lapiz', 'lapices', 'espanol', 'habeis', 'monosilabo',
+    'jugabamos', 'geografia', 'liquido', 'sirvio', 'convencio', 'excedio',
+    'articulo', 'debil', 'examenes',
+  ];
+  let encontrados = [];
+  for (const it of banco.items) {
+    const trozos = [it.regla || '', it.frase || '', ...(it.ejemplos || [])];
+    if (it.tipo === 'par') trozos.push(...it.opciones);
+    for (const t of trozos) {
+      for (const w of SIN_TILDE) {
+        const re = new RegExp('(?<![a-záéíóúñ])' + w + '(?![a-záéíóúñ])', 'i');
+        if (re.test(t)) encontrados.push(it.id + ': ' + w);
+      }
+    }
+  }
+  check('ninguna palabra perdio su tilde', encontrados.length === 0,
+    encontrados.slice(0, 5).join(' | '));
+
+}
+
 fin();
