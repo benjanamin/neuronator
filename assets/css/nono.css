@@ -269,6 +269,42 @@
   justify-content: center;
 }
 
+/* Cajas grandes: la rejilla se queda con el ancho entero y la vista del
+   solido baja a una tira. Con nueve columnas al lado del solido salian
+   celdas de 18px, y 18px no se aciertan con el dedo. */
+.lado-a-lado.apilado {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 0;
+}
+
+.lado-a-lado.apilado > .nono {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.lado-a-lado.apilado .iso-caja {
+  flex: 0 0 auto;
+  flex-direction: row;
+  gap: 10px;
+}
+
+.lado-a-lado.apilado .iso,
+.lado-a-lado.apilado .zona3d-chica {
+  width: 48px;
+  height: 44px;
+  aspect-ratio: auto;
+}
+
+/* La tira entera no pasa de 48px: cada pixel de alto que se lleva es un
+   pixel que le falta a la celda para llegar a los 22 que se pueden tocar.
+   El solido grande sigue a un toque, con el boton del cuadrado. */
+.lado-a-lado.apilado .iso-caja {
+  align-items: center;
+  height: 48px;
+}
+
 /* --------------------------------------------------------------- modos --- */
 
 .modo-pintar {

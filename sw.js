@@ -5,7 +5,7 @@
    falla si se queda atras. Antes se subia un numero a mano, y olvidarlo una
    vez dejaba al telefono sirviendo la version vieja, que se ve exactamente
    igual que un arreglo que no funciono. */
-const CACHE = 'neuronator-d3ea63ae5c22';
+const CACHE = 'neuronator-16c043cb3b71';
 
 const SHELL = [
   'index.html',

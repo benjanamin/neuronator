@@ -298,8 +298,20 @@ var NonoUI = (function () {
 
     // ------------------------------------------------------------ capas ---
 
+    /* Cuantas capas hay y que forma tiene cada una, segun el eje por el que
+       se mira. Con cajas rectangulares ya no vale un unico "lado": una caja
+       de 9x4x8 vista de frente da capas de 9x4, y vista desde arriba, de
+       9x8. */
+    function geo() {
+      var p = est.p;
+      if (p.dims === 2) return { cols: p.lado, filas: p.lado, capas: 1 };
+      var c = p.caja;
+      if (est.eje === 'z') return { cols: c.x, filas: c.y, capas: c.z };
+      if (est.eje === 'y') return { cols: c.x, filas: c.z, capas: c.y };
+      return { cols: c.y, filas: c.z, capas: c.x };
+    }
+
     function construirCapas() {
-      var lado = est.p.lado;
       refs.capas.innerHTML = '';
       refs.capas.classList.remove('oculto');
 
@@ -341,7 +353,10 @@ var NonoUI = (function () {
           moverCapa(1);
         },
       });
-      refs.donde = Neuro.el('span', { clase: 'donde', texto: est.capa + 1 + ' / ' + lado });
+      refs.donde = Neuro.el('span', {
+        clase: 'donde',
+        texto: est.capa + 1 + ' / ' + geo().capas,
+      });
 
       var fila1 = Neuro.el('div', { clase: 'capas', style: 'margin-bottom:6px' }, [ejes]);
       var fila2 = Neuro.el('div', { clase: 'capas' }, [menos, refs.donde, mas]);
@@ -350,19 +365,19 @@ var NonoUI = (function () {
     }
 
     function moverCapa(d) {
-      var lado = est.p.lado;
-      est.capa = Math.max(0, Math.min(lado - 1, est.capa + d));
-      if (refs.donde) refs.donde.textContent = est.capa + 1 + ' / ' + lado;
+      var capas = geo().capas;
+      est.capa = Math.max(0, Math.min(capas - 1, est.capa + d));
+      if (refs.donde) refs.donde.textContent = est.capa + 1 + ' / ' + capas;
       construirRejilla();
       pintar();
     }
 
     /* Indice real de la celda que se ve en (col, fil) de la capa actual. */
     function celdaDeCapa(col, fil) {
-      var lado = est.p.lado;
-      if (est.eje === 'z') return Nono.idx3(col, fil, est.capa, lado);
-      if (est.eje === 'y') return Nono.idx3(col, est.capa, fil, lado);
-      return Nono.idx3(est.capa, col, fil, lado);
+      var caja = est.p.caja;
+      if (est.eje === 'z') return Nono.idx3(col, fil, est.capa, caja);
+      if (est.eje === 'y') return Nono.idx3(col, est.capa, fil, caja);
+      return Nono.idx3(est.capa, col, fil, caja);
     }
 
     /* La pista de la linea que entra en la pantalla desde esa celda. */
@@ -388,7 +403,9 @@ var NonoUI = (function () {
 
     function construirRejilla() {
       var p = est.p;
-      var lado = p.lado;
+      var g = geo();
+      var cols = g.cols;
+      var filas = g.filas;
       if (refs.solido) {
         refs.solido.destruir();
         refs.solido = null;
@@ -399,12 +416,12 @@ var NonoUI = (function () {
         clase: 'nono' + (p.dims === 3 ? ' cubo' : ''),
         role: 'grid',
       });
-      rej.style.setProperty('--lado', String(lado));
+      rej.style.setProperty('--lado', String(Math.max(cols, filas)));
 
       // Ancho del margen de pistas: se mide del puzzle, no se adivina.
       var maxFila = 1;
       var maxCol = 1;
-      for (var q = 0; q < lado; q++) {
+      for (var q = 0; q < Math.max(cols, filas); q++) {
         var pf = p.dims === 2 ? est.porEje.fila[q + ':'] : pistaDeFila(q);
         var pc = p.dims === 2 ? est.porEje.columna[q + ':'] : pistaDeColumna(q);
         if (pf && pf.runs) maxFila = Math.max(maxFila, pf.runs.length || 1);
@@ -416,25 +433,25 @@ var NonoUI = (function () {
       }
       var columnasExtra = maxFila * 0.75 + 0.6;
       var filasExtra = maxCol * 0.75 + 0.6;
-      refs.columnasTotales = lado + columnasExtra;
-      refs.filasTotales = lado + filasExtra;
+      refs.columnasTotales = cols + columnasExtra;
+      refs.filasTotales = filas + filasExtra;
       rej.style.setProperty('--pista-tam', p.dims === 2 ? 'calc(var(--celda) * 0.44)' : '11px');
       rej.style.gridTemplateColumns =
-        'calc(var(--celda) * ' + columnasExtra.toFixed(2) + ') repeat(' + lado + ', var(--celda))';
+        'calc(var(--celda) * ' + columnasExtra.toFixed(2) + ') repeat(' + cols + ', var(--celda))';
       rej.style.gridTemplateRows =
-        'calc(var(--celda) * ' + filasExtra.toFixed(2) + ') repeat(' + lado + ', var(--celda))';
+        'calc(var(--celda) * ' + filasExtra.toFixed(2) + ') repeat(' + filas + ', var(--celda))';
 
       rej.appendChild(Neuro.el('div', { clase: 'esquina' }));
 
       var c, f;
-      for (c = 0; c < lado; c++) {
+      for (c = 0; c < cols; c++) {
         rej.appendChild(cajaPista(p.dims === 2 ? est.porEje.columna[c + ':'] : pistaDeColumna(c), 'columna'));
       }
       refs.celdas = [];
-      for (f = 0; f < lado; f++) {
+      for (f = 0; f < filas; f++) {
         rej.appendChild(cajaPista(p.dims === 2 ? est.porEje.fila[f + ':'] : pistaDeFila(f), 'fila'));
-        for (c = 0; c < lado; c++) {
-          var idx = p.dims === 2 ? f * lado + c : celdaDeCapa(c, f);
+        for (c = 0; c < cols; c++) {
+          var idx = p.dims === 2 ? f * cols + c : celdaDeCapa(c, f);
           var b = Neuro.el('button', {
             clase: 'celda',
             type: 'button',
@@ -442,8 +459,8 @@ var NonoUI = (function () {
             'data-c': String(c),
             'data-f': String(f),
           });
-          if ((c + 1) % 5 === 0 && c !== lado - 1) b.classList.add('corte-der');
-          if ((f + 1) % 5 === 0 && f !== lado - 1) b.classList.add('corte-abajo');
+          if ((c + 1) % 5 === 0 && c !== cols - 1) b.classList.add('corte-der');
+          if ((f + 1) % 5 === 0 && f !== filas - 1) b.classList.add('corte-abajo');
           if (p.dims === 3) {
             var pf3 = pistaDeFondo(c, f);
             b.appendChild(Neuro.el('span', { clase: 'numero', texto: pf3 ? String(pf3.n) : '' }));
@@ -463,7 +480,17 @@ var NonoUI = (function () {
 
       if (p.dims === 3) {
         refs.iso = svg('svg', { class: 'iso', viewBox: '0 0 100 100' });
-        refs.zona.appendChild(Neuro.el('div', { clase: 'lado-a-lado' }, [rej, cajaIso()]));
+        /* Con cajas grandes la rejilla necesita el ancho entero. Antes el
+           cubo era de lado 3 a 6 y la vista del solido cabia al lado; con una
+           capa de 9 columnas, ponerla al lado deja celdas de 18px, que no se
+           aciertan con el dedo. Entonces baja y se queda en una tira. */
+        est.apilado = cols > 6 || filas > 6;
+        refs.zona.appendChild(
+          Neuro.el('div', { clase: 'lado-a-lado' + (est.apilado ? ' apilado' : '') }, [
+            rej,
+            cajaIso(),
+          ])
+        );
       } else {
         refs.zona.appendChild(rej);
       }
@@ -504,7 +531,7 @@ var NonoUI = (function () {
       // Con WebGL se dibuja el solido de verdad y se gira con el dedo. Sin
       // WebGL queda el dibujo isometrico en SVG, que gira en cuartos de vuelta.
       var lienzo = Neuro.el('div', { clase: 'zona3d-chica' });
-      refs.solido = window.Nono3D ? Nono3D.crear(lienzo, est.p.lado) : null;
+      refs.solido = window.Nono3D ? Nono3D.crear(lienzo, est.p.caja) : null;
       var caja;
       if (refs.solido) {
         caja = Neuro.el('div', { clase: 'iso-caja' }, [lienzo, mandos]);
@@ -651,7 +678,7 @@ var NonoUI = (function () {
       document.addEventListener('keydown', alTeclado);
       document.body.appendChild(fondo);
       if (lienzoGrande) {
-        refs.solidoGrande = Nono3D.crear(lienzoGrande, est.p.lado);
+        refs.solidoGrande = Nono3D.crear(lienzoGrande, est.p.caja);
         if (refs.solidoGrande) refs.solidoGrande.pintar(est.celdas, null);
       } else {
         dibujarIso(grande, 160);
@@ -664,17 +691,23 @@ var NonoUI = (function () {
       if (!refs.rejilla || !refs.columnasTotales) return;
       var hueco = refs.zona;
       var anchoUtil = hueco.clientWidth;
+      var altoUtil = hueco.clientHeight;
       if (est.p && est.p.dims === 3) {
         var vista = hueco.querySelector('.iso-caja');
-        if (vista) anchoUtil -= vista.getBoundingClientRect().width + 12;
+        if (vista) {
+          var r = vista.getBoundingClientRect();
+          // Apilada quita alto; al lado quita ancho.
+          if (est.apilado) altoUtil -= r.height + 12;
+          else anchoUtil -= r.width + 12;
+        }
       }
       var celda = Math.floor(
-        Math.min(
-          (anchoUtil - 8) / refs.columnasTotales,
-          (hueco.clientHeight - 8) / refs.filasTotales
-        )
+        Math.min((anchoUtil - 8) / refs.columnasTotales, (altoUtil - 8) / refs.filasTotales)
       );
-      celda = Math.max(13, Math.min(celda, 34));
+      /* 22px es el suelo. Antes era 13, y 13px no se aciertan con el dedo:
+         con cajas grandes la rejilla se encogia hasta ahi sin avisar. Si no
+         cabe, que se note en el tamano de la caja, no en el del dedo. */
+      celda = Math.max(22, Math.min(celda, 34));
       refs.rejilla.style.setProperty('--celda', celda + 'px');
       if (refs.solido) refs.solido.medir();
     }
@@ -769,7 +802,6 @@ var NonoUI = (function () {
 
     function pintar() {
       var p = est.p;
-      var lado = p.lado;
       var malas = Object.create(null);
       for (var m = 0; m < est.malas.length; m++) malas[est.malas[m]] = 1;
 
@@ -833,21 +865,21 @@ var NonoUI = (function () {
     /* Vista isometrica: cubos que siguen en pie, de atras hacia delante.
        El giro se hace en cuartos de vuelta remapeando las coordenadas, no con
        angulos intermedios: asi los cubos siguen encajando perfectos. */
-    function giradas(x, y, z, lado) {
+    function giradas(x, y, z, caja) {
       var ax = x;
       var ay = y;
       var g = est.giro;
       if (g === 1) {
         ax = y;
-        ay = lado - 1 - x;
+        ay = caja.x - 1 - x;
       } else if (g === 2) {
-        ax = lado - 1 - x;
-        ay = lado - 1 - y;
+        ax = caja.x - 1 - x;
+        ay = caja.y - 1 - y;
       } else if (g === 3) {
-        ax = lado - 1 - y;
+        ax = caja.y - 1 - y;
         ay = x;
       }
-      var az = est.desdeAbajo ? lado - 1 - z : z;
+      var az = est.desdeAbajo ? caja.z - 1 - z : z;
       return [ax, ay, az];
     }
 
@@ -856,8 +888,9 @@ var NonoUI = (function () {
       // forma de saber donde estas sin contar capas a mano.
       var capaViva = [];
       if (est.p && est.p.dims === 3) {
-        for (var c = 0; c < est.p.lado; c++) {
-          for (var f = 0; f < est.p.lado; f++) capaViva.push(celdaDeCapa(c, f));
+        var gv = geo();
+        for (var c = 0; c < gv.cols; c++) {
+          for (var f = 0; f < gv.filas; f++) capaViva.push(celdaDeCapa(c, f));
         }
       }
       if (refs.solido) refs.solido.pintar(est.celdas, capaViva);
@@ -868,23 +901,25 @@ var NonoUI = (function () {
 
     function dibujarIso(destino, escala) {
       if (!destino || !est.p) return;
-      var lado = est.p.lado;
+      var caja = est.p.caja;
       destino.setAttribute('viewBox', '0 0 ' + escala + ' ' + escala);
       while (destino.firstChild) destino.removeChild(destino.firstChild);
 
-      var w = escala / (lado * 1.15);
+      // La caja no es cubica: el dibujo se escala por el eje que mas ocupa.
+      var mayor = Math.max(caja.x + caja.y, caja.z * 1.4);
+      var w = escala / (mayor * 0.9);
       var h = w * 0.58;
       var cx = escala / 2;
-      var cy = escala * 0.16 + (lado * h) / 2;
+      var cy = escala * 0.16 + ((caja.x + caja.y) * h) / 2;
 
       var orden = [];
-      for (var z = 0; z < lado; z++) {
-        for (var y = 0; y < lado; y++) {
-          for (var x = 0; x < lado; x++) {
-            if (est.celdas[Nono.idx3(x, y, z, lado)] === 0) continue; // roto
-            var g = giradas(x, y, z, lado);
+      for (var z = 0; z < caja.z; z++) {
+        for (var y = 0; y < caja.y; y++) {
+          for (var x = 0; x < caja.x; x++) {
+            if (est.celdas[Nono.idx3(x, y, z, caja)] === 0) continue; // roto
+            var g = giradas(x, y, z, caja);
             orden.push({
-              i: Nono.idx3(x, y, z, lado),
+              i: Nono.idx3(x, y, z, caja),
               x: g[0],
               y: g[1],
               z: g[2],

@@ -27,6 +27,7 @@ self.onmessage = function (ev) {
         semilla: p.semilla,
         catalogo: p.catalogo,
         lado: p.lado,
+        caja: p.caja,
         dims: p.dims,
         nombre: p.nombre,
         idFigura: p.idFigura,

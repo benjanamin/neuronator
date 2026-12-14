@@ -20,6 +20,7 @@ FUENTES = {
     "palabras": "palabras.json",
     "lecturas": "lecturas.json",
     "figuras": "figuras.json",
+    "modelos": "modelos.json",
 }
 
 
@@ -46,7 +47,7 @@ def main():
     print("escrito", destino, "(%.1f KB)" % (tam / 1024.0))
     for clave in bundle:
         items = (bundle[clave].get("items") or bundle[clave].get("textos")
-                 or bundle[clave].get("cuadros") or [])
+                 or bundle[clave].get("cuadros") or bundle[clave].get("piezas") or [])
         print("  %-10s %d" % (clave, len(items)))
 
 

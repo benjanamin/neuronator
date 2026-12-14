@@ -20,7 +20,6 @@
 <header class="topbar" id="topbar" data-volver="todos.html"></header>
 
 <main class="wrap">
-  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad"></div>
   <div id="tablero" class="pantalla"></div>
 </main>
 
@@ -47,13 +46,14 @@
   var nivel = params.get('nivel') || guardado.nivel || 'facil';
   if (ORDEN.indexOf(juego) < 0) juego = 'nonograma';
   if (Variantes.NIVELES.indexOf(nivel) < 0) nivel = 'facil';
+  var semillaFija = params.get('semilla') || null;
 
   Neuro.barra(Catalogo.rejillas[juego].nombre, Neuro.el('button', {
     clase: 'volver',
     type: 'button',
-    'aria-label': 'Como se juega',
+    'aria-label': 'Opciones',
     html: '&#8943;',
-    onclick: abrirReglas,
+    onclick: abrirMenu,
   }));
   Neuro.registrarSW('../sw.js');
 
@@ -78,18 +78,97 @@
     });
   }
 
-  function aplicar(forzarNuevo) {
-    segmentos(document.getElementById('niveles'),
-      Variantes.NIVELES.map(function (n) {
-        return { valor: n, texto: n.charAt(0).toUpperCase() + n.slice(1) };
-      }), nivel, function (v) { nivel = v; aplicar(); });
+  /* El menu. Antes la dificultad era una fila permanente arriba, y en una
+     pantalla de 360x640 le quitaba al tablero medio centimetro de alto: con
+     cajas de 8 celdas eso era la diferencia entre celdas de 22px y de 17px.
+     Se cambia pocas veces, asi que vive aqui, igual que en las rejillas. */
+  function abrirMenu() {
+    var cuerpo = Neuro.el('div');
+    [
+      {
+        texto: 'Cambiar de juego',
+        nota: 'Ahora: ' + CORTOS[juego] + '.',
+        fn: elegirJuego,
+      },
+      {
+        texto: 'Dificultad',
+        nota: 'Ahora: ' + nivel.charAt(0).toUpperCase() + nivel.slice(1) + '.',
+        fn: elegirNivel,
+      },
+      {
+        texto: 'Puzzle nuevo',
+        nota: 'Otro al azar, del mismo juego y nivel.',
+        fn: function () {
+          aplicar(true);
+        },
+      },
+      {
+        texto: 'Como se juega',
+        nota: 'Las reglas, en corto.',
+        fn: abrirReglas,
+      },
+    ].forEach(function (a) {
+      var b = Neuro.el('button', {
+        clase: 'boton ancho',
+        type: 'button',
+        style: 'justify-content:flex-start;flex-direction:column;align-items:flex-start;padding:10px 14px;margin-bottom:8px;height:auto;min-height:56px',
+        onclick: function () {
+          p.cerrar();
+          a.fn();
+        },
+      });
+      b.appendChild(Neuro.el('span', { texto: a.texto, style: 'font-weight:600' }));
+      b.appendChild(Neuro.el('small', { texto: a.nota, style: 'color:var(--fg-dim);font-weight:400' }));
+      cuerpo.appendChild(b);
+    });
+    var p = Neuro.panel({ titulo: 'Opciones', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+  }
 
+  function elegirJuego() {
+    var cuerpo = Neuro.el('div');
+    ORDEN.forEach(function (j) {
+      var b = Neuro.el('button', {
+        clase: 'boton ancho' + (j === juego ? ' activo' : ''),
+        type: 'button',
+        style: 'margin-bottom:8px',
+        onclick: function () {
+          p.cerrar();
+          juego = j;
+          aplicar();
+        },
+      });
+      b.appendChild(Neuro.el('span', { texto: Catalogo.rejillas[j].nombre }));
+      cuerpo.appendChild(b);
+    });
+    var p = Neuro.panel({ titulo: 'Picross', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+  }
+
+  function elegirNivel() {
+    var cuerpo = Neuro.el('div');
+    Variantes.NIVELES.forEach(function (n) {
+      var b = Neuro.el('button', {
+        clase: 'boton ancho' + (n === nivel ? ' activo' : ''),
+        type: 'button',
+        style: 'margin-bottom:8px',
+        texto: n.charAt(0).toUpperCase() + n.slice(1),
+        onclick: function () {
+          p.cerrar();
+          nivel = n;
+          aplicar();
+        },
+      });
+      cuerpo.appendChild(b);
+    });
+    var p = Neuro.panel({ titulo: 'Dificultad', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+  }
+
+  function aplicar(forzarNuevo) {
     var e = Neuro.cargar();
     e.ultimoPicross = { juego: juego, nivel: nivel };
     Neuro.guardar();
     Neuro.urlEstado('?juego=' + juego + '&nivel=' + nivel);
     Neuro.$('#topbar h1').textContent = Catalogo.rejillas[juego].nombre;
-    tablero.cargar(juego, nivel, null, { forzarNuevo: !!forzarNuevo });
+    tablero.cargar(juego, nivel, semillaFija, { forzarNuevo: !!forzarNuevo });
   }
 
   var REGLAS = {

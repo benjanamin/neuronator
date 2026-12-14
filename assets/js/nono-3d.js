@@ -29,8 +29,11 @@ var Nono3D = (function () {
     }
   }
 
-  function crear(contenedor, lado) {
+  function crear(contenedor, caja) {
     if (!hayWebGL()) return null;
+    // La caja no es cubica: viene {x,y,z}. Se acepta un numero por si acaso.
+    if (typeof caja === 'number') caja = { x: caja, y: caja, z: caja };
+    var mayorEje = Math.max(caja.x, caja.y, caja.z);
 
     var escena = new THREE.Scene();
     var renderizador;
@@ -73,13 +76,13 @@ var Nono3D = (function () {
       var h = contenedor.clientHeight || 200;
       if (h < 60) h = w;
       renderizador.setSize(w, h, false);
-      var mundo = lado * 1.9;
+      var mundo = mayorEje * 1.9;
       var escala = Math.max(mundo / w, mundo / h);
       camara.left = (-w * escala) / 2;
       camara.right = (w * escala) / 2;
       camara.top = (h * escala) / 2;
       camara.bottom = (-h * escala) / 2;
-      camara.position.set(0, 0, lado * 4);
+      camara.position.set(0, 0, mayorEje * 4);
       camara.lookAt(0, 0, 0);
       camara.updateProjectionMatrix();
       dibujar();
@@ -95,18 +98,22 @@ var Nono3D = (function () {
       for (i = 0; i < mallas.length; i++) pivote.remove(mallas[i]);
       mallas = [];
 
-      var medio = (lado - 1) / 2;
-      for (var z = 0; z < lado; z++) {
-        for (var y = 0; y < lado; y++) {
-          for (var x = 0; x < lado; x++) {
-            var idx = Nono.idx3(x, y, z, lado);
+      // Cada eje se centra por su cuenta, que es lo que hace que una caja
+      // de 9x4x8 salga centrada y no pegada a una esquina.
+      var mx = (caja.x - 1) / 2;
+      var my = (caja.y - 1) / 2;
+      var mz = (caja.z - 1) / 2;
+      for (var z = 0; z < caja.z; z++) {
+        for (var y = 0; y < caja.y; y++) {
+          for (var x = 0; x < caja.x; x++) {
+            var idx = Nono.idx3(x, y, z, caja);
             var v = celdas[idx];
             if (v === 0) continue; // roto: ya no esta
             var material = marcadas[idx] ? matResaltado : v === 1 ? matPintado : matDuda;
             var m = new THREE.Mesh(geometria, material);
             // y crece hacia abajo en la capa, asi que se invierte para que la
             // figura se vea derecha.
-            m.position.set(x - medio, medio - y, z - medio);
+            m.position.set(x - mx, my - y, z - mz);
             pivote.add(m);
             mallas.push(m);
           }

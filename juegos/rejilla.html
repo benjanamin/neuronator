@@ -48,6 +48,10 @@
   var guardado = Neuro.cargar().ultimaRejilla || {};
   var juego = params.get('juego') || guardado.juego || 'clasico';
   var nivel = params.get('nivel') || guardado.nivel || 'medio';
+  /* Semilla opcional por URL. Sin ella el puzzle es al azar, que es lo
+     normal. Con ella sale siempre el mismo, que es lo que necesita una
+     prueba para no depender de la suerte. */
+  var semillaFija = params.get('semilla') || null;
   if (ORDEN.indexOf(juego) < 0) juego = 'clasico';
   if (Variantes.NIVELES.indexOf(nivel) < 0) nivel = 'medio';
 
@@ -106,7 +110,7 @@
     Neuro.guardar();
     Neuro.urlEstado('?juego=' + juego + '&nivel=' + nivel);
     Neuro.$('#topbar h1').textContent = Variantes.CATALOGO[juego].nombre;
-    tablero.cargar(juego, nivel, null, { forzarNuevo: !!forzarNuevo });
+    tablero.cargar(juego, nivel, semillaFija, { forzarNuevo: !!forzarNuevo });
   }
 
   // --------------------------------------------------------------- menu ---

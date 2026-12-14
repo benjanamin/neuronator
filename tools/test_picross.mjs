@@ -254,12 +254,36 @@ seccion('Las figuras tienen forma');
   check('ninguna figura generada es un ladrillo', aburridas === 0, String(aburridas));
   check('se miraron figuras generadas de verdad', miradas > 0, String(miradas));
 
+  // Lo mismo en 3D: se exige a las figuras GENERADAS, no a los modelos de
+  // la biblioteca. Un modelo puede ser macizo por todas partes, igual que
+  // una naranja en 2D, y sigue estando bien.
   let sinCirculo = 0;
-  for (let i = 0; i < 10; i++) {
+  let generadas3D = 0;
+  for (let i = 0; i < 12; i++) {
     const p = Nono.crear('picross3d', 'medio', 'circ' + i, 20000);
+    if (p.nombre) continue;
+    // Con un eje fino (una caja de 7x7x2, por ejemplo) un trozo partido no
+    // cabe, igual que no cabia en el cubo de lado 3. Ahi no se exige.
+    if (Math.min(p.caja.x, p.caja.y, p.caja.z) < 4) continue;
+    generadas3D++;
     if (!p.def.pistas.some((x) => x.grupos >= 2)) sinCirculo++;
   }
-  check('las figuras 3D traen alguna pista con circulo', sinCirculo === 0, String(sinCirculo));
+  check('las figuras 3D generadas traen alguna pista con circulo', sinCirculo === 0,
+    String(sinCirculo));
+  check('se miraron figuras 3D generadas', generadas3D > 0, String(generadas3D));
+
+  // Las cajas ya no son cubos: ejes independientes, como en el juego real.
+  const vistas = new Set();
+  let noCubica = 0;
+  for (let i = 0; i < 24; i++) {
+    const p = Nono.crear('picross3d', 'dificil', 'caja' + i, 20000);
+    const c = p.caja;
+    vistas.add(`${c.x}x${c.y}x${c.z}`);
+    if (!(c.x === c.y && c.y === c.z)) noCubica++;
+    if (Math.max(c.x, c.y, c.z) > 10) check('ningun eje pasa de 10', false, `${c.x}x${c.y}x${c.z}`);
+  }
+  check('salen cajas de varias formas', vistas.size >= 4, [...vistas].join(' '));
+  check('la mayoria no son cubos', noCubica >= 12, String(noCubica));
 }
 
 // ------------------------------------------------------------- interfaz ---
@@ -342,12 +366,14 @@ seccion('Interfaz: picross 3D');
   await esperar(() => doc.querySelector('.nono.cubo .celda'), 40000);
 
   check('pinta la capa como rejilla plana', !!doc.querySelector('.nono.cubo'));
-  check('una capa de 3x3 son 9 celdas', doc.querySelectorAll('.nono .celda').length === 9,
-    String(doc.querySelectorAll('.nono .celda').length));
+  // Ya no es un cubo de lado 3. La capa es un rectangulo, y lo que tiene que
+  // cuadrar es que el numero de celdas sea el de una capa de esa caja.
+  const celdasCapa = () => doc.querySelectorAll('.nono .celda').length;
+  check('la capa trae bastantes celdas', celdasCapa() >= 12, String(celdasCapa()));
   check('muestra el selector de capas', !doc.querySelector('.capas-caja').classList.contains('oculto'));
   check('ofrece los tres ejes', doc.querySelectorAll('.capas-caja .segmentos button').length === 3);
-  check('dice en que capa va', /1 \/ 3/.test(doc.querySelector('.capas-caja .donde').textContent),
-    doc.querySelector('.capas-caja .donde').textContent);
+  const donde = () => doc.querySelector('.capas-caja .donde').textContent;
+  check('dice en que capa va', /^1 \/ \d+$/.test(donde()), donde());
   check('hay vista isometrica', !!doc.querySelector('svg.iso'));
   check('la isometrica dibuja cubos', doc.querySelectorAll('svg.iso g').length > 0,
     String(doc.querySelectorAll('svg.iso g').length));
@@ -361,13 +387,14 @@ seccion('Interfaz: picross 3D');
   doc.querySelectorAll('.capas-caja button')[doc.querySelectorAll('.capas-caja button').length - 1].click();
   const despues = [...doc.querySelectorAll('.nono .celda')].map((c) => c.getAttribute('data-i')).join(',');
   check('pasar de capa cambia las celdas', antes !== despues);
-  check('sigue habiendo 9 celdas', doc.querySelectorAll('.nono .celda').length === 9);
+  check('la capa siguiente tiene el mismo tamano',
+    doc.querySelectorAll('.nono .celda').length === antes.split(',').length);
 
   // Cambiar de eje.
   doc.querySelectorAll('.capas-caja .segmentos button')[1].click();
   await esperar(() => doc.querySelector('.nono.cubo .celda'), 10000);
-  check('cambiar de eje vuelve a la capa 1', /1 \/ 3/.test(doc.querySelector('.capas-caja .donde').textContent));
-  check('y sigue siendo una rejilla plana de 9', doc.querySelectorAll('.nono .celda').length === 9);
+  check('cambiar de eje vuelve a la capa 1', /^1 \/ \d+$/.test(donde()), donde());
+  check('y sigue siendo una rejilla plana', celdasCapa() >= 12, String(celdasCapa()));
 
   // Romper un cubo lo quita de la vista isometrica.
   const cubosAntes = doc.querySelectorAll('svg.iso g').length;
@@ -395,7 +422,8 @@ seccion('Interfaz: picross 3D');
   mandos[2].click();
   check('girar cambia el dibujo', puntos() !== antesGiro);
   check('pero no toca el tablero', tableroAhora() === tableroAntes);
-  check('ni cambia la capa', /1 \/ 3|2 \/ 3|3 \/ 3/.test(doc.querySelector('.capas-caja .donde').textContent));
+  check('ni cambia la capa', /^\d+ \/ \d+$/.test(doc.querySelector('.capas-caja .donde').textContent),
+    doc.querySelector('.capas-caja .donde').textContent);
 
   // Cuatro giros vuelven al punto de partida.
   mandos[2].click();

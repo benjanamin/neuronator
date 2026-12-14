@@ -86,7 +86,11 @@ function celdas(doc) {
 // ------------------------------------------------------------- pruebas ---
 
 seccion('Carga de la pagina');
-const { window, doc } = await abrir('?juego=clasico&nivel=facil');
+/* Con semilla fija. Antes salia un puzzle al azar y esta bateria fallaba de
+   vez en cuando: segun el puzzle y segun lo que las pruebas de mas arriba
+   hubieran escrito, la pista podia quedarse en "Aqui toca probar", que es
+   una respuesta correcta pero no la que se esta comprobando. */
+const { window, doc } = await abrir('?juego=clasico&nivel=facil&semilla=prueba-ui');
 const { Motor, Neuro } = window;
 
 check('se pinta la rejilla', !!doc.querySelector('.rejilla'));

@@ -22,10 +22,64 @@ var Nono = (function () {
   // Tamano por nivel. Aqui la dificultad la marcan el tamano y si basta con
   // la tecnica mas simple, no una escalera de tecnicas como en sudoku.
   var TAMANOS_2D = { 1: 5, 2: 8, 3: 10, 4: 12 };
-  var TAMANOS_3D = { 1: 3, 2: 4, 3: 5, 4: 6 };
 
-  function idx3(x, y, z, lado) {
-    return (z * lado + y) * lado + x;
+  /* En 3D no se juega en un cubo, se juega en una CAJA.
+
+     Es lo que hace el Picross 3D de verdad, y se nota al mirar sus medidas:
+     Boxer 3x2x4, Teckel 7x3x4, Uvas 5x3x7, Tucan 9x4x8, Piano 7x7x6, y en la
+     segunda entrega hasta 10x4x10. Muchas tienen un eje muy fino a proposito
+     (Camello 5x1x5, Trebol 7x1x7, Planeador 7x7x2): son relieves, y se
+     reconocen mejor que un cubo macizo del mismo volumen.
+
+     El tope de 10 por eje tampoco es un capricho: mas alla de ahi no se
+     acierta a tocar el cubo que uno quiere.
+
+     Antes esto era un cubo de lado 3 a 6. Un cubo de lado 3 son 27 celdas y
+     no cabe ninguna figura reconocible. */
+  var CAJAS_3D = {
+    1: { min: 4, max: 5 },
+    2: { min: 5, max: 6 },
+    3: { min: 6, max: 7 },
+    4: { min: 7, max: 8 },
+  };
+
+  function comoCaja(c) {
+    if (typeof c === 'number') return { x: c, y: c, z: c };
+    return c;
+  }
+
+  function celdasDe(caja) {
+    return caja.x * caja.y * caja.z;
+  }
+
+  function idx3(x, y, z, caja) {
+    if (typeof caja === 'number') return (z * caja + y) * caja + x;
+    return (z * caja.y + y) * caja.x + x;
+  }
+
+  function minimoCeldas(objetivo) {
+    var m = (CAJAS_3D[objetivo] || CAJAS_3D[2]).min;
+    return Math.round(m * m * m * 0.55);
+  }
+
+  function cajaAzar(objetivo, rng) {
+    var r = CAJAS_3D[objetivo] || CAJAS_3D[2];
+    function eje() {
+      return r.min + Math.floor(rng.real() * (r.max - r.min + 1));
+    }
+    var minCeldas = minimoCeldas(objetivo);
+    var c;
+    // Se reparte hasta que la caja tenga cubos de sobra para el nivel.
+    for (var intento = 0; intento < 12; intento++) {
+      c = { x: eje(), y: eje(), z: eje() };
+      // Un eje fino de vez en cuando: da relieves, como en el original.
+      if (rng.real() < 0.3) {
+        var cual = ['x', 'y', 'z'][Math.floor(rng.real() * 3)];
+        c[cual] = Math.max(2, Math.floor(r.min / 2) + Math.floor(rng.real() * 2));
+      }
+      if (celdasDe(c) >= minCeldas) return c;
+    }
+    return { x: r.max, y: r.max, z: Math.max(2, r.min) };
   }
 
   /* Este modulo corre en la pagina y tambien dentro de un worker, donde no
@@ -77,35 +131,35 @@ var Nono = (function () {
      hay sitio. Extruir una silueta si: la parte de dentro sobresale mas que
      el borde, asi que queda un relieve con volumen de verdad, y al girarlo se
      ve que es una fresa y no un ladrillo. */
-  function relieve(cuadro, lado) {
+  function relieve(cuadro, tope) {
     var filas = cuadro.filas;
     var alto = filas.length;
     var ancho = 0;
     var x, y, z;
     for (y = 0; y < alto; y++) ancho = Math.max(ancho, filas[y].length);
-    if (ancho > lado || alto > lado) return null;
+    if (ancho > tope || alto > tope) return null;
 
-    var dx = Math.floor((lado - ancho) / 2);
-    var dy = Math.floor((lado - alto) / 2);
-    var plano = new Uint8Array(lado * lado);
+    // La caja se ajusta al dibujo, no al reves: asi salen 7x5x3 y no 8x8x8.
+    var caja = { x: ancho, y: alto, z: 0 };
+    var plano = new Uint8Array(ancho * alto);
     for (y = 0; y < alto; y++) {
       for (x = 0; x < filas[y].length; x++) {
         var ch = filas[y].charAt(x);
-        if (ch !== '.' && ch !== ' ') plano[(y + dy) * lado + (x + dx)] = 1;
+        if (ch !== '.' && ch !== ' ') plano[y * ancho + x] = 1;
       }
     }
 
     // Cuanto se aleja cada celda del borde de la silueta: eso marca el grosor.
-    var hondura = new Int16Array(lado * lado).fill(-1);
+    var hondura = new Int16Array(ancho * alto).fill(-1);
     var cola = [];
     for (var i = 0; i < plano.length; i++) {
       if (plano[i]) continue;
       hondura[i] = 0;
       cola.push(i);
     }
-    // Si la silueta llena la rejilla entera, el borde es el borde del cubo.
-    for (i = 0; i < lado; i++) {
-      var bordes = [i, (lado - 1) * lado + i, i * lado, i * lado + lado - 1];
+    // Si la silueta llena la rejilla entera, el borde es el borde de la caja.
+    for (i = 0; i < ancho; i++) {
+      var bordes = [i, (alto - 1) * ancho + i];
       for (var b = 0; b < bordes.length; b++) {
         if (hondura[bordes[b]] === -1) {
           hondura[bordes[b]] = 0;
@@ -113,15 +167,24 @@ var Nono = (function () {
         }
       }
     }
+    for (i = 0; i < alto; i++) {
+      var lados = [i * ancho, i * ancho + ancho - 1];
+      for (var lb = 0; lb < lados.length; lb++) {
+        if (hondura[lados[lb]] === -1) {
+          hondura[lados[lb]] = 0;
+          cola.push(lados[lb]);
+        }
+      }
+    }
     for (var c = 0; c < cola.length; c++) {
       var idx = cola[c];
-      var px = idx % lado;
-      var py = Math.floor(idx / lado);
+      var px = idx % ancho;
+      var py = Math.floor(idx / ancho);
       var vec = [];
       if (px > 0) vec.push(idx - 1);
-      if (px < lado - 1) vec.push(idx + 1);
-      if (py > 0) vec.push(idx - lado);
-      if (py < lado - 1) vec.push(idx + lado);
+      if (px < ancho - 1) vec.push(idx + 1);
+      if (py > 0) vec.push(idx - ancho);
+      if (py < alto - 1) vec.push(idx + ancho);
       for (var v = 0; v < vec.length; v++) {
         if (hondura[vec[v]] !== -1) continue;
         hondura[vec[v]] = hondura[idx] + 1;
@@ -129,29 +192,70 @@ var Nono = (function () {
       }
     }
 
-    var figura = new Uint8Array(lado * lado * lado);
+    // El fondo sale del propio dibujo: lo gordo que es su punto mas interior.
+    var maxHondura = 0;
+    for (i = 0; i < plano.length; i++) {
+      if (plano[i] && hondura[i] > maxHondura) maxHondura = hondura[i];
+    }
+    caja.z = Math.min(tope, Math.max(2, 2 * maxHondura + 1));
+
+    var figura = new Uint8Array(celdasDe(caja));
     var llenas = 0;
-    for (y = 0; y < lado; y++) {
-      for (x = 0; x < lado; x++) {
-        var celda = y * lado + x;
+    for (y = 0; y < alto; y++) {
+      for (x = 0; x < ancho; x++) {
+        var celda = y * ancho + x;
         if (!plano[celda]) continue;
-        var grosor = Math.min(lado, Math.max(2, 2 * hondura[celda] + 1));
-        var desde = Math.floor((lado - grosor) / 2);
-        for (z = desde; z < desde + grosor && z < lado; z++) {
-          figura[idx3(x, y, z, lado)] = 1;
+        var grosor = Math.min(caja.z, Math.max(2, 2 * hondura[celda] + 1));
+        var desde = Math.floor((caja.z - grosor) / 2);
+        for (z = desde; z < desde + grosor && z < caja.z; z++) {
+          figura[idx3(x, y, z, caja)] = 1;
           llenas++;
         }
       }
     }
     if (llenas < figura.length * 0.12 || llenas > figura.length * 0.82) return null;
-    return { figura: figura, nombre: cuadro.nombre, id: cuadro.id };
+    return { figura: figura, caja: caja, nombre: cuadro.nombre, id: cuadro.id };
   }
 
-  function relieves(lado) {
-    var lista = cuadros();
+  /* Los modelos de volumen de verdad, escritos capa a capa en modelos.json.
+     Un relieve se reconoce bien de frente, pero al girarlo sigue siendo un
+     dibujo extruido. Estos no: tienen forma por los tres lados. */
+  function volumenes(tope) {
+    var lista = (typeof Datos !== 'undefined' && Datos.modelos && Datos.modelos.piezas) || [];
     var out = [];
     for (var i = 0; i < lista.length; i++) {
-      var r = relieve(lista[i], lado);
+      var m = lista[i];
+      var capas = m.capas;
+      var caja = { x: 0, y: capas[0].length, z: capas.length };
+      var z, y, x;
+      for (z = 0; z < capas.length; z++) {
+        for (y = 0; y < capas[z].length; y++) caja.x = Math.max(caja.x, capas[z][y].length);
+      }
+      if (caja.x > tope || caja.y > tope || caja.z > tope) continue;
+      var figura = new Uint8Array(celdasDe(caja));
+      var llenas = 0;
+      for (z = 0; z < caja.z; z++) {
+        for (y = 0; y < caja.y; y++) {
+          var fila = capas[z][y] || '';
+          for (x = 0; x < fila.length; x++) {
+            var ch = fila.charAt(x);
+            if (ch === '.' || ch === ' ') continue;
+            figura[idx3(x, y, z, caja)] = 1;
+            llenas++;
+          }
+        }
+      }
+      if (!llenas) continue;
+      out.push({ figura: figura, caja: caja, nombre: m.nombre, id: m.id });
+    }
+    return out;
+  }
+
+  function relieves(tope) {
+    var lista = cuadros();
+    var out = volumenes(tope);
+    for (var i = 0; i < lista.length; i++) {
+      var r = relieve(lista[i], tope);
       if (r) out.push(r);
     }
     return out;
@@ -193,18 +297,20 @@ var Nono = (function () {
     return bastanteLlena(a, 0.2, 0.8) ? a : null;
   }
 
-  function dibujar3D(lado, rng, densidad) {
-    var total = lado * lado * lado;
+  function dibujar3D(caja, rng, densidad) {
+    caja = comoCaja(caja);
+    var total = celdasDe(caja);
     var a = new Uint8Array(total);
     var i;
     for (i = 0; i < total; i++) a[i] = rng.real() < densidad ? 1 : 0;
 
-    var manos = lado <= 4 ? 1 : 2;
+    var menor = Math.min(caja.x, caja.y, caja.z);
+    var manos = menor <= 4 ? 1 : 2;
     for (var mano = 0; mano < manos; mano++) {
       var b = new Uint8Array(total);
-      for (var x = 0; x < lado; x++) {
-        for (var y = 0; y < lado; y++) {
-          for (var z = 0; z < lado; z++) {
+      for (var x = 0; x < caja.x; x++) {
+        for (var y = 0; y < caja.y; y++) {
+          for (var z = 0; z < caja.z; z++) {
             var suma = 0;
             var cuenta = 0;
             for (var dx = -1; dx <= 1; dx++) {
@@ -214,13 +320,13 @@ var Nono = (function () {
                   var yy = y + dy;
                   var zz = z + dz;
                   if (xx < 0 || yy < 0 || zz < 0) continue;
-                  if (xx >= lado || yy >= lado || zz >= lado) continue;
+                  if (xx >= caja.x || yy >= caja.y || zz >= caja.z) continue;
                   cuenta++;
-                  suma += a[idx3(xx, yy, zz, lado)];
+                  suma += a[idx3(xx, yy, zz, caja)];
                 }
               }
             }
-            b[idx3(x, y, z, lado)] = suma * 2 > cuenta ? 1 : 0;
+            b[idx3(x, y, z, caja)] = suma * 2 > cuenta ? 1 : 0;
           }
         }
       }
@@ -241,7 +347,7 @@ var Nono = (function () {
      En 3D se pide ademas alguna linea partida en dos o mas trozos, que es lo
      que hace aparecer las pistas con circulo. Con lado 3 no se exige, porque
      en tres celdas un trozo partido casi no cabe. */
-  function tieneForma(figura, lineas, dims, lado) {
+  function tieneForma(figura, lineas, dims, medida) {
     var trozos = 0;
     var partidas = 0;
     for (var i = 0; i < lineas.length; i++) {
@@ -253,9 +359,9 @@ var Nono = (function () {
       trozos += g.length;
       if (g.length >= 2) partidas++;
     }
-    if (dims === 2) return trozos >= lado * 2;
+    if (dims === 2) return trozos >= medida * 2;
     if (trozos < lineas.length * 0.78) return false;
-    return lado < 4 || partidas >= 1;
+    return Math.min(medida.x, medida.y, medida.z) < 4 || partidas >= 1;
   }
 
   // -------------------------------------------------------------- lineas ---
@@ -277,27 +383,28 @@ var Nono = (function () {
   }
 
   /* Las 3 * lado * lado lineas de un cubo, una por cada eje. */
-  function lineasDe3D(lado) {
+  function lineasDe3D(caja) {
+    caja = comoCaja(caja);
     var fuera = [];
     var x, y, z, linea;
-    for (y = 0; y < lado; y++) {
-      for (z = 0; z < lado; z++) {
+    for (y = 0; y < caja.y; y++) {
+      for (z = 0; z < caja.z; z++) {
         linea = [];
-        for (x = 0; x < lado; x++) linea.push(idx3(x, y, z, lado));
+        for (x = 0; x < caja.x; x++) linea.push(idx3(x, y, z, caja));
         fuera.push({ celdas: linea, eje: 'x', a: y, b: z });
       }
     }
-    for (x = 0; x < lado; x++) {
-      for (z = 0; z < lado; z++) {
+    for (x = 0; x < caja.x; x++) {
+      for (z = 0; z < caja.z; z++) {
         linea = [];
-        for (y = 0; y < lado; y++) linea.push(idx3(x, y, z, lado));
+        for (y = 0; y < caja.y; y++) linea.push(idx3(x, y, z, caja));
         fuera.push({ celdas: linea, eje: 'y', a: x, b: z });
       }
     }
-    for (x = 0; x < lado; x++) {
-      for (y = 0; y < lado; y++) {
+    for (x = 0; x < caja.x; x++) {
+      for (y = 0; y < caja.y; y++) {
         linea = [];
-        for (z = 0; z < lado; z++) linea.push(idx3(x, y, z, lado));
+        for (z = 0; z < caja.z; z++) linea.push(idx3(x, y, z, caja));
         fuera.push({ celdas: linea, eje: 'z', a: x, b: y });
       }
     }
@@ -312,14 +419,15 @@ var Nono = (function () {
 
   // ---------------------------------------------------------- definicion ---
 
-  function montar(figura, lineas, dims, lado) {
+  function montar(figura, lineas, dims, medida) {
     var def = {
-      lado: lado,
+      lado: dims === 2 ? medida : null,
+      caja: dims === 2 ? null : medida,
       total: figura.length, // el motor respeta el total si ya viene puesto
       valores: [0, 1],
       grupos: [],
       pistas: [],
-      nono: { dims: dims, lado: lado },
+      nono: { dims: dims, lado: dims === 2 ? medida : null, caja: dims === 2 ? null : medida },
     };
 
     for (var i = 0; i < lineas.length; i++) {
@@ -387,15 +495,29 @@ var Nono = (function () {
 
   function generico(dims, nivel, rng, limite) {
     var objetivo = Variantes.nivelNumero(nivel);
-    var lado = dims === 2 ? TAMANOS_2D[objetivo] : TAMANOS_3D[objetivo];
-    var lineas = dims === 2 ? lineasDe2D(lado) : lineasDe3D(lado);
+    var lado = dims === 2 ? TAMANOS_2D[objetivo] : null;
+    var tope = dims === 2 ? lado : CAJAS_3D[objetivo].max;
+    var lineas = dims === 2 ? lineasDe2D(lado) : null;
     var mejor = null;
     var mejorPuntos = Infinity;
 
     var maxIntentos = dims === 2 ? 30 : 60;
     // En 2D se prueban primero las siluetas de la biblioteca: terminar un
-    // nonograma y que aparezca una fresa es la mitad de la gracia.
-    var dibujos = dims === 2 ? siluetas(lado) : relieves(lado);
+    // nonograma y que aparezca una fresa es la mitad de la gracia. En 3D
+    // igual, con los modelos de volumen y los relieves.
+    var dibujos = dims === 2 ? siluetas(lado) : relieves(tope);
+    if (dims === 3) {
+      // Que el nivel se note tambien en el tamano: en dificil no deberia
+      // tocarte una caja de las de facil solo porque el modelo sea chico.
+      // Se mide en celdas, no en el eje mas largo: lo que hace grande a un
+      // puzzle es cuantos cubos tiene, y un 7x5x3 son 105, menos que un
+      // 5x5x5. Antes colaba y en experto tocaban puzzles de los de facil.
+      var minCeldas = minimoCeldas(objetivo);
+      var grandes = dibujos.filter(function (d) {
+        return celdasDe(d.caja) >= minCeldas;
+      });
+      if (grandes.length) dibujos = grandes;
+    }
     rng.mezclar(dibujos);
     // Cara o cruz una sola vez: o este puzzle es un dibujo de la biblioteca,
     // o es una figura generada. Asi salen las dos clases de verdad.
@@ -407,21 +529,32 @@ var Nono = (function () {
       var figura;
       var nombre = null;
       var idFigura = null;
+      // En 3D cada figura trae su propia caja, asi que las lineas tambien.
+      var medida = lado;
+      var lineasAqui = lineas;
 
       if (deBiblioteca && intento >= dibujos.length) break;
       if (deBiblioteca) {
         figura = dibujos[intento].figura;
         nombre = dibujos[intento].nombre;
         idFigura = dibujos[intento].id;
+        if (dims === 3) {
+          medida = dibujos[intento].caja;
+          lineasAqui = lineasDe3D(medida);
+        }
       } else {
+        if (dims === 3) {
+          medida = cajaAzar(objetivo, sub);
+          lineasAqui = lineasDe3D(medida);
+        }
         var densidad = 0.42 + sub.real() * 0.2;
-        figura = dims === 2 ? dibujar2D(lado, sub, densidad) : dibujar3D(lado, sub, densidad);
+        figura = dims === 2 ? dibujar2D(lado, sub, densidad) : dibujar3D(medida, sub, densidad);
         if (!figura) continue;
         // Un ladrillo macizo cumple las reglas pero no da juego.
-        if (!tieneForma(figura, lineas, dims, lado)) continue;
+        if (!tieneForma(figura, lineasAqui, dims, medida)) continue;
       }
 
-      var def = montar(figura, lineas, dims, lado);
+      var def = montar(figura, lineasAqui, dims, medida);
       var solucion = comoCeldas(figura);
       var dadas = new Int8Array(def.total).fill(VACIA);
 
@@ -452,7 +585,8 @@ var Nono = (function () {
         necesitaSuponer: necesitaSuponer,
         tecnicas: r.tecnicas || [],
         semilla: rng.semilla,
-        lado: lado,
+        lado: dims === 2 ? lado : null,
+        caja: dims === 2 ? null : medida,
         dims: dims,
         nombre: nombre,
         idFigura: idFigura,
@@ -506,9 +640,13 @@ var Nono = (function () {
     siluetas: siluetas,
     relieve: relieve,
     relieves: relieves,
+    volumenes: volumenes,
     tieneForma: tieneForma,
+    comoCaja: comoCaja,
+    celdasDe: celdasDe,
+    cajaAzar: cajaAzar,
     TAMANOS_2D: TAMANOS_2D,
-    TAMANOS_3D: TAMANOS_3D,
+    CAJAS_3D: CAJAS_3D,
   };
 })();
 
