@@ -486,6 +486,9 @@ posicion.
 npm install          # solo la primera vez: instala jsdom para las pruebas
 npm test             # 684 comprobaciones, unos ocho minutos
 npm run test:layout     # solo la maquetacion, y guarda capturas
+
+# Y lo mismo contra lo que ya esta publicado, que es lo que abre el telefono:
+node tools/test_layout.mjs --origen=https://benjanamin.github.io/neuronator
 npm run test:garantia   # solo la garantia, en version dura
 npm run test:completo   # genera 30 puzzles por juego y nivel, tarda mas
 ```

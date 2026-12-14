@@ -21,6 +21,12 @@ const root = join(here, '..');
 const conFotos = process.argv.includes('--fotos');
 const PUERTO = 8911;
 
+/* Por defecto se mide la copia local. Con --origen=URL se mide lo que de
+   verdad esta publicado, que es lo que abre el telefono. */
+const argOrigen = process.argv.find((a) => a.startsWith('--origen='));
+const ORIGEN = argOrigen ? argOrigen.slice(9).replace(/\/$/, '') : null;
+const base = ORIGEN || `http://127.0.0.1:${PUERTO}`;
+
 let fallos = 0;
 let pruebas = 0;
 function check(etiqueta, cond, detalle = '') {
@@ -56,11 +62,10 @@ const PANTALLAS = [
   { id: 'lectura', url: 'juegos/atencion.html?juego=lectura', espera: '.lectura' },
 ];
 
-const servidor = spawn('python', ['-m', 'http.server', String(PUERTO)], {
-  cwd: root,
-  stdio: 'ignore',
-});
-await new Promise((r) => setTimeout(r, 1200));
+const servidor = ORIGEN
+  ? null
+  : spawn('python', ['-m', 'http.server', String(PUERTO)], { cwd: root, stdio: 'ignore' });
+if (servidor) await new Promise((r) => setTimeout(r, 1200));
 
 /* Se usa el Chrome que ya esta instalado en la maquina si lo hay: bajar otro
    son 150 MB y aqui lo unico que hace falta es un motor que calcule CSS. */
@@ -175,7 +180,7 @@ for (const tel of TELEFONOS) {
 
   for (const p of PANTALLAS) {
     try {
-      await pagina.goto(`http://127.0.0.1:${PUERTO}/${p.url}`, { waitUntil: 'load', timeout: 25000 });
+      await pagina.goto(`${base}/${p.url}`, { waitUntil: 'load', timeout: 25000 });
       await pagina.waitForSelector(p.espera, { timeout: 30000 });
       await new Promise((r) => setTimeout(r, 450));
     } catch (e) {
@@ -209,7 +214,7 @@ for (const tel of TELEFONOS) {
 }
 
 await navegador.close();
-servidor.kill();
+if (servidor) servidor.kill();
 
 seccion('Resumen');
 console.log(`\n${pruebas - fallos}/${pruebas} comprobaciones correctas.`);
