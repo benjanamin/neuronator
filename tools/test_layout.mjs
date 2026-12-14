@@ -60,6 +60,16 @@ const PANTALLAS = [
   { id: 'ortografia', url: 'juegos/ortografia.html', espera: '.opciones button' },
   { id: 'nback', url: 'juegos/atencion.html?juego=nback', espera: '.nback-casilla' },
   { id: 'lectura', url: 'juegos/atencion.html?juego=lectura', espera: '.lectura' },
+  /* La otra mitad del catalogo. Estaba sin medir, que es justo como se
+     colaron los fallos de maquetacion la vez anterior. */
+  { id: 'kenken', url: 'juegos/rejilla.html?juego=kenken&nivel=medio', espera: '.celda' },
+  { id: 'termo', url: 'juegos/rejilla.html?juego=termo&nivel=medio', espera: '.celda' },
+  { id: 'desigualdad', url: 'juegos/rejilla.html?juego=desigualdad&nivel=dificil', espera: '.celda' },
+  { id: 'binairo', url: 'juegos/rejilla.html?juego=binairo&nivel=dificil', espera: '.celda' },
+  { id: 'stroop', url: 'juegos/atencion.html?juego=stroop', espera: '.stroop-botones button' },
+  { id: 'calculo', url: 'juegos/atencion.html?juego=calculo', espera: '.calculo-pantalla' },
+  { id: 'ruta', url: 'juegos/atencion.html?juego=ruta', espera: '.ruta-nodo' },
+  { id: 'secuencia', url: 'juegos/atencion.html?juego=secuencia', espera: '.corsi-casilla' },
 ];
 
 const servidor = ORIGEN
