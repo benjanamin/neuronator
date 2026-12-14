@@ -2,7 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f1218">
 <title>Progreso - Neuronator</title>
 <meta name="description" content="Como va cada juego, la racha y las palabras que mas se te resisten.">
@@ -31,7 +34,7 @@
 </head>
 <body>
 
-<header class="topbar" id="topbar" data-volver="../index.html"></header>
+<header class="topbar"><div class="topbar-inner"><h1>Progreso</h1></div></header>
 
 <main class="wrap">
   <div class="hero">
@@ -69,8 +72,8 @@
 (function () {
   'use strict';
 
-  Neuro.barra('Progreso');
   Neuro.registrarSW('../sw.js');
+  Neuro.nav('progreso', '../');
 
   var REJILLAS = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
   var FIGURAS = ['nonograma', 'picross3d', 'hormigas'];

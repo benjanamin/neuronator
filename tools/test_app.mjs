@@ -14,6 +14,7 @@ const { check, seccion, fin, estado } = contador();
 
 const PAGINAS = [
   'index.html',
+  'juegos/todos.html',
   'juegos/rejilla.html',
   'juegos/ortografia.html',
   'juegos/atencion.html',
@@ -67,7 +68,9 @@ seccion('Manifest');
   const m = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf-8'));
   check('tiene nombre', !!m.name);
   check('arranca en la portada', m.start_url === './index.html');
-  check('se instala como aplicacion', m.display === 'standalone');
+  check('se abre a pantalla completa, como un juego', m.display === 'fullscreen', m.display);
+  check('con alternativas si el sistema no puede',
+    Array.isArray(m.display_override) && m.display_override.indexOf('standalone') >= 0);
   check('tiene icono', m.icons && m.icons.length > 0);
   check('el icono existe', existsSync(join(root, m.icons[0].src)));
   check('esta en espanol', m.lang === 'es');
@@ -89,17 +92,80 @@ await esperar(() => doc.querySelectorAll('#sesion .bloque').length > 0);
   check('cada bloque dice que entrena', bloques.every((b) => b.querySelector('small').textContent.length > 4));
   check('ninguno esta marcado al empezar', doc.querySelectorAll('#sesion .bloque.hecho').length === 0);
 
-  check('lista las siete rejillas', doc.querySelectorAll('#rejillas .tarjeta').length === 7);
-  check('lista la ortografia', doc.querySelectorAll('#palabras .tarjeta').length === 1);
-  check('lista los seis de atencion', doc.querySelectorAll('#atencion .tarjeta').length === 6);
   check('la racha arranca en cero', /0 dias/.test(doc.getElementById('racha').textContent));
   check('muestra siete dias de semana', doc.querySelectorAll('#semana i').length === 7);
+  check('la portada es corta: ya no trae el catalogo', !doc.getElementById('rejillas'));
+  check('y manda a Juegos para el resto', /Juegos/.test(doc.body.textContent));
+}
+
+seccion('Armazon de aplicacion');
+{
+  // Lo que separa una app de una pagina que se hojea.
+  check('hay barra de abajo', !!doc.querySelector('.nav-inferior'));
+  check('con tres secciones', doc.querySelectorAll('.nav-inferior a').length === 3,
+    String(doc.querySelectorAll('.nav-inferior a').length));
+  check('marca en cual estas',
+    doc.querySelector('.nav-inferior a[aria-current="page"]').textContent.indexOf('Hoy') >= 0);
+  check('los tres destinos existen',
+    [...doc.querySelectorAll('.nav-inferior a')].every((a) => {
+      const ruta = a.getAttribute('href').replace(/^\.\//, '');
+      return existsSync(join(root, ruta));
+    }));
+
+  const css = readFileSync(join(root, 'assets/css/app.css'), 'utf-8');
+  check('la pagina no se desplaza entera', /html,\s*body\s*\{[^}]*overflow:\s*hidden/s.test(css));
+  check('no rebota ni recarga al tirar', /overscroll-behavior:\s*none/.test(css));
+  check('sin zoom por doble toque', /touch-action:\s*manipulation/.test(css));
+  check('solo se desplaza el panel', /\.wrap\s*\{[^}]*overflow-y:\s*auto/s.test(css));
+  check('el texto que se lee si se puede seleccionar', /user-select:\s*text/.test(css));
+  check('la barra de abajo respeta el borde del telefono',
+    /\.nav-inferior\s*\{[^}]*env\(safe-area-inset-bottom\)/s.test(css));
+
+  for (const pagina of PAGINAS) {
+    const html = readFileSync(join(root, pagina), 'utf-8');
+    check(pagina + ': se declara como app', /mobile-web-app-capable/.test(html));
+    check(pagina + ': sin zoom por pellizco', /user-scalable=no/.test(html));
+  }
+}
+
+seccion('Catalogo de juegos');
+{
+  const cat = await abrirPagina(root, 'juegos/todos.html', '', () => estado.fallos++);
+  await esperar(() => cat.doc.querySelectorAll('#rejillas .tarjeta').length > 0);
+  check('lista las siete rejillas', cat.doc.querySelectorAll('#rejillas .tarjeta').length === 7);
+  check('lista las tres de figuras', cat.doc.querySelectorAll('#figuras .tarjeta').length === 3);
+  check('lista la ortografia', cat.doc.querySelectorAll('#palabras .tarjeta').length === 1);
+  check('lista los seis de atencion', cat.doc.querySelectorAll('#atencion .tarjeta').length === 6);
+  check('son dieciseis en total',
+    cat.doc.querySelectorAll('.tarjeta').length === 17,
+    String(cat.doc.querySelectorAll('.tarjeta').length));
+  check('tambien trae la barra de abajo', !!cat.doc.querySelector('.nav-inferior'));
 
   // La honestidad sobre la evidencia tiene que estar a la vista, no escondida.
-  const texto = doc.body.textContent;
+  const texto = cat.doc.body.textContent;
   check('avisa de que la transferencia es limitada', /limitad/i.test(texto));
   check('avisa de que no hay anuncios ni cuenta', /Sin anuncios/.test(texto));
   check('dice que los datos no salen del telefono', /solo en este telefono/i.test(texto));
+
+  // Todos los enlaces del catalogo llevan a algun sitio real.
+  let rotos = 0;
+  for (const a of cat.doc.querySelectorAll('.tarjeta')) {
+    const ruta = a.getAttribute('href').split('?')[0];
+    if (!existsSync(join(root, 'juegos', ruta))) rotos++;
+  }
+  check('ningun juego del catalogo lleva al vacio', rotos === 0, String(rotos));
+  cat.window.close();
+}
+
+seccion('Las pantallas de juego son pantalla completa');
+{
+  for (const pagina of ['juegos/rejilla.html', 'juegos/picross.html', 'juegos/hormigas.html',
+                        'juegos/ortografia.html', 'juegos/atencion.html']) {
+    const html = readFileSync(join(root, pagina), 'utf-8');
+    check(pagina + ': se marca como pantalla de juego', /body class="pantalla-juego"/.test(html));
+    check(pagina + ': vuelve al catalogo', /data-volver="todos\.html"/.test(html));
+    check(pagina + ': sin barra de abajo', !/Neuro\.nav\(/.test(html));
+  }
 }
 
 seccion('La sesion de hoy no cambia dentro del dia');
@@ -185,7 +251,7 @@ seccion('Doble clic (origen file://)');
   await esperar(() => fa.doc.querySelectorAll('#sesion .bloque').length > 0, 15000);
   check('la portada se pinta con file://', fa.doc.querySelectorAll('#sesion .bloque').length === 3);
   check('sin errores de pagina', erroresDePagina === 0, String(erroresDePagina));
-  check('el catalogo tambien sale', fa.doc.querySelectorAll('#rejillas .tarjeta').length === 7);
+  check('la barra de abajo tambien sale', !!fa.doc.querySelector('.nav-inferior'));
   check('la racha no revienta sin almacenamiento',
     /dias/.test(fa.doc.getElementById('racha').textContent));
   fa.window.close();

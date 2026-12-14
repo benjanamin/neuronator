@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1218">
+<title>Juegos - Neuronator</title>
+<meta name="description" content="Los dieciseis juegos: rejillas, figuras, palabras y atencion.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>Juegos</h1>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2 class="seccion">Rejillas de numeros</h2>
+  <div class="tarjetas" id="rejillas"></div>
+
+  <h2 class="seccion">Figuras y planificacion</h2>
+  <div class="tarjetas" id="figuras"></div>
+
+  <h2 class="seccion">Palabras</h2>
+  <div class="tarjetas" id="palabras"></div>
+
+  <h2 class="seccion">Atencion y memoria</h2>
+  <div class="tarjetas" id="atencion"></div>
+
+  <div class="aviso franco">
+    <p><strong>Lo que esto hace y lo que no.</strong> Los estudios encuentran mejoras reales en memoria de trabajo y velocidad de procesamiento, pero con una condicion: cada juego mejora sobre todo la habilidad que entrena. El salto a la vida diaria es mas limitado de lo que promete la publicidad del genero.</p>
+    <p>Lo que si tiene respaldo fuerte es el repaso espaciado del modo Ortografia: recuperar de memoria y espaciar en el tiempo son las dos tecnicas de estudio con mas evidencia.</p>
+  </div>
+
+  <div class="aviso">
+    <p>Sin anuncios, sin cuenta, sin notificaciones y sin conexion. Todo lo que juegas se guarda solo en este telefono.</p>
+  </div>
+</main>
+
+<script src="../data/bundle.js"></script>
+<script src="../assets/js/catalogo.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/ortografia.js"></script>
+<script src="../assets/js/entrenamiento.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  Neuro.registrarSW('../sw.js');
+  Neuro.nav('juegos', '../');
+
+  var REJILLAS = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
+  var FIGURAS = [
+    { juego: 'nonograma', href: 'picross.html?juego=nonograma' },
+    { juego: 'picross3d', href: 'picross.html?juego=picross3d' },
+    { juego: 'hormigas', href: 'hormigas.html' },
+  ];
+  var ATENCION = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia'];
+
+  function tarjeta(titulo, resumen, entrena, href) {
+    return Neuro.el('a', { clase: 'tarjeta', href: href }, [
+      Neuro.el('h3', { texto: titulo }),
+      Neuro.el('p', { texto: resumen }),
+      entrena ? Neuro.el('span', { clase: 'entrena', texto: entrena }) : null,
+    ]);
+  }
+
+  var rej = document.getElementById('rejillas');
+  REJILLAS.forEach(function (j) {
+    var c = Catalogo.rejillas[j];
+    rej.appendChild(tarjeta(c.nombre, c.resumen, c.entrena, 'rejilla.html?juego=' + j));
+  });
+
+  var figs = document.getElementById('figuras');
+  FIGURAS.forEach(function (f) {
+    var c = Catalogo.rejillas[f.juego];
+    figs.appendChild(tarjeta(c.nombre, c.resumen, c.entrena, f.href));
+  });
+
+  var r = Ortografia.resumen();
+  document.getElementById('palabras').appendChild(
+    tarjeta(
+      'Ortografia',
+      'Letra que falta, pares confusos y tildes. ' +
+        r.total +
+        ' palabras, y las que fallas vuelven hasta que se quedan.',
+      'Memoria a largo plazo',
+      'ortografia.html'
+    )
+  );
+
+  var at = document.getElementById('atencion');
+  ATENCION.forEach(function (j) {
+    var d = Entrenamiento.JUEGOS[j];
+    at.appendChild(tarjeta(d.nombre, d.resumen, d.entrena, 'atencion.html?juego=' + j));
+  });
+})();
+</script>
+
+</body>
+</html>

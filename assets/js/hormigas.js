@@ -30,10 +30,17 @@ var Hormigas = (function () {
     { nombre: 'amarillo', css: '#e4b363' },
     { nombre: 'morado', css: '#b08ae0' },
     { nombre: 'cian', css: '#5ec8c0' },
+    { nombre: 'naranja', css: '#e08a4a' },
+    { nombre: 'marron', css: '#9b7050' },
   ];
 
+  var LETRAS = { R: 0, V: 1, A: 2, M: 3, P: 4, C: 5, N: 6, B: 7 };
+
   var NIVELES = {
-    1: { ancho: 8, alto: 8, colores: 3, ranuras: 5, tamCaja: 5, ventana: 4, estorbos: {} },
+    1: {
+      ancho: 8, alto: 8, colores: 3, ranuras: 5, tamCaja: 5, ventana: 4,
+      maxColoresCuadro: 3, estorbos: {},
+    },
     2: {
       ancho: 10, alto: 10, colores: 4, ranuras: 5, tamCaja: 6, ventana: 4,
       estorbos: { bloqueadas: 1, dobles: 2 },
@@ -117,6 +124,56 @@ var Hormigas = (function () {
     var x = i % ancho;
     var y = Math.floor(i / ancho);
     return x === 0 || y === 0 || x === ancho - 1 || y === alto - 1;
+  }
+
+  // ----------------------------------------------------------- dibujos ---
+
+  function biblioteca() {
+    return (window.Datos && Datos.figuras && Datos.figuras.cuadros) || [];
+  }
+
+  /* Pasa un dibujo de la biblioteca a tablero. Devuelve tambien su nombre,
+     para poder decir que estas limpiando. */
+  function desdeDibujo(cuadro) {
+    var alto = cuadro.filas.length;
+    var ancho = 0;
+    var i;
+    for (i = 0; i < alto; i++) ancho = Math.max(ancho, cuadro.filas[i].length);
+    var tablero = new Int8Array(ancho * alto).fill(VACIO);
+    for (var y = 0; y < alto; y++) {
+      var fila = cuadro.filas[y];
+      for (var x = 0; x < fila.length; x++) {
+        var letra = fila.charAt(x);
+        if (letra === '.' || letra === ' ') continue;
+        var color = LETRAS[letra];
+        if (color === undefined) continue;
+        tablero[y * ancho + x] = color;
+      }
+    }
+    return { tablero: tablero, ancho: ancho, alto: alto, nombre: cuadro.nombre, id: cuadro.id };
+  }
+
+  /* Los dibujos que caben en este nivel, por tamano y por cuantos colores
+     usan. Si no hay ninguno, el nivel cae al dibujo al azar de siempre. */
+  function dibujosDe(cfg) {
+    var out = [];
+    var lista = biblioteca();
+    for (var i = 0; i < lista.length; i++) {
+      var d = desdeDibujo(lista[i]);
+      var colores = Object.create(null);
+      var cuantos = 0;
+      for (var k = 0; k < d.tablero.length; k++) {
+        if (d.tablero[k] === VACIO) continue;
+        if (!colores[d.tablero[k]]) {
+          colores[d.tablero[k]] = 1;
+          cuantos++;
+        }
+      }
+      if (cuantos > (cfg.maxColoresCuadro || 8)) continue;
+      if (d.ancho > cfg.ancho + 2 || d.alto > cfg.alto + 2) continue;
+      out.push(d);
+    }
+    return out;
   }
 
   // ------------------------------------------------------------- dibujo ---
@@ -346,19 +403,44 @@ var Hormigas = (function () {
 
   function construir(nivelNumero, rng) {
     var cfg = NIVELES[nivelNumero] || NIVELES[1];
+    // Primero se intenta con un dibujo de verdad de la biblioteca. Limpiar
+    // una fresa se entiende; limpiar una mancha al azar, no. Si ninguno cabe
+    // en este nivel, se cae al dibujo generado.
+    var dibujos = dibujosDe(cfg);
+    rng.mezclar(dibujos);
+
     for (var intento = 0; intento < 60; intento++) {
       var sub = rng.rama('h' + intento);
-      var tablero = dibujar(cfg.ancho, cfg.alto, cfg.colores, sub);
+      var tablero;
+      var anchoUso;
+      var altoUso;
+      var nombreCuadro = null;
+      var idCuadro = null;
+
+      if (intento < dibujos.length) {
+        var d = dibujos[intento];
+        tablero = Int8Array.from(d.tablero);
+        anchoUso = d.ancho;
+        altoUso = d.alto;
+        nombreCuadro = d.nombre;
+        idCuadro = d.id;
+      } else {
+        tablero = dibujar(cfg.ancho, cfg.alto, cfg.colores, sub);
+        anchoUso = cfg.ancho;
+        altoUso = cfg.alto;
+      }
       if (!tablero) continue;
-      var sim = simularTestigo(tablero, cfg.ancho, cfg.alto, cfg, sub);
+      var sim = simularTestigo(tablero, anchoUso, altoUso, cfg, sub);
       if (!sim) continue;
 
       var estado = {
         soloAbajo: true, // el hormiguero esta abajo
         ventana: cfg.ventana || 4,
-        ancho: cfg.ancho,
-        alto: cfg.alto,
+        ancho: anchoUso,
+        alto: altoUso,
         colores: cfg.colores,
+        nombreCuadro: nombreCuadro,
+        idCuadro: idCuadro,
         tablero: Int8Array.from(tablero),
         pared: new Uint8Array(tablero.length),
         pegado: new Int32Array(tablero.length).fill(-1),
@@ -773,6 +855,9 @@ var Hormigas = (function () {
 
   return {
     COLORES: COLORES,
+    LETRAS: LETRAS,
+    desdeDibujo: desdeDibujo,
+    dibujosDe: dibujosDe,
     NIVELES: NIVELES,
     crear: crear,
     construir: construir,

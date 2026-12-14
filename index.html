@@ -2,7 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f1218">
 <title>Neuronator</title>
 <meta name="description" content="Sudoku y variantes, ortografia con repaso espaciado y juegos de atencion. Sin anuncios, sin cuenta y sin conexion.">
@@ -60,30 +63,9 @@
     <div class="racha" id="semana"></div>
   </section>
 
-  <h2 class="seccion">Rejillas</h2>
-  <div class="tarjetas" id="rejillas"></div>
-
-  <h2 class="seccion">Figuras y planificacion</h2>
-  <div class="tarjetas" id="figuras"></div>
-
-  <h2 class="seccion">Palabras</h2>
-  <div class="tarjetas" id="palabras"></div>
-
-  <h2 class="seccion">Atencion y memoria</h2>
-  <div class="tarjetas" id="atencion"></div>
-
-  <div class="aviso franco">
-    <p><strong>Lo que esto hace y lo que no.</strong> Los estudios encuentran mejoras reales en memoria de trabajo y velocidad de procesamiento, pero con una condicion: cada juego mejora sobre todo la habilidad que entrena. El salto a la vida diaria es mas limitado de lo que promete la publicidad del genero.</p>
-    <p>Lo que si tiene respaldo fuerte es el repaso espaciado del modo Ortografia: recuperar de memoria y espaciar en el tiempo son las dos tecnicas de estudio con mas evidencia.</p>
-  </div>
-
   <div class="aviso">
-    <p>Sin anuncios, sin cuenta, sin notificaciones y sin conexion. Todo lo que juegas se guarda solo en este telefono. Perder un dia no borra nada.</p>
+    <p>Si quieres mas, en <strong>Juegos</strong> estan los dieciseis. Perder un dia no borra nada.</p>
   </div>
-
-  <footer class="sitio">
-    <p>Pagina personal. En el telefono, usa <strong>Anadir a pantalla de inicio</strong>: se instala como aplicacion y funciona sin datos.</p>
-  </footer>
 
 </main>
 
@@ -98,6 +80,7 @@
   'use strict';
 
   Neuro.registrarSW('sw.js');
+  Neuro.nav('hoy');
 
   var REJILLAS = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
   var FIGURAS = [
@@ -202,52 +185,8 @@
     });
   }
 
-  // ----------------------------------------------------------- catalogo ---
-
-  function tarjeta(titulo, resumen, entrena, href) {
-    return Neuro.el('a', { clase: 'tarjeta', href: href }, [
-      Neuro.el('h3', { texto: titulo }),
-      Neuro.el('p', { texto: resumen }),
-      entrena ? Neuro.el('span', { clase: 'entrena', texto: entrena }) : null,
-    ]);
-  }
-
-  function pintarCatalogo() {
-    var rej = document.getElementById('rejillas');
-    REJILLAS.forEach(function (j) {
-      var c = Catalogo.rejillas[j];
-      rej.appendChild(tarjeta(c.nombre, c.resumen, c.entrena, 'juegos/rejilla.html?juego=' + j));
-    });
-
-    var figs = document.getElementById('figuras');
-    FIGURAS.forEach(function (f) {
-      var c = Catalogo.rejillas[f.juego];
-      figs.appendChild(tarjeta(c.nombre, c.resumen, c.entrena, f.href));
-    });
-
-    var pal = document.getElementById('palabras');
-    var r = Ortografia.resumen();
-    pal.appendChild(
-      tarjeta(
-        'Ortografia',
-        'Letra que falta, pares confusos y tildes. ' +
-          r.total +
-          ' palabras, y las que fallas vuelven hasta que se quedan.',
-        'Memoria a largo plazo',
-        'juegos/ortografia.html'
-      )
-    );
-
-    var at = document.getElementById('atencion');
-    ATENCION.forEach(function (j) {
-      var d = Entrenamiento.JUEGOS[j];
-      at.appendChild(tarjeta(d.nombre, d.resumen, d.entrena, 'juegos/atencion.html?juego=' + j));
-    });
-  }
-
   pintarSesion();
   pintarRacha();
-  pintarCatalogo();
 })();
 </script>
 

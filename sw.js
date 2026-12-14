@@ -1,12 +1,13 @@
 /* Cache offline. Despues de cambiar cualquier archivo hay que subir el numero
    de CACHE, o los telefonos que ya visitaron la pagina siguen viendo la
    version vieja. */
-const CACHE = 'neuronator-v3';
+const CACHE = 'neuronator-v4';
 
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
   'assets/icon.svg',
+  'assets/vendor/three.min.js',
   'assets/css/app.css',
   'assets/css/rejilla.css',
   'assets/css/ortografia.css',
@@ -26,11 +27,13 @@ const SHELL = [
   'assets/js/nono-ui.js',
   'assets/js/worker-nono.js',
   'assets/js/hormigas.js',
+  'assets/js/hormigas-3d.js',
   'assets/js/hormigas-ui.js',
   'data/bundle.js',
   'juegos/rejilla.html',
   'juegos/ortografia.html',
   'juegos/atencion.html',
+  'juegos/todos.html',
   'juegos/picross.html',
   'juegos/hormigas.html',
   'juegos/progreso.html',

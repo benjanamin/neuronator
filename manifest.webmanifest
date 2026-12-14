@@ -3,7 +3,7 @@
   "short_name": "Neuronator",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#0f1218",
   "theme_color": "#0f1218",
@@ -34,5 +34,14 @@
       "name": "Progreso",
       "url": "./juegos/progreso.html"
     }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone",
+    "minimal-ui"
+  ],
+  "categories": [
+    "games",
+    "education"
   ]
 }

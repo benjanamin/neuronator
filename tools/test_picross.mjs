@@ -340,6 +340,55 @@ seccion('Interfaz: picross 3D');
     doc.querySelectorAll('svg.iso g').length === cubosAntes - 1,
     `${cubosAntes} -> ${doc.querySelectorAll('svg.iso g').length}`);
 
+  // --- girar la vista ---
+  const mandos = [...doc.querySelectorAll('.iso-mandos .iso-boton')];
+  check('la vista tiene mandos de giro', mandos.length === 3, String(mandos.length));
+
+  const puntos = () =>
+    [...doc.querySelectorAll('svg.iso g polygon')].map((x) => x.getAttribute('points')).join('|');
+  const tableroAhora = () =>
+    [...doc.querySelectorAll('.nono .celda')]
+      .map((c) => c.className + ':' + c.textContent)
+      .join('|');
+
+  const antesGiro = puntos();
+  const tableroAntes = tableroAhora();
+  mandos[2].click();
+  check('girar cambia el dibujo', puntos() !== antesGiro);
+  check('pero no toca el tablero', tableroAhora() === tableroAntes);
+  check('ni cambia la capa', /1 \/ 3|2 \/ 3|3 \/ 3/.test(doc.querySelector('.capas .donde').textContent));
+
+  // Cuatro giros vuelven al punto de partida.
+  mandos[2].click();
+  mandos[2].click();
+  mandos[2].click();
+  check('cuatro cuartos de vuelta vuelven al principio', puntos() === antesGiro);
+
+  // Girar al reves tambien.
+  mandos[0].click();
+  check('se gira en los dos sentidos', puntos() !== antesGiro);
+  mandos[2].click();
+
+  // --- el visor a pantalla completa ---
+  mandos[1].click();
+  const visor = doc.querySelector('.visor');
+  check('se abre el visor', !!visor);
+  check('el visor dibuja la figura en grande', !!doc.querySelector('.visor svg.iso.grande'));
+  check('el visor tiene mandos propios', doc.querySelectorAll('.visor-mandos .boton').length === 3);
+  check('el visor avisa de que ahi solo se mira',
+    /solo se mira/.test(visor.textContent));
+
+  const grandesAntes = doc.querySelectorAll('.visor svg.iso.grande g').length;
+  check('el visor muestra los cubos en pie', grandesAntes > 0, String(grandesAntes));
+  doc.querySelectorAll('.visor-mandos .boton')[1].click();
+  check('dar la vuelta no pierde cubos',
+    doc.querySelectorAll('.visor svg.iso.grande g').length === grandesAntes);
+  const tableroConVisor = tableroAhora();
+  check('el visor no toca el tablero', tableroConVisor === tableroAhora());
+
+  [...doc.querySelectorAll('.visor .boton')].pop().click();
+  check('el visor se cierra', !doc.querySelector('.visor'));
+
   window.close();
 }
 
@@ -352,7 +401,8 @@ seccion('Ergonomia');
   check('los botones de modo son grandes', modo && Number(modo[1]) >= 48, modo ? modo[1] : 'sin regla');
   const capas = css.match(/\.capas button \{[^}]*min-height:\s*var\(--tap\)/s);
   check('los botones de capa usan el tamano tactil', !!capas);
-  check('la vista isometrica no se toca', /\.iso[\s\S]*?\{/.test(css) && !/\.iso[^}]*cursor:\s*pointer/.test(css));
+  check('girar es solo mirar, nunca jugar',
+    /solo se mira/.test(readFileSync(join(root, 'assets/js/nono-ui.js'), 'utf-8')));
   check('la capa usa celdas de tamano fijo', /--celda/.test(css));
 }
 

@@ -1,5 +1,9 @@
 /* Interfaz de Hormigas.
 
+   El cuadro se dibuja en 3D con three.js cuando se puede, y las hormigas
+   salen del hormiguero a buscar cada cubo. Si no hay WebGL, la misma partida
+   se juega sobre una rejilla plana: el juego no depende del adorno.
+
    Dos decisiones que la separan del juego del que viene:
      - Deshacer libre e ilimitado. En el original es una mejora que se compra.
        Aqui el juego es planificar, y para planificar hay que poder probar.
@@ -108,7 +112,32 @@ var HormigasUI = (function () {
     // ----------------------------------------------------------- cuadro ---
 
     function construirCuadro() {
+      if (refs.vista3d) {
+        refs.vista3d.destruir();
+        refs.vista3d = null;
+      }
       refs.zona.innerHTML = '';
+
+      // Primero se intenta en 3D. Si el telefono no tiene WebGL, se sigue con
+      // la rejilla plana y no se pierde nada del juego.
+      if (window.Hormigas3D) {
+        var lienzo = Neuro.el('div', { clase: 'zona3d' });
+        refs.zona.appendChild(lienzo);
+        refs.vista3d = Hormigas3D.crear(lienzo, est);
+        if (refs.vista3d) {
+          refs.zona.appendChild(
+            Neuro.el('div', {
+              clase: 'hormiguero-borde',
+              texto: est.nombreCuadro
+                ? est.nombreCuadro + ' - las hormigas entran por abajo'
+                : 'las hormigas entran por abajo',
+            })
+          );
+          return;
+        }
+        refs.zona.removeChild(lienzo);
+      }
+
       var cuadro = Neuro.el('div', { clase: 'cuadro' });
       var lado = 'min(calc((100vw - 32px) / ' + est.ancho + '), calc((100vh - 420px) / ' + est.alto + '), 30px)';
       cuadro.style.gridTemplateColumns = 'repeat(' + est.ancho + ', ' + lado + ')';
@@ -122,17 +151,33 @@ var HormigasUI = (function () {
       refs.cuadro = cuadro;
       var columna = Neuro.el('div', { clase: 'con-hormiguero' }, [
         cuadro,
-        Neuro.el('div', { clase: 'hormiguero-borde', texto: 'las hormigas entran por aqui' }),
+        Neuro.el('div', {
+          clase: 'hormiguero-borde',
+          texto: est.nombreCuadro
+            ? est.nombreCuadro + ' - las hormigas entran por aqui'
+            : 'las hormigas entran por aqui',
+        }),
       ]);
       refs.zona.appendChild(columna);
     }
 
     function pintar() {
-      var acc = Object.create(null);
-      var lista = Hormigas.alcanzables(est.tablero, est.ancho, est.alto, est.soloAbajo);
-      for (var a = 0; a < lista.length; a++) acc[lista[a]] = 1;
-      var marcarAlcance = Neuro.ajuste('marcarAlcance') !== false;
+      pintarTablero();
+      pintarPaneles();
+      if (est.terminado) terminar();
+    }
 
+    function pintarTablero() {
+      var marcarAlcance = Neuro.ajuste('marcarAlcance') !== false;
+      var lista = Hormigas.alcanzables(est.tablero, est.ancho, est.alto, est.soloAbajo);
+
+      if (refs.vista3d) {
+        refs.vista3d.pintar(est, marcarAlcance ? lista : null);
+        return;
+      }
+
+      var acc = Object.create(null);
+      for (var a = 0; a < lista.length; a++) acc[lista[a]] = 1;
       for (var i = 0; i < est.tablero.length; i++) {
         var c = refs.cubos[i];
         var v = est.tablero[i];
@@ -146,13 +191,13 @@ var HormigasUI = (function () {
         if (est.pegado[i] !== -1 && est.tablero[est.pegado[i]] !== VACIO) c.classList.add('pegado');
         if (marcarAlcance && (!acc[i] || est.pared[i])) c.classList.add('lejos');
       }
+    }
 
+    function pintarPaneles() {
       pintarBandeja();
       pintarEstante();
       pintarMarcador();
       refs.btnDeshacer.disabled = !pila.length;
-
-      if (est.terminado) terminar();
     }
 
     function pintarMarcador() {
@@ -262,6 +307,7 @@ var HormigasUI = (function () {
 
     function tocar(id) {
       if (est.terminado) return;
+      if (refs.vista3d && refs.vista3d.animando()) return; // una tanda cada vez
       var antes = Hormigas.copiar(est);
       var motivo = Hormigas.abrir(est, id);
       if (motivo) {
@@ -272,8 +318,44 @@ var HormigasUI = (function () {
       pila.push(antes);
       if (pila.length > 120) pila.shift();
       est.abiertas.push(id);
-      pintar();
+
+      // El modelo ya esta al dia. La vista 3D va detras: manda una hormiga por
+      // cada cubo y los va quitando segun llegan.
+      var retirados = porColor(antes.tablero, est.tablero);
+      pintarPaneles();
       guardar();
+
+      if (refs.vista3d && retirados.total) {
+        var tandas = retirados.grupos.length;
+        retirados.grupos.forEach(function (g) {
+          refs.vista3d.llevarse(g.indices, g.color, function () {
+            tandas--;
+            if (tandas <= 0) {
+              pintarTablero();
+              if (est.terminado) terminar();
+            }
+          });
+        });
+      } else {
+        pintarTablero();
+        if (est.terminado) terminar();
+      }
+    }
+
+    /* Que cubos se llevo la jugada, agrupados por color. Puede haber mas de
+       un color: abrir una caja destraba a las que ya estaban en la bandeja. */
+    function porColor(antes, ahora) {
+      var mapa = Object.create(null);
+      var total = 0;
+      for (var i = 0; i < antes.length; i++) {
+        if (antes[i] === VACIO || ahora[i] !== VACIO) continue;
+        if (!mapa[antes[i]]) mapa[antes[i]] = [];
+        mapa[antes[i]].push(i);
+        total++;
+      }
+      var grupos = [];
+      for (var c in mapa) grupos.push({ color: Number(c), indices: mapa[c] });
+      return { grupos: grupos, total: total };
     }
 
     function deshacer() {

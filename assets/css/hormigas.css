@@ -245,3 +245,23 @@
   cursor: default;
   border-style: dashed;
 }
+
+/* ------------------------------------------------------------- el 3D --- */
+
+.zona3d {
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 1 / 1;
+  max-height: 52vh;
+}
+
+.lienzo3d {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: manipulation;
+}
+
+.cuadro-zona .zona3d + .hormiguero-borde {
+  max-width: 460px;
+}

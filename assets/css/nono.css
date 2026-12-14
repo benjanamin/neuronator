@@ -6,8 +6,9 @@
 
    Aqui el 3D no se toca en 3D. Se trabaja sobre una CAPA PLANA, que es una
    rejilla normal de celdas grandes e iguales, con un selector de eje y un
-   deslizador de profundidad. La vista isometrica esta al lado, solo para
-   mirar: no se toca, no rota sola y no hace zoom. */
+   deslizador de profundidad. La vista isometrica esta al lado y si se puede
+   girar, pero ahi solo se mira: no se juega, no hace zoom y no se mueve sola.
+   El problema del original venia de TOCAR en 3D, no de MIRAR en 3D. */
 
 .nono-zona {
   flex: 1;
@@ -285,4 +286,86 @@
 
 .modo-pintar .muestra.solida {
   background: currentColor;
+}
+
+/* --------------------------------------------- girar la vista isometrica --- */
+
+/* Girar es MIRAR, no jugar. Por eso estos mandos viven pegados a la vista y
+   nunca cerca de la rejilla: tocar el puzzle sigue siendo cosa de la capa. */
+.iso-caja {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.iso {
+  touch-action: none;
+  cursor: grab;
+}
+
+.iso:active {
+  cursor: grabbing;
+}
+
+.iso-mandos {
+  display: flex;
+  gap: 4px;
+}
+
+.iso-boton {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--radio-chico);
+  border: 1px solid var(--line-fuerte);
+  background: var(--bg-card);
+  color: var(--fg-dim);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.iso-boton:active {
+  background: var(--bg-alto);
+}
+
+/* ----------------------------------------------------------- el visor --- */
+
+.visor {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.visor-caja {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.visor .iso.grande {
+  width: min(86vw, 380px);
+  height: auto;
+}
+
+.visor .nota {
+  text-align: center;
+  margin: 0;
+}
+
+.visor-mandos {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.visor-mandos .boton {
+  flex: 1;
 }

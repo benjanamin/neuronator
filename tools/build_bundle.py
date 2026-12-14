@@ -19,6 +19,7 @@ DATOS = os.path.join(RAIZ, "data")
 FUENTES = {
     "palabras": "palabras.json",
     "lecturas": "lecturas.json",
+    "figuras": "figuras.json",
 }
 
 
@@ -44,7 +45,8 @@ def main():
     tam = os.path.getsize(destino)
     print("escrito", destino, "(%.1f KB)" % (tam / 1024.0))
     for clave in bundle:
-        items = bundle[clave].get("items") or bundle[clave].get("textos") or []
+        items = (bundle[clave].get("items") or bundle[clave].get("textos")
+                 or bundle[clave].get("cuadros") or [])
         print("  %-10s %d" % (clave, len(items)))
 
 

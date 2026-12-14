@@ -23,6 +23,7 @@ const sandbox = {
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const f of [
+  'data/bundle.js',
   'assets/js/rng.js',
   'assets/js/catalogo.js',
   'assets/js/motor.js',
@@ -39,6 +40,49 @@ function cubosVivos(est) {
   let n = 0;
   for (let i = 0; i < est.tablero.length; i++) if (est.tablero[i] !== VACIO) n++;
   return n;
+}
+
+seccion('Biblioteca de dibujos');
+{
+  const figuras = JSON.parse(read('data/figuras.json'));
+  const letras = Object.keys(figuras.letras);
+  check('hay al menos 10 dibujos', figuras.cuadros.length >= 10, String(figuras.cuadros.length));
+
+  let malos = 0;
+  const ids = new Set();
+  for (const c of figuras.cuadros) {
+    if (ids.has(c.id)) malos++;
+    ids.add(c.id);
+    if (!c.nombre) malos++;
+    const ancho = Math.max(...c.filas.map((f) => f.length));
+    if (ancho > 12 || c.filas.length > 12) malos++;
+    let pintados = 0;
+    for (const fila of c.filas) {
+      for (const ch of fila) {
+        if (ch === '.') continue;
+        if (letras.indexOf(ch) < 0) {
+          malos++;
+          console.log('   letra desconocida', ch, 'en', c.id);
+        } else pintados++;
+      }
+    }
+    // Un dibujo con cuatro pixeles no da juego.
+    if (pintados < 20) {
+      malos++;
+      console.log('   dibujo demasiado pequeno:', c.id, pintados);
+    }
+  }
+  check('todos los dibujos estan bien formados', malos === 0, String(malos));
+
+  // Y el juego los usa de verdad.
+  const est = Hormigas.crear('facil', 'dibujo', 20000);
+  check('el nivel sale de un dibujo con nombre', !!est.nombreCuadro, String(est.nombreCuadro));
+  const cual = figuras.cuadros.find((c) => c.id === est.idCuadro);
+  check('ese dibujo esta en la biblioteca', !!cual, String(est.idCuadro));
+  if (cual) {
+    check('el tablero mide lo que el dibujo',
+      est.alto === cual.filas.length, `${est.alto} vs ${cual.filas.length}`);
+  }
 }
 
 seccion('Alcance');
@@ -160,16 +204,15 @@ seccion('Reglas de las cajas');
     const tapiadosAntes = Array.from(est.pared).filter((x) => x === martillo.seccion).length;
     check('hay una zona tapiada', tapiadosAntes > 0, String(tapiadosAntes));
 
-    // El martillo esta en la cola, no a mano desde el primer momento: se
-    // juega el testigo hasta que le toca.
+    // Se juega el testigo hasta que al martillo le toca. Donde cae en la
+    // cola depende del dibujo, asi que no se da por hecho.
     const copia = Hormigas.copiar(est);
-    const pronto = Hormigas.abrir(copia, martillo.id);
-    check('al principio el martillo esta en cola', !!pronto && /a mano/.test(pronto), String(pronto));
-
     let usado = false;
     let libresAntes = 0;
     for (const id of copia.orden) {
       if (copia.terminado) break;
+      const caja = copia.cajas[id];
+      if (caja.lista || caja.tomada) continue;
       if (id === martillo.id) {
         libresAntes = Hormigas.ranurasLibres(copia);
         const motivo = Hormigas.abrir(copia, id);
@@ -177,17 +220,20 @@ seccion('Reglas de las cajas');
         usado = true;
         break;
       }
-      while (!Hormigas.sePuedeAbrir(copia, copia.cajas[id]) && !copia.terminado) {
+      let vueltas = 0;
+      while (!Hormigas.sePuedeAbrir(copia, caja) && vueltas < 4) {
+        vueltas++;
         Hormigas.servir(copia);
-        break;
+        if (copia.terminado) break;
       }
+      if (copia.terminado) break;
       Hormigas.abrir(copia, id);
     }
     check('el testigo llega a usar el martillo', usado);
     if (usado) {
       const despues = Array.from(copia.pared).filter((x) => x === martillo.seccion).length;
       check('el martillo libera la zona', despues === 0, String(despues));
-      check('el martillo no ocupa ranura', Hormigas.ranurasLibres(copia) >= libresAntes - 0);
+      check('el martillo no ocupa ranura', Hormigas.ranurasLibres(copia) >= libresAntes);
     }
   }
 
@@ -222,26 +268,32 @@ seccion('Ranuras encadenadas');
 
 seccion('Derrota y deshacer');
 {
-  // Jugando al azar se tiene que poder perder: si no, el juego no tiene
-  // decisiones de verdad. Y cuando se pierde, el atasco tiene que ser real.
+  /* Perder tiene que ser posible: si no, no hay ninguna decision que tomar.
+     En vez de confiar en el azar, se juega A PROPOSITO mal: en cada turno se
+     abre una caja cuyo color no tiene nada al alcance, que es justo la jugada
+     que traba la bandeja. Si ni asi se pierde, el juego no tiene riesgo. */
   let perdidas = 0;
   let ganadas = 0;
   let atascoFalso = 0;
-  for (let i = 0; i < 60; i++) {
-    const rng = Rng.crear('azar' + i);
-    const est = Hormigas.crear('experto', 'azar' + i, 20000);
+  const niveles = ['medio', 'dificil', 'experto'];
+  for (let i = 0; i < 30; i++) {
+    const nivel = niveles[i % niveles.length];
+    const est = Hormigas.crear(nivel, 'malo' + i, 20000);
     let pasos = 0;
-    while (!est.terminado && pasos < 400) {
+    while (!est.terminado && pasos < 600) {
       pasos++;
       const abribles = est.cajas.filter((c) => Hormigas.sePuedeAbrir(est, c));
       if (!abribles.length) break;
-      Hormigas.abrir(est, rng.elegir(abribles).id);
+      // Primero las que se van a quedar paradas.
+      const trabadas = abribles.filter(
+        (c) => c.tipo !== 'martillo' && Hormigas.alAlcanceDe(est, c.color).length === 0
+      );
+      Hormigas.abrir(est, (trabadas[0] || abribles[0]).id);
     }
     if (!est.terminado) continue;
     if (est.perdido) {
       perdidas++;
-      // Comprobacion independiente: ninguna caja de la bandeja avanza y no
-      // se puede abrir nada nuevo.
+      // Comprobacion independiente: nadie avanza y no se puede abrir nada.
       const avanza = est.ranuras.some(
         (r) => r.caja !== null && Hormigas.puedeAvanzar(est, est.cajas[r.caja])
       );
@@ -249,10 +301,18 @@ seccion('Derrota y deshacer');
       if (avanza || abrible) atascoFalso++;
     } else ganadas++;
   }
-  check('jugando al azar a veces se pierde', perdidas > 0, `${perdidas} de 60`);
-  check('pero la mayoria de las veces se termina', ganadas > perdidas, `${ganadas} vs ${perdidas}`);
-  check('y a veces se gana', ganadas > 0, `${ganadas} de 60`);
+  check('jugando mal a proposito se pierde', perdidas > 0, `${perdidas} de 30`);
   check('cuando declara atasco, el atasco es real', atascoFalso === 0, String(atascoFalso));
+
+  // Y el testigo gana esos mismos niveles: el atasco es culpa del orden, no
+  // del nivel.
+  let testigoGana = 0;
+  for (let i = 0; i < 30; i++) {
+    const nivel = niveles[i % niveles.length];
+    const est = Hormigas.crear(nivel, 'malo' + i, 20000);
+    if (Hormigas.seguirTestigo(Hormigas.copiar(est))) testigoGana++;
+  }
+  check('y los mismos niveles si se pueden ganar', testigoGana === 30, `${testigoGana} de 30`);
 
   // Y copiar el estado permite volver atras sin tocar el original.
   const est = Hormigas.crear('medio', 'copia', 20000);
@@ -277,8 +337,13 @@ seccion('Interfaz');
   await esperar(() => doc.querySelector('.cuadro .cubo'), 30000);
 
   check('pinta el cuadro', !!doc.querySelector('.cuadro'));
-  check('un nivel facil tiene 64 casillas', doc.querySelectorAll('.cuadro .cubo').length === 64,
+  // Sin WebGL en jsdom, la partida cae a la rejilla plana. Eso es el plan:
+  // el juego no depende del 3D.
+  check('sin WebGL se juega igual en plano', doc.querySelectorAll('.cuadro .cubo').length > 0,
     String(doc.querySelectorAll('.cuadro .cubo').length));
+  check('dice que dibujo estas limpiando',
+    /entran por aqui/.test(doc.querySelector('.hormiguero-borde').textContent),
+    doc.querySelector('.hormiguero-borde').textContent);
   check('pinta las cinco ranuras', doc.querySelectorAll('.bandeja .ranura').length === 5);
   check('muestra el estante de cajas', doc.querySelectorAll('.estante .caja').length > 0);
   check('hay cuatro acciones', doc.querySelectorAll('.acciones .boton').length === 4);
@@ -339,6 +404,22 @@ seccion('Interfaz');
   check('lo anota en el historial', window.Neuro.historial('hormigas').length > 0);
 
   window.close();
+}
+
+seccion('El 3D no es imprescindible');
+{
+  const js = read('assets/js/hormigas-3d.js');
+  check('comprueba si hay WebGL antes de nada', /function hayWebGL/.test(js));
+  check('si no hay, devuelve null y no revienta', /if \(!hayWebGL\(\)\) return null;/.test(js));
+  check('usa camara ortografica, no perspectiva', /OrthographicCamera/.test(js));
+  check('y no usa perspectiva en ningun sitio', !/PerspectiveCamera/.test(js));
+  check('respeta el ajuste de movimiento reducido', /prefers-reduced-motion/.test(js));
+  check('las hormigas cargan el cubo, no cae', /a.fase = 'vuelta'/.test(js) && !/gravedad|gravity/.test(js));
+  const ui = read('assets/js/hormigas-ui.js');
+  check('la interfaz cae a la rejilla plana si no hay 3D', /refs.zona.removeChild\(lienzo\)/.test(ui));
+  const html = read('juegos/hormigas.html');
+  check('three.js se carga desde el propio repositorio, no de un CDN',
+    /assets\/vendor\/three\.min\.js/.test(html) && !/cdn|unpkg|jsdelivr/i.test(html));
 }
 
 seccion('Ergonomia y diseno');

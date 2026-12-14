@@ -4,7 +4,12 @@
    la pista de la linea que entra en la pantalla (el eje perpendicular), y en
    los margenes las pistas de las dos lineas que van por la capa. Asi se ven
    los tres ejes sin rotar nada, y todos los objetivos tactiles son iguales de
-   grandes. La vista isometrica esta al lado solo para mirar. */
+   grandes.
+
+   La vista isometrica se puede girar, pero solo se mira: ahi no se juega.
+   Esa es la linea que no se cruza. El problema de los toques fallidos del
+   Picross 3D original venia de TOCAR en 3D, no de MIRAR en 3D, asi que girar
+   para ver la figura no cuesta nada y devuelve la sensacion espacial. */
 var NonoUI = (function () {
   'use strict';
 
@@ -98,6 +103,8 @@ var NonoUI = (function () {
       pistasUsadas: 0,
       eje: 'z',
       capa: 0,
+      giro: 0, // 0 a 3: cuartos de vuelta de la vista isometrica
+      desdeAbajo: false,
       arrastrando: false,
       valorArrastre: null,
     };
@@ -222,6 +229,8 @@ var NonoUI = (function () {
       est.malas = [];
       est.eje = 'z';
       est.capa = 0;
+      est.giro = 0;
+      est.desdeAbajo = false;
       // En picross 3D el verbo principal es romper: se empieza en ese modo.
       // En el nonograma 2D es llenar.
       est.modo = p.dims === 3 ? 0 : 1;
@@ -445,10 +454,169 @@ var NonoUI = (function () {
 
       if (p.dims === 3) {
         refs.iso = svg('svg', { class: 'iso', viewBox: '0 0 100 100' });
-        refs.zona.appendChild(Neuro.el('div', { clase: 'lado-a-lado' }, [rej, refs.iso]));
+        refs.zona.appendChild(Neuro.el('div', { clase: 'lado-a-lado' }, [rej, cajaIso()]));
       } else {
         refs.zona.appendChild(rej);
       }
+    }
+
+    /* La vista isometrica con sus mandos. Gira en cuartos de vuelta, que es
+       lo que mantiene el dibujo isometrico limpio: con angulos intermedios los
+       cubos dejan de encajar y se ve sucio. */
+    function cajaIso() {
+      var mandos = Neuro.el('div', { clase: 'iso-mandos' }, [
+        Neuro.el('button', {
+          clase: 'iso-boton',
+          type: 'button',
+          html: '&#8630;',
+          'aria-label': 'Girar a la izquierda',
+          onclick: function () {
+            girar(-1);
+          },
+        }),
+        Neuro.el('button', {
+          clase: 'iso-boton',
+          type: 'button',
+          html: '&#9633;',
+          'aria-label': 'Ver la figura a pantalla completa',
+          onclick: abrirVisor,
+        }),
+        Neuro.el('button', {
+          clase: 'iso-boton',
+          type: 'button',
+          html: '&#8631;',
+          'aria-label': 'Girar a la derecha',
+          onclick: function () {
+            girar(1);
+          },
+        }),
+      ]);
+      var caja = Neuro.el('div', { clase: 'iso-caja' }, [refs.iso, mandos]);
+      arrastrarParaGirar(refs.iso);
+      return caja;
+    }
+
+    function girar(d) {
+      est.giro = (est.giro + d + 4) % 4;
+      pintarIso();
+      if (refs.isoGrande) dibujarIso(refs.isoGrande, 160);
+    }
+
+    function voltear() {
+      est.desdeAbajo = !est.desdeAbajo;
+      pintarIso();
+      if (refs.isoGrande) dibujarIso(refs.isoGrande, 160);
+    }
+
+    /* Arrastrar sobre la vista la gira. Nunca escribe en el tablero: mirar no
+       puede cambiar el puzzle. */
+    function arrastrarParaGirar(destino) {
+      var desdeX = null;
+      var desdeY = null;
+      var acumulado = 0;
+
+      destino.addEventListener('pointerdown', function (ev) {
+        desdeX = ev.clientX;
+        desdeY = ev.clientY;
+        acumulado = 0;
+        if (destino.setPointerCapture) {
+          try {
+            destino.setPointerCapture(ev.pointerId);
+          } catch (e) {
+            /* da igual */
+          }
+        }
+      });
+      destino.addEventListener('pointermove', function (ev) {
+        if (desdeX === null) return;
+        ev.preventDefault();
+        var dx = ev.clientX - desdeX;
+        if (Math.abs(dx - acumulado) >= 36) {
+          girar(dx > acumulado ? 1 : -1);
+          acumulado = dx;
+        }
+      });
+      function soltar(ev) {
+        if (desdeX === null) return;
+        var dy = ev.clientY - desdeY;
+        // Un arrastre claro hacia arriba o abajo cambia el punto de vista.
+        if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(ev.clientX - desdeX)) voltear();
+        desdeX = null;
+        desdeY = null;
+      }
+      destino.addEventListener('pointerup', soltar);
+      destino.addEventListener('pointercancel', function () {
+        desdeX = null;
+        desdeY = null;
+      });
+    }
+
+    /* Pantalla completa para darle vueltas a la figura sin jugar. */
+    function abrirVisor() {
+      var grande = svg('svg', { class: 'iso grande', viewBox: '0 0 100 100' });
+      refs.isoGrande = grande;
+      arrastrarParaGirar(grande);
+
+      var mandos = Neuro.el('div', { clase: 'visor-mandos' }, [
+        Neuro.el('button', {
+          clase: 'boton',
+          type: 'button',
+          html: '&#8630;',
+          'aria-label': 'Girar a la izquierda',
+          onclick: function () {
+            girar(-1);
+          },
+        }),
+        Neuro.el('button', {
+          clase: 'boton',
+          type: 'button',
+          texto: 'Dar la vuelta',
+          onclick: voltear,
+        }),
+        Neuro.el('button', {
+          clase: 'boton',
+          type: 'button',
+          html: '&#8631;',
+          'aria-label': 'Girar a la derecha',
+          onclick: function () {
+            girar(1);
+          },
+        }),
+      ]);
+
+      var fondo = Neuro.el('div', { clase: 'visor' }, [
+        Neuro.el('div', { clase: 'visor-caja' }, [
+          grande,
+          Neuro.el('p', {
+            clase: 'nota',
+            texto: 'Arrastra para girar, o desliza arriba y abajo para dar la vuelta. Aqui solo se mira: la figura no se toca.',
+          }),
+          mandos,
+          Neuro.el('button', {
+            clase: 'boton principal ancho',
+            type: 'button',
+            texto: 'Volver al puzzle',
+            onclick: cerrarVisor,
+          }),
+        ]),
+      ]);
+
+      function cerrarVisor() {
+        if (fondo.parentNode) fondo.parentNode.removeChild(fondo);
+        refs.isoGrande = null;
+        document.removeEventListener('keydown', alTeclado);
+      }
+      function alTeclado(ev) {
+        if (ev.key === 'Escape') cerrarVisor();
+        if (ev.key === 'ArrowLeft') girar(-1);
+        if (ev.key === 'ArrowRight') girar(1);
+      }
+      fondo.addEventListener('click', function (ev) {
+        if (ev.target === fondo) cerrarVisor();
+      });
+      document.addEventListener('keydown', alTeclado);
+      document.body.appendChild(fondo);
+      dibujarIso(grande, 160);
     }
 
     function cajaPista(pista, clase) {
@@ -602,38 +770,68 @@ var NonoUI = (function () {
       return marcador >= 3 ? vistos >= 3 : vistos === marcador;
     }
 
-    /* Vista isometrica: cubos que siguen en pie, de atras hacia delante. */
-    function pintarIso() {
-      var lado = est.p.lado;
-      var iso = refs.iso;
-      while (iso.firstChild) iso.removeChild(iso.firstChild);
+    /* Vista isometrica: cubos que siguen en pie, de atras hacia delante.
+       El giro se hace en cuartos de vuelta remapeando las coordenadas, no con
+       angulos intermedios: asi los cubos siguen encajando perfectos. */
+    function giradas(x, y, z, lado) {
+      var ax = x;
+      var ay = y;
+      var g = est.giro;
+      if (g === 1) {
+        ax = y;
+        ay = lado - 1 - x;
+      } else if (g === 2) {
+        ax = lado - 1 - x;
+        ay = lado - 1 - y;
+      } else if (g === 3) {
+        ax = lado - 1 - y;
+        ay = x;
+      }
+      var az = est.desdeAbajo ? lado - 1 - z : z;
+      return [ax, ay, az];
+    }
 
-      var w = 100 / (lado * 1.15);
+    function pintarIso() {
+      dibujarIso(refs.iso, 100);
+      if (refs.isoGrande) dibujarIso(refs.isoGrande, 160);
+    }
+
+    function dibujarIso(destino, escala) {
+      if (!destino || !est.p) return;
+      var lado = est.p.lado;
+      destino.setAttribute('viewBox', '0 0 ' + escala + ' ' + escala);
+      while (destino.firstChild) destino.removeChild(destino.firstChild);
+
+      var w = escala / (lado * 1.15);
       var h = w * 0.58;
-      var cx = 50;
-      var cy = 16 + (lado * h) / 2;
+      var cx = escala / 2;
+      var cy = escala * 0.16 + (lado * h) / 2;
 
       var orden = [];
       for (var z = 0; z < lado; z++) {
         for (var y = 0; y < lado; y++) {
-          for (var x = 0; x < lado; x++) orden.push([x, y, z]);
+          for (var x = 0; x < lado; x++) {
+            if (est.celdas[Nono.idx3(x, y, z, lado)] === 0) continue; // roto
+            var g = giradas(x, y, z, lado);
+            orden.push({
+              i: Nono.idx3(x, y, z, lado),
+              x: g[0],
+              y: g[1],
+              z: g[2],
+            });
+          }
         }
       }
-      // Pintor: lo de mas atras primero.
+      // Pintor: lo de mas atras primero, ya con las coordenadas giradas.
       orden.sort(function (a, b) {
-        return a[0] + a[1] - a[2] - (b[0] + b[1] - b[2]);
+        return a.x + a.y - a.z - (b.x + b.y - b.z);
       });
 
       for (var k = 0; k < orden.length; k++) {
-        var x2 = orden[k][0];
-        var y2 = orden[k][1];
-        var z2 = orden[k][2];
-        var i = Nono.idx3(x2, y2, z2, lado);
-        if (est.celdas[i] === 0) continue; // roto: ya no esta
-        var duda = est.celdas[i] === VACIA;
-        var px = cx + (x2 - y2) * (w / 2);
-        var py = cy + (x2 + y2) * (h / 2) - z2 * h * 1.05;
-        iso.appendChild(cubo(px, py, w, h, duda));
+        var c = orden[k];
+        var px = cx + (c.x - c.y) * (w / 2);
+        var py = cy + (c.x + c.y) * (h / 2) - c.z * h * 1.05;
+        destino.appendChild(cubo(px, py, w, h, est.celdas[c.i] === VACIA));
       }
     }
 

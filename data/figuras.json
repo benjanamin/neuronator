@@ -1,0 +1,209 @@
+{
+ "version": 1,
+ "nota": "Dibujos de pixeles para Hormigas. Cada letra es un color de la paleta y el punto es hueco. Fuente editable: despues de tocarla, corre tools/build_bundle.py.",
+ "letras": {
+  "R": "rojo",
+  "V": "verde",
+  "A": "azul",
+  "M": "amarillo",
+  "P": "morado",
+  "C": "cian",
+  "N": "naranja",
+  "B": "marron"
+ },
+ "cuadros": [
+  {
+   "id": "fresa",
+   "nombre": "Fresa",
+   "filas": [
+    "...VV...",
+    "..VVVV..",
+    ".RRRRRR.",
+    "RRMRRMRR",
+    "RRRRRRRR",
+    "RRMRRMRR",
+    ".RRRRRR.",
+    "..RRRR..",
+    "...RR..."
+   ]
+  },
+  {
+   "id": "manzana",
+   "nombre": "Manzana",
+   "filas": [
+    "....B....",
+    "...BVV...",
+    "..RRRRR..",
+    ".RRRRRRR.",
+    "RRRRRRRRR",
+    "RRRRRRRRR",
+    ".RRRRRRR.",
+    "..RRRRR..",
+    "...RRR..."
+   ]
+  },
+  {
+   "id": "sandia",
+   "nombre": "Sandia",
+   "filas": [
+    ".VVVVVVVV.",
+    "VVVVVVVVVV",
+    "RRRRRRRRRR",
+    ".RRBRRBRR.",
+    "..RRRRRR..",
+    "...RRBR...",
+    "....RR...."
+   ]
+  },
+  {
+   "id": "helado",
+   "nombre": "Helado",
+   "filas": [
+    "..CCCC..",
+    ".CCCCCC.",
+    "CCCCCCCC",
+    ".PPPPPP.",
+    "PPPPPPPP",
+    ".BBBBBB.",
+    "..BBBB..",
+    "...BB..."
+   ]
+  },
+  {
+   "id": "pez",
+   "nombre": "Pez",
+   "filas": [
+    "...CCCC...",
+    "..CCCCCCA.",
+    ".CCCCCCCAA",
+    "CCACCCCCAA",
+    "CCCCCCCCAA",
+    ".CCCCCCCAA",
+    "..CCCCCCA.",
+    "...CCCC..."
+   ]
+  },
+  {
+   "id": "flor",
+   "nombre": "Flor",
+   "filas": [
+    "..PP.PP..",
+    ".PPPPPPP.",
+    ".PPMMMPP.",
+    "..PMMMP..",
+    ".PPMMMPP.",
+    ".PPPPPPP.",
+    "..PP.PP..",
+    "....V....",
+    "...VVV..."
+   ]
+  },
+  {
+   "id": "taza",
+   "nombre": "Taza",
+   "filas": [
+    ".CCCCCC..",
+    ".CBBBBC.C",
+    ".CBBBBCCC",
+    ".CBBBBC.C",
+    ".CCCCCC..",
+    "..CCCC..."
+   ]
+  },
+  {
+   "id": "cerezas",
+   "nombre": "Cerezas",
+   "filas": [
+    ".....VVV.",
+    "....VV...",
+    "..VVV....",
+    ".RR...RR.",
+    "RRRR.RRRR",
+    "RRRR.RRRR",
+    ".RR...RR."
+   ]
+  },
+  {
+   "id": "pizza",
+   "nombre": "Pizza",
+   "filas": [
+    "....MM....",
+    "...MMMM...",
+    "..MRMMRM..",
+    ".MMMMMMMM.",
+    "MMRMMMMRMM",
+    "MMMMMMMMMM",
+    "BBBBBBBBBB"
+   ]
+  },
+  {
+   "id": "zanahoria",
+   "nombre": "Zanahoria",
+   "filas": [
+    "..VV.VV.",
+    "..VVVVV.",
+    "...NNN..",
+    "...NNN..",
+    "..NNNN..",
+    "..NNN...",
+    "..NNN...",
+    "...NN...",
+    "...NN...",
+    "....N..."
+   ]
+  },
+  {
+   "id": "uvas",
+   "nombre": "Uvas",
+   "filas": [
+    ".....VV..",
+    "....VV...",
+    "..PPPPP..",
+    ".PPPPPPP.",
+    "..PPPPP..",
+    "...PPP...",
+    "....P...."
+   ]
+  },
+  {
+   "id": "naranja",
+   "nombre": "Naranja",
+   "filas": [
+    "...VV....",
+    "..NNNNN..",
+    ".NNNNNNN.",
+    "NNNNNNNNN",
+    "NNNNNNNNN",
+    ".NNNNNNN.",
+    "..NNNNN.."
+   ]
+  },
+  {
+   "id": "pastel",
+   "nombre": "Pastel",
+   "filas": [
+    "..R.R.R...",
+    "..M.M.M...",
+    ".CCCCCCCC.",
+    "CCCCCCCCCC",
+    "BBBBBBBBBB",
+    "CCCCCCCCCC",
+    "BBBBBBBBBB"
+   ]
+  },
+  {
+   "id": "hormiga",
+   "nombre": "Hormiga",
+   "filas": [
+    "..B...B..",
+    "...B.B...",
+    "..BBBBB..",
+    "B.BBBBB.B",
+    ".BBBBBBB.",
+    "B.BBBBB.B",
+    "..BBBBB..",
+    "...BBB..."
+   ]
+  }
+ ]
+}

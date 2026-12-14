@@ -503,3 +503,85 @@ footer.sitio {
 footer.sitio p {
   margin: 0 0 8px;
 }
+
+/* ===================================================================== app ===
+
+   Esto es una aplicacion, no una pagina que se hojea. La diferencia no es
+   estetica: una pagina rebota al llegar al final, se deja seleccionar, hace
+   zoom con dos toques y se recarga si tiras hacia abajo. Nada de eso tiene
+   sentido dentro de un juego, y todo rompe la concentracion.
+
+   El armazon ocupa la pantalla exacta y solo se desplaza el panel que toca. */
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  touch-action: manipulation; /* sin zoom por doble toque */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* El texto que de verdad se lee si se puede seleccionar. */
+.lectura,
+.veredicto,
+.aviso,
+.panel-caja p {
+  user-select: text;
+}
+
+/* El unico sitio que se desplaza. */
+.wrap {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Las pantallas de juego ocupan todo y no se desplazan. */
+body.pantalla-juego .wrap {
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------ barra de abajo --- */
+
+.nav-inferior {
+  display: flex;
+  background: var(--bg-soft);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  flex: 0 0 auto;
+}
+
+.nav-inferior a {
+  flex: 1;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-decoration: none;
+  color: var(--fg-tenue);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+
+.nav-inferior a .icono {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.nav-inferior a[aria-current='page'] {
+  color: var(--accent);
+}
+
+.nav-inferior a:active {
+  background: var(--bg-alto);
+}

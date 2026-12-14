@@ -376,6 +376,28 @@ var Neuro = (function () {
     document.title = titulo + ' - Neuronator';
   }
 
+  /* Barra de abajo, en las tres pantallas de siempre. En las de juego no se
+     pone: alli manda el tablero y ya hay flecha de volver. */
+  function nav(activa, raiz) {
+    var prefijo = raiz || '';
+    var sitios = [
+      { id: 'hoy', texto: 'Hoy', icono: '&#9728;', href: prefijo + 'index.html' },
+      { id: 'juegos', texto: 'Juegos', icono: '&#9638;', href: prefijo + 'juegos/todos.html' },
+      { id: 'progreso', texto: 'Progreso', icono: '&#9680;', href: prefijo + 'juegos/progreso.html' },
+    ];
+    var barra = el('nav', { clase: 'nav-inferior', 'aria-label': 'Secciones' });
+    sitios.forEach(function (s) {
+      var a = el('a', { href: s.href }, [
+        el('span', { clase: 'icono', html: s.icono, 'aria-hidden': 'true' }),
+        el('span', { texto: s.texto }),
+      ]);
+      if (s.id === activa) a.setAttribute('aria-current', 'page');
+      barra.appendChild(a);
+    });
+    document.body.appendChild(barra);
+    return barra;
+  }
+
   /* Baraja usando el generador con semilla si se le pasa uno. */
   function mezclar(lista, rng) {
     for (var i = lista.length - 1; i > 0; i--) {
@@ -416,6 +438,7 @@ var Neuro = (function () {
     registrarSW: registrarSW,
     urlEstado: urlEstado,
     barra: barra,
+    nav: nav,
     mezclar: mezclar,
     porcentaje: porcentaje,
   };
