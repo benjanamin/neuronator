@@ -175,5 +175,32 @@ seccion('Textos en espanol');
   check('todas las paginas estan bien cabeceadas', sospechas === 0, String(sospechas));
 }
 
+seccion('Doble clic (origen file://)');
+{
+  // La promesa es que index.html funcione con doble clic. Con origen file://
+  // el navegador prohibe localStorage, history.replaceState y los workers.
+  // La app tiene que aguantarlo sin romperse.
+  let erroresDePagina = 0;
+  const fa = await abrirPagina(root, 'index.html', '', () => erroresDePagina++, { comoArchivo: true });
+  await esperar(() => fa.doc.querySelectorAll('#sesion .bloque').length > 0, 15000);
+  check('la portada se pinta con file://', fa.doc.querySelectorAll('#sesion .bloque').length === 3);
+  check('sin errores de pagina', erroresDePagina === 0, String(erroresDePagina));
+  check('el catalogo tambien sale', fa.doc.querySelectorAll('#rejillas .tarjeta').length === 7);
+  check('la racha no revienta sin almacenamiento',
+    /dias/.test(fa.doc.getElementById('racha').textContent));
+  fa.window.close();
+
+  const fo = await abrirPagina(root, 'juegos/ortografia.html', '', () => erroresDePagina++, { comoArchivo: true });
+  await esperar(() => fo.doc.querySelector('.enunciado'), 15000);
+  check('ortografia arranca con file://', !!fo.doc.querySelector('.enunciado'));
+  // Cambiar de modo llama a history.replaceState, que ahi esta prohibido.
+  const modos = [...fo.doc.querySelectorAll('#modos button')];
+  modos.find((b) => b.textContent === 'Tildes').click();
+  await esperar(() => fo.doc.querySelector('.enunciado'), 10000);
+  check('cambiar de modo no rompe nada con file://', !!fo.doc.querySelector('.enunciado'));
+  check('sigue sin errores de pagina', erroresDePagina === 0, String(erroresDePagina));
+  fo.window.close();
+}
+
 window.close();
 fin();

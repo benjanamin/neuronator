@@ -218,7 +218,7 @@ posicion.
 
 ```bash
 npm install          # solo la primera vez: instala jsdom para las pruebas
-npm test             # version rapida, unos dos minutos
+npm test             # 303 comprobaciones, unos dos minutos
 npm run test:completo   # genera 30 puzzles por juego y nivel, tarda mas
 ```
 
@@ -231,6 +231,8 @@ Las pruebas comprueban, entre otras cosas:
 - Que la caja de Leitner sube, baja y respeta los plazos.
 - Que ningun HTML pide un archivo que no existe.
 - Que el service worker lista todo lo que hace falta sin conexion.
+- Que la app aguanta el origen `file://`, donde el navegador prohibe
+  `localStorage`, `history` y los workers. Esa es la promesa del doble clic.
 
 Las de interfaz corren la pagina de verdad dentro de jsdom y tocan botones,
 asi que cazan fallos que leyendo el codigo no se ven.

@@ -49,16 +49,16 @@ var RejillaUI = (function () {
         arrancar();
         if (worker && !roto) {
           var id = siguienteId++;
-          pendientes[id] = cb;
+          // Si el worker se queda colgado, se rehace aqui mismo. Mas vale un
+          // parpadeo que una pantalla de "generando" para siempre.
           var guardia = setTimeout(function () {
             if (!pendientes[id]) return;
             delete pendientes[id];
             enElSitio(juego, nivel, semilla, cb);
           }, 25000);
-          var original = cb;
           pendientes[id] = function (err, p) {
             clearTimeout(guardia);
-            original(err, p);
+            cb(err, p);
           };
           worker.postMessage({ tipo: 'generar', id: id, juego: juego, nivel: nivel, semilla: semilla });
           return;

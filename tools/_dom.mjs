@@ -5,6 +5,7 @@
    file:// el navegador simulado bloquea localStorage y history. */
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 export function contador() {
@@ -50,7 +51,7 @@ export function esperar(cond, ms = 30000) {
   });
 }
 
-export async function abrirPagina(raiz, pagina, busqueda = '', alFallar) {
+export async function abrirPagina(raiz, pagina, busqueda = '', alFallar, opciones = {}) {
   const vc = new VirtualConsole();
   vc.forwardTo(console);
   vc.on('jsdomError', (e) => {
