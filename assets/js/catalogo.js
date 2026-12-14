@@ -48,6 +48,11 @@ var Catalogo = {
       resumen: 'Eliges cajas de color para vaciar el cuadro, con solo cinco ranuras.',
       entrena: 'Planificacion con anticipacion',
     },
+    shikaku: {
+      nombre: 'Shikaku',
+      resumen: 'Partir la rejilla en rectangulos: cada numero es el area del suyo.',
+      entrena: 'Razonamiento con areas y encajes',
+    },
     binairo: {
       nombre: 'Binairo',
       resumen: 'Solo ceros y unos, mitad y mitad por linea, y nunca tres seguidos.',

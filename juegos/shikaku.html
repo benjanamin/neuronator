@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Shikaku</title>
+<meta name="theme-color" content="#11141c">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/rejilla.css">
+<link rel="stylesheet" href="../assets/css/shikaku.css">
+</head>
+<body class="pantalla-juego">
+
+<header class="topbar" id="topbar" data-volver="todos.html"></header>
+
+<main class="wrap">
+  <div id="tablero" class="pantalla"></div>
+</main>
+
+<script src="../data/bundle.js"></script>
+<script src="../assets/js/rng.js"></script>
+<script src="../assets/js/catalogo.js"></script>
+<script src="../assets/js/motor.js"></script>
+<script src="../assets/js/variantes.js"></script>
+<script src="../assets/js/shikaku.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/shikaku-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var params = new URLSearchParams(location.search);
+  var guardado = Neuro.cargar().ultimoShikaku || {};
+  var nivel = params.get('nivel') || guardado.nivel || 'facil';
+  if (Variantes.NIVELES.indexOf(nivel) < 0) nivel = 'facil';
+  var semillaFija = params.get('semilla') || null;
+
+  Neuro.barra('Shikaku', Neuro.el('button', {
+    clase: 'volver',
+    type: 'button',
+    'aria-label': 'Opciones',
+    html: '&#8943;',
+    onclick: abrirMenu,
+  }));
+  Neuro.registrarSW('../sw.js');
+
+  var tablero = ShikakuUI.crear({ raiz: document.getElementById('tablero') });
+
+  function abrirMenu() {
+    var cuerpo = Neuro.el('div');
+    [
+      {
+        texto: 'Dificultad',
+        nota: 'Ahora: ' + nivel.charAt(0).toUpperCase() + nivel.slice(1) + '.',
+        fn: elegirNivel,
+      },
+      {
+        texto: 'Puzzle nuevo',
+        nota: 'Otro al azar, del mismo nivel.',
+        fn: function () { aplicar(true); },
+      },
+      { texto: 'Como se juega', nota: 'Las reglas, en corto.', fn: abrirReglas },
+    ].forEach(function (a) {
+      var b = Neuro.el('button', {
+        clase: 'boton ancho',
+        type: 'button',
+        style: 'justify-content:flex-start;flex-direction:column;align-items:flex-start;padding:10px 14px;margin-bottom:8px;height:auto;min-height:56px',
+        onclick: function () { p.cerrar(); a.fn(); },
+      });
+      b.appendChild(Neuro.el('span', { texto: a.texto, style: 'font-weight:600' }));
+      b.appendChild(Neuro.el('small', { texto: a.nota, style: 'color:var(--fg-dim);font-weight:400' }));
+      cuerpo.appendChild(b);
+    });
+    var p = Neuro.panel({ titulo: 'Opciones', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+  }
+
+  function elegirNivel() {
+    var cuerpo = Neuro.el('div');
+    Variantes.NIVELES.forEach(function (n) {
+      cuerpo.appendChild(Neuro.el('button', {
+        clase: 'boton ancho' + (n === nivel ? ' activo' : ''),
+        type: 'button',
+        style: 'margin-bottom:8px',
+        texto: n.charAt(0).toUpperCase() + n.slice(1),
+        onclick: function () { p.cerrar(); nivel = n; aplicar(); },
+      }));
+    });
+    var p = Neuro.panel({ titulo: 'Dificultad', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+  }
+
+  function abrirReglas() {
+    Neuro.panel({
+      titulo: 'Shikaku',
+      cuerpo: Neuro.el('p', {
+        texto: 'Hay que partir la rejilla entera en rectangulos. Cada rectangulo lleva un numero dentro, uno solo, y ese numero es su area: un 6 manda sobre seis celdas, que pueden ir 6x1, 1x6, 2x3 o 3x2. No sobra ni falta ninguna celda. Arrastra el dedo de una esquina a la otra para dibujar; toca un rectangulo hecho para quitarlo. Lo que destraba casi siempre es mirar un numero y descartar las formas que no caben.',
+      }),
+      botones: [{ texto: 'Vale' }],
+    });
+  }
+
+  function aplicar(forzarNuevo) {
+    var e = Neuro.cargar();
+    e.ultimoShikaku = { nivel: nivel };
+    Neuro.guardar();
+    Neuro.urlEstado('?nivel=' + nivel);
+    tablero.cargar(nivel, semillaFija, { forzarNuevo: !!forzarNuevo });
+  }
+
+  aplicar();
+})();
+</script>
+</body>
+</html>

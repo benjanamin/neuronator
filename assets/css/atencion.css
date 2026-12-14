@@ -1,34 +1,9 @@
-/* Los seis juegos de atencion. Misma estructura: marcador arriba, zona de
+/* Los siete juegos de atencion. Misma estructura: marcador arriba, zona de
    juego en el medio, botones grandes abajo al alcance del pulgar. */
 
 /* El reparto de alto lo hace app.css. */
 
-.marcador {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 6px;
-  padding: 10px 0 2px;
-  text-align: center;
-}
-
-.marcador div strong {
-  display: block;
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.marcador div small {
-  display: block;
-  color: var(--fg-dim);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+/* El marcador esta en app.css: lo comparten varios juegos. */
 
 .zona-juego {
   flex: 1;
@@ -290,4 +265,76 @@
 
 .remate .nota {
   margin-top: 10px;
+}
+
+/* ----------------------------------------------------------- rotacion --- */
+
+/* La figura no se puede girar con el dedo a proposito: girarla es la tarea.
+   Por eso aqui no hay ni arrastre ni WebGL, solo un dibujo quieto. */
+.rot-modelo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 140px;
+  padding: 4px 0;
+}
+
+/* Alto y ancho explicitos: un svg con viewBox pero sin tamano se queda en
+   cero dentro de un flex. El viewBox va ajustado a la figura y
+   preserveAspectRatio la centra sola. */
+.rot-modelo .rot-svg {
+  width: 100%;
+  height: 100%;
+  max-width: min(76vw, 320px);
+}
+
+.rot-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.rot-opcion {
+  appearance: none;
+  background: var(--bg-card);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+  min-height: 84px;
+  cursor: pointer;
+}
+
+.rot-opcion .rot-svg {
+  width: 100%;
+  height: 76px;
+}
+
+.rot-opcion.bien {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg-card));
+}
+
+.rot-opcion.mal {
+  border-color: #c2544d;
+  background: color-mix(in srgb, #c2544d 22%, var(--bg-card));
+}
+
+.rot-svg .cara-sup {
+  fill: var(--accent);
+}
+
+.rot-svg .cara-izq {
+  fill: color-mix(in srgb, var(--accent) 62%, #000);
+}
+
+.rot-svg .cara-der {
+  fill: color-mix(in srgb, var(--accent) 80%, #000);
+}
+
+.rot-svg polygon {
+  stroke: var(--bg);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
 }

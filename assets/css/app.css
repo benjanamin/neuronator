@@ -602,6 +602,36 @@ body.pantalla-juego .wrap > .pista-juego {
   overflow: hidden;
 }
 
+/* El marcador. Vive aqui y no en atencion.css porque lo usan tambien las
+   rejillas, el picross y shikaku: estaba en el archivo de un solo juego, y
+   cualquier pagina que no lo cargara mostraba las cifras apiladas. */
+.marcador {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  padding: 10px 0 2px;
+  text-align: center;
+}
+
+.marcador div strong {
+  display: block;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.marcador div small {
+  display: block;
+  color: var(--fg-dim);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .controles,
 .opciones,
 .acciones-juego,

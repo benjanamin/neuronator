@@ -5,7 +5,7 @@
    falla si se queda atras. Antes se subia un numero a mano, y olvidarlo una
    vez dejaba al telefono sirviendo la version vieja, que se ve exactamente
    igual que un arreglo que no funciono. */
-const CACHE = 'neuronator-16c043cb3b71';
+const CACHE = 'neuronator-06679fff3a4a';
 
 const SHELL = [
   'index.html',
@@ -17,6 +17,7 @@ const SHELL = [
   'assets/css/ortografia.css',
   'assets/css/atencion.css',
   'assets/css/nono.css',
+  'assets/css/shikaku.css',
   'assets/css/hormigas.css',
   'assets/js/rng.js',
   'assets/js/catalogo.js',
@@ -28,6 +29,9 @@ const SHELL = [
   'assets/js/ortografia.js',
   'assets/js/entrenamiento.js',
   'assets/js/nono.js',
+  'assets/js/rotacion.js',
+  'assets/js/shikaku.js',
+  'assets/js/shikaku-ui.js',
   'assets/js/nono-3d.js',
   'assets/js/nono-ui.js',
   'assets/js/worker-nono.js',
@@ -40,6 +44,7 @@ const SHELL = [
   'juegos/atencion.html',
   'juegos/todos.html',
   'juegos/picross.html',
+  'juegos/shikaku.html',
   'juegos/hormigas.html',
   'juegos/progreso.html',
 ];

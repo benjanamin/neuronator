@@ -19,7 +19,6 @@
 <header class="topbar" id="topbar" data-volver="todos.html"></header>
 
 <main class="wrap">
-  <div class="segmentos" id="juegos" role="group" aria-label="Juego"></div>
   <div class="pista-juego">
     <div class="marcador" id="marcador"></div>
     <div class="zona-juego" id="zona"></div>
@@ -28,13 +27,15 @@
 </main>
 
 <script src="../data/bundle.js"></script>
+<script src="../assets/js/rng.js"></script>
 <script src="../assets/js/core.js"></script>
+<script src="../assets/js/rotacion.js"></script>
 <script src="../assets/js/entrenamiento.js"></script>
 <script>
 (function () {
   'use strict';
 
-  var ORDEN = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia'];
+  var ORDEN = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia', 'rotacion'];
   var CORTOS = {
     nback: 'N-back',
     stroop: 'Stroop',
@@ -42,6 +43,7 @@
     lectura: 'Lectura',
     ruta: 'Ruta',
     secuencia: 'Secuencia',
+    rotacion: 'Rotacion',
   };
 
   var params = new URLSearchParams(location.search);
@@ -58,30 +60,18 @@
     type: 'button',
     'aria-label': 'Como se juega',
     html: '&#8943;',
-    onclick: abrirReglas,
+    onclick: abrirMenu,
   }));
   Neuro.registrarSW('../sw.js');
 
-  function pintarSelector() {
-    var caja = document.getElementById('juegos');
-    caja.innerHTML = '';
-    ORDEN.forEach(function (j) {
-      caja.appendChild(
-        Neuro.el('button', {
-          type: 'button',
-          texto: CORTOS[j],
-          'aria-pressed': j === juego ? 'true' : 'false',
-          onclick: function () {
-            juego = j;
-            var e = Neuro.cargar();
-            e.ultimaAtencion = j;
-            Neuro.guardar();
-            Neuro.urlEstado('?juego=' + j);
-            arrancar();
-          },
-        })
-      );
-    });
+  /* Deja constancia del juego elegido y arranca. Antes esto pintaba ademas
+     una fila de botones, uno por juego; con siete ya no cabia. */
+  function aplicar() {
+    var e = Neuro.cargar();
+    e.ultimaAtencion = juego;
+    Neuro.guardar();
+    Neuro.urlEstado('?juego=' + juego);
+    arrancar();
   }
 
   // El contrato que cada juego recibe.
@@ -114,7 +104,6 @@
 
   function arrancar() {
     if (corriendo && corriendo.parar) corriendo.parar();
-    pintarSelector();
     var def = Entrenamiento.JUEGOS[juego];
     Neuro.$('#topbar h1').textContent = def.nombre;
     zona.innerHTML = '';
@@ -171,6 +160,44 @@
     );
   }
 
+  /* El menu. La fila de juegos era permanente y con siete botones se salia
+     de una pantalla de 360px: el septimo quedaba fuera y no se podia tocar. */
+  function abrirMenu() {
+    var cuerpo = Neuro.el('div');
+    [
+      { texto: 'Cambiar de juego', nota: 'Ahora: ' + CORTOS[juego] + '. Hay siete.', fn: elegirJuego },
+      { texto: 'Como se juega', nota: 'Las reglas, en corto.', fn: abrirReglas },
+    ].forEach(function (a) {
+      var b = Neuro.el('button', {
+        clase: 'boton ancho',
+        type: 'button',
+        style: 'justify-content:flex-start;flex-direction:column;align-items:flex-start;padding:10px 14px;margin-bottom:8px;height:auto;min-height:56px',
+        onclick: function () { p.cerrar(); a.fn(); },
+      });
+      b.appendChild(Neuro.el('span', { texto: a.texto, style: 'font-weight:600' }));
+      b.appendChild(Neuro.el('small', { texto: a.nota, style: 'color:var(--fg-dim);font-weight:400' }));
+      cuerpo.appendChild(b);
+    });
+    var p = Neuro.panel({ titulo: 'Opciones', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+  }
+
+  function elegirJuego() {
+    var cuerpo = Neuro.el('div');
+    ORDEN.forEach(function (j) {
+      var g = Entrenamiento.JUEGOS[j];
+      var b = Neuro.el('button', {
+        clase: 'boton ancho' + (j === juego ? ' activo' : ''),
+        type: 'button',
+        style: 'justify-content:flex-start;flex-direction:column;align-items:flex-start;padding:10px 14px;margin-bottom:8px;height:auto;min-height:56px',
+        onclick: function () { p.cerrar(); juego = j; aplicar(); },
+      });
+      b.appendChild(Neuro.el('span', { texto: g.nombre, style: 'font-weight:600' }));
+      b.appendChild(Neuro.el('small', { texto: g.entrena, style: 'color:var(--fg-dim);font-weight:400' }));
+      cuerpo.appendChild(b);
+    });
+    var p = Neuro.panel({ titulo: 'Atencion y memoria', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+  }
+
   function abrirReglas() {
     var def = Entrenamiento.JUEGOS[juego];
     var cuerpo = Neuro.el('div');
@@ -191,7 +218,7 @@
     if (document.hidden && corriendo && corriendo.parar) corriendo.parar();
   });
 
-  arrancar();
+  aplicar();
 })();
 </script>
 

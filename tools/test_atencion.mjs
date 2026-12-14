@@ -1,13 +1,23 @@
-/* Prueba los seis juegos de atencion sobre la pagina real.
+/* Prueba los siete juegos de atencion sobre la pagina real.
    Uso: node tools/test_atencion.mjs */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import vm from 'node:vm';
 import { abrirPagina, esperar, contador } from './_dom.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const { check, seccion, fin, estado } = contador();
+
+/* La maquinaria de la rotacion es pura cuenta, sin DOM: se prueba aparte, en
+   su propio contexto, que es mas rapido y aisla mejor el fallo. */
+const sandbox = { console, Math, Date, JSON, Object, Array };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+for (const f of ['assets/js/rng.js', 'assets/js/rotacion.js']) {
+  vm.runInContext(readFileSync(join(root, f), 'utf-8'), sandbox, { filename: f });
+}
 
 /* Lee el marcador como {pie: valor}. */
 function cifras(doc) {
@@ -57,7 +67,21 @@ const nb = await abrirPagina(root, 'juegos/atencion.html', '?juego=nback', () =>
   await esperar(() => doc.querySelector('.nback-rejilla'));
   check('pinta una rejilla de 3x3', doc.querySelectorAll('.nback-casilla').length === 9);
   check('hay un boton para marcar', /Igual que hace/.test(doc.getElementById('acciones').textContent));
-  check('lista los seis juegos', doc.querySelectorAll('#juegos button').length === 6);
+  // Ya no hay fila de juegos: estan en el menu. Se comprueba que esten los
+  // siete y que se pueda llegar a ellos, que es lo que importaba.
+  doc.querySelector('.topbar button.volver').click();
+  await esperar(() => doc.querySelector('.panel'));
+  Array.from(doc.querySelectorAll('.panel button'))
+    .find((b) => /Cambiar de juego/.test(b.textContent))
+    .click();
+  await esperar(() =>
+    Array.from(doc.querySelectorAll('.panel button')).some((b) => /N-back/.test(b.textContent))
+  );
+  const enMenu = Array.from(doc.querySelectorAll('.panel button')).filter(
+    (b) => b.querySelector('small')
+  );
+  check('el menu lista los siete juegos', enMenu.length === 7, String(enMenu.length));
+  doc.querySelector('.panel .botonera button').click();
   await esperar(() => doc.querySelector('.nback-casilla.viva'), 5000);
   check('enciende una casilla', !!doc.querySelector('.nback-casilla.viva'));
   check('solo una casilla a la vez', doc.querySelectorAll('.nback-casilla.viva').length === 1);
@@ -195,9 +219,22 @@ seccion('Adaptacion de nivel');
   e.niveles = { nback: 4, calculo: 7, ruta: 9, secuencia: 6 };
   window.Neuro.guardar();
 
-  const botones = () => Array.from(doc.querySelectorAll('#juegos button'));
+  /* Cambiar de juego ya no es una fila de botones: con siete no cabia en una
+     pantalla de 360px, asi que vive en el menu. */
   const ir = async (nombre, selector, clave) => {
-    botones().find((b) => b.textContent === nombre).click();
+    doc.querySelector('.topbar button.volver').click();
+    await esperar(() => doc.querySelector('.panel'));
+    Array.from(doc.querySelectorAll('.panel button'))
+      .find((b) => /Cambiar de juego/.test(b.textContent))
+      .click();
+    await esperar(() =>
+      Array.from(doc.querySelectorAll('.panel button')).some((b) =>
+        b.textContent.startsWith(nombre)
+      )
+    );
+    Array.from(doc.querySelectorAll('.panel button'))
+      .find((b) => b.textContent.startsWith(nombre))
+      .click();
     await esperar(() => doc.querySelector(selector));
     if (clave) await esperar(() => cifras(doc)[clave]);
   };
@@ -218,6 +255,63 @@ seccion('Adaptacion de nivel');
   check('secuencia recupera su largo', cifras(doc).largo === '6', cifras(doc).largo);
 
   window.close();
+}
+
+seccion('Rotacion mental: la maquinaria de girar');
+{
+  const rot = sandbox.Rotacion;
+  const rng = sandbox.Rng.crear('rota');
+  check('hay veinticuatro giros', rot.GIROS.length === 24, String(rot.GIROS.length));
+
+  const f = rot.figura(8, rng);
+  check('la figura trae los cubos pedidos', f.length === 8, String(f.length));
+  check('la figura es de una pieza', rot.conexa(f));
+
+  // Los 24 giros de una figura asimetrica dan 24 posiciones distintas, y las
+  // 24 siguen siendo la misma figura. Eso es lo que sostiene todo el juego.
+  const posiciones = new Set();
+  let todasIguales = true;
+  for (let i = 0; i < 24; i++) {
+    const g = rot.girar(f, i);
+    posiciones.add(g.map((p) => p.join(',')).sort().join(' '));
+    if (!rot.iguales(g, f)) todasIguales = false;
+  }
+  check('girar no cambia la figura', todasIguales);
+  check('salen posiciones distintas', posiciones.size > 8, String(posiciones.size));
+
+  // El reflejo NO es un giro: es el senuelo dificil y tiene que ser otra.
+  let espejosDistintos = 0;
+  let mirados = 0;
+  for (let i = 0; i < 20; i++) {
+    const g = rot.figura(8, sandbox.Rng.crear('esp' + i));
+    const e = rot.reflejar(g);
+    mirados++;
+    if (!rot.iguales(e, g)) espejosDistintos++;
+  }
+  check('el reflejo casi nunca es la misma figura', espejosDistintos >= mirados * 0.7,
+    espejosDistintos + '/' + mirados);
+
+  // Las rondas: una sola buena, y ningun senuelo igual a la buena.
+  for (let i = 0; i < 25; i++) {
+    const r = rot.ronda(7, 4, true, sandbox.Rng.crear('rd' + i));
+    const buenas = r.opciones.filter((o) => o.bien).length;
+    if (buenas !== 1) check('una sola opcion buena', false, String(buenas));
+    if (r.opciones.length !== 4) check('cuatro opciones', false, String(r.opciones.length));
+    const buena = r.opciones[r.correcta].fig;
+    if (!rot.iguales(buena, r.base)) check('la buena es la figura girada', false, 'ronda ' + i);
+    for (let k = 0; k < r.opciones.length; k++) {
+      if (k === r.correcta) continue;
+      if (rot.iguales(r.opciones[k].fig, buena)) {
+        check('ningun senuelo es la misma figura', false, 'ronda ' + i);
+      }
+    }
+  }
+  check('25 rondas bien formadas', true);
+
+  // La buena no cae siempre en el mismo sitio.
+  const sitios = new Set();
+  for (let i = 0; i < 20; i++) sitios.add(rot.ronda(6, 4, true, sandbox.Rng.crear('s' + i)).correcta);
+  check('la respuesta cambia de sitio', sitios.size >= 3, [...sitios].join(','));
 }
 
 fin();

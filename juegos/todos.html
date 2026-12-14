@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f1218">
 <title>Juegos - Neuronator</title>
-<meta name="description" content="Los dieciseis juegos: rejillas, figuras, palabras y atencion.">
+<meta name="description" content="Los diecinueve juegos: rejillas, figuras, palabras y atencion.">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="stylesheet" href="../assets/css/app.css">
@@ -48,6 +48,7 @@
 <script src="../assets/js/catalogo.js"></script>
 <script src="../assets/js/core.js"></script>
 <script src="../assets/js/ortografia.js"></script>
+<script src="../assets/js/rotacion.js"></script>
 <script src="../assets/js/entrenamiento.js"></script>
 <script>
 (function () {
@@ -56,13 +57,24 @@
   Neuro.registrarSW('../sw.js');
   Neuro.nav('juegos', '../');
 
-  var REJILLAS = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
+  /* Casi todas viven en rejilla.html, que comparte motor e interfaz. Shikaku
+     no: se juega arrastrando rectangulos, asi que tiene pagina propia. */
+  var REJILLAS = [
+    { juego: 'clasico' },
+    { juego: 'killer' },
+    { juego: 'kenken' },
+    { juego: 'termo' },
+    { juego: 'desigualdad' },
+    { juego: 'kakuro' },
+    { juego: 'binairo' },
+    { juego: 'shikaku', href: 'shikaku.html' },
+  ];
   var FIGURAS = [
     { juego: 'nonograma', href: 'picross.html?juego=nonograma' },
     { juego: 'picross3d', href: 'picross.html?juego=picross3d' },
     { juego: 'hormigas', href: 'hormigas.html' },
   ];
-  var ATENCION = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia'];
+  var ATENCION = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia', 'rotacion'];
 
   function tarjeta(titulo, resumen, entrena, href) {
     return Neuro.el('a', { clase: 'tarjeta', href: href }, [
@@ -73,9 +85,11 @@
   }
 
   var rej = document.getElementById('rejillas');
-  REJILLAS.forEach(function (j) {
-    var c = Catalogo.rejillas[j];
-    rej.appendChild(tarjeta(c.nombre, c.resumen, c.entrena, 'rejilla.html?juego=' + j));
+  REJILLAS.forEach(function (r) {
+    var c = Catalogo.rejillas[r.juego];
+    rej.appendChild(
+      tarjeta(c.nombre, c.resumen, c.entrena, r.href || 'rejilla.html?juego=' + r.juego)
+    );
   });
 
   var figs = document.getElementById('figuras');

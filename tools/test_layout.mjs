@@ -70,6 +70,8 @@ const PANTALLAS = [
   { id: 'calculo', url: 'juegos/atencion.html?juego=calculo', espera: '.calculo-pantalla' },
   { id: 'ruta', url: 'juegos/atencion.html?juego=ruta', espera: '.ruta-nodo' },
   { id: 'secuencia', url: 'juegos/atencion.html?juego=secuencia', espera: '.corsi-casilla' },
+  { id: 'shikaku', url: 'juegos/shikaku.html?nivel=experto', espera: '.shikaku .celda' },
+  { id: 'rotacion', url: 'juegos/atencion.html?juego=rotacion', espera: '.rot-opcion' },
 ];
 
 const servidor = ORIGEN

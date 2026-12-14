@@ -1,4 +1,4 @@
-/* Los seis juegos de atencion y memoria.
+/* Los siete juegos de atencion y memoria.
 
    Todos comparten el mismo contrato: se montan en una zona, avisan del estado
    y al terminar devuelven un resultado. Todos se adaptan solos: si va bien
@@ -830,6 +830,186 @@ var Entrenamiento = (function () {
     },
   };
 
+  // ========================================================= rotacion ===
+
+  /* Dibuja una figura de cubos en isometrica. No hay WebGL aqui a proposito:
+     la tarea es girar la figura en la cabeza, asi que poder girarla con el
+     dedo la destruiria. Por eso tambien es una imagen quieta. */
+  function pintarCubos(fig, lado) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'rot-svg');
+
+    /* El viewBox se ajusta a la figura dibujada, no a la rejilla que la
+       contiene. Si no, una figura con brazos sale diminuta en medio de un
+       lienzo vacio: lo que ocupa en pantalla no es su caja, es su silueta. */
+    var w = 20;
+    var h = w * 0.58;
+    var orden = fig.slice().sort(function (a, b) {
+      return a[0] + a[1] - a[2] - (b[0] + b[1] - b[2]);
+    });
+
+    var puntos = [];
+    var i;
+    for (i = 0; i < orden.length; i++) {
+      var p = orden[i];
+      puntos.push({
+        x: (p[0] - p[1]) * (w / 2),
+        y: (p[0] + p[1]) * (h / 2) - p[2] * h * 1.05,
+      });
+    }
+    var minX = Infinity;
+    var maxX = -Infinity;
+    var minY = Infinity;
+    var maxY = -Infinity;
+    for (i = 0; i < puntos.length; i++) {
+      minX = Math.min(minX, puntos[i].x - w / 2);
+      maxX = Math.max(maxX, puntos[i].x + w / 2);
+      minY = Math.min(minY, puntos[i].y - h / 2);
+      maxY = Math.max(maxY, puntos[i].y + h / 2 + h * 1.05);
+    }
+    var margen = w * 0.12;
+    svg.setAttribute(
+      'viewBox',
+      [minX - margen, minY - margen, maxX - minX + margen * 2, maxY - minY + margen * 2].join(' ')
+    );
+
+    for (i = 0; i < puntos.length; i++) {
+      svg.appendChild(caraCubo(ns, puntos[i].x, puntos[i].y, w, h));
+    }
+    if (lado) svg.setAttribute('aria-label', 'Figura de ' + fig.length + ' cubos');
+    return svg;
+  }
+
+  function caraCubo(ns, px, py, w, h) {
+    var g = document.createElementNS(ns, 'g');
+    var mw = w / 2;
+    var mh = h / 2;
+    var alto = h * 1.05;
+    function cara(puntos, clase) {
+      var pol = document.createElementNS(ns, 'polygon');
+      pol.setAttribute('points', puntos);
+      pol.setAttribute('class', clase);
+      g.appendChild(pol);
+    }
+    cara([px, py - mh, px + mw, py, px, py + mh, px - mw, py].join(' '), 'cara-sup');
+    cara([px - mw, py, px, py + mh, px, py + mh + alto, px - mw, py + alto].join(' '), 'cara-izq');
+    cara([px + mw, py, px, py + mh, px, py + mh + alto, px + mw, py + alto].join(' '), 'cara-der');
+    return g;
+  }
+
+  var Rotacion3D = {
+    nombre: 'Rotacion mental',
+    resumen: 'Cual de las figuras es la misma, girada.',
+    entrena: 'Memoria de trabajo espacial',
+    reglas:
+      'Arriba hay una figura hecha de cubos pegados. Abajo hay varias, y solo una es esa misma figura vista desde otro angulo. Las demas se le parecen: a una le han cambiado un cubo de sitio, y otra suele ser su imagen en un espejo, que por mucho que la gires nunca encaja. Hay que girarla en la cabeza, no con el dedo, y por eso las figuras no se pueden mover. Es la tarea clasica de rotacion mental, la que mide cuanta figura puedes sostener a la vez mientras la giras.',
+    crear: function (ctx) {
+      var RONDAS = 10;
+      var nivel = ctx.cargarNivel('rotacion', 1);
+      var cubos = Math.min(10, 5 + nivel);
+      var cuantas = nivel >= 2 ? 4 : 3;
+      var conEspejo = nivel >= 2;
+
+      var ronda = 0;
+      var aciertos = 0;
+      var tiempos = [];
+      var desde = 0;
+      var vivo = true;
+      var rng = Rng.crear('rot' + Date.now());
+
+      var arriba = el('div', { clase: 'rot-modelo' });
+      var abajo = el('div', { clase: 'rot-opciones' });
+      var aviso = el('p', { clase: 'pie-juego', texto: 'Cual es la misma figura, girada?' });
+      ctx.zona.appendChild(arriba);
+      ctx.zona.appendChild(aviso);
+      ctx.acciones.appendChild(abajo);
+
+      function marcador() {
+        ctx.marcador([
+          { valor: ronda + 1 + '/' + RONDAS, pie: 'ronda' },
+          { valor: String(aciertos), pie: 'aciertos' },
+          { valor: String(cubos), pie: 'cubos' },
+        ]);
+      }
+
+      function siguiente() {
+        if (!vivo) return;
+        if (ronda >= RONDAS) return acabar();
+        var r = Rotacion.ronda(cubos, cuantas, conEspejo, rng);
+        arriba.innerHTML = '';
+        arriba.appendChild(pintarCubos(r.base, true));
+        abajo.innerHTML = '';
+        r.opciones.forEach(function (op, i) {
+          var b = el('button', {
+            clase: 'rot-opcion',
+            type: 'button',
+            'aria-label': 'Figura ' + (i + 1),
+            onclick: function () {
+              responder(i, r, b);
+            },
+          });
+          b.appendChild(pintarCubos(op.fig, false));
+          abajo.appendChild(b);
+        });
+        desde = Date.now();
+        marcador();
+      }
+
+      function responder(i, r, boton) {
+        if (!vivo) return;
+        var botones = Array.prototype.slice.call(abajo.querySelectorAll('button'));
+        botones.forEach(function (b) {
+          b.disabled = true;
+        });
+        tiempos.push(Date.now() - desde);
+        var bien = i === r.correcta;
+        if (bien) aciertos++;
+        boton.classList.add(bien ? 'bien' : 'mal');
+        if (!bien) botones[r.correcta].classList.add('bien');
+        aviso.textContent = bien ? 'Esa era.' : 'No: era la que queda marcada.';
+        ronda++;
+        setTimeout(function () {
+          aviso.textContent = 'Cual es la misma figura, girada?';
+          siguiente();
+        }, bien ? 650 : 1500);
+      }
+
+      function acabar() {
+        var acierto = aciertos / RONDAS;
+        var nuevo = nivel;
+        if (acierto >= 0.8) nuevo = Math.min(5, nivel + 1);
+        else if (acierto < 0.5) nuevo = Math.max(1, nivel - 1);
+        ctx.guardarNivel('rotacion', nuevo);
+        ctx.terminar({
+          acierto: acierto,
+          ms: tiempos.reduce(function (a, b) {
+            return a + b;
+          }, 0),
+          cifras: [
+            { valor: aciertos + '/' + RONDAS, pie: 'aciertos' },
+            { valor: Math.round(media(tiempos)) + ' ms', pie: 'por figura' },
+            { valor: String(cubos), pie: 'cubos' },
+          ],
+          nota:
+            nuevo > nivel
+              ? 'Siguiente tanda con ' + Math.min(10, 5 + nuevo) + ' cubos.'
+              : nuevo < nivel
+              ? 'Siguiente tanda con ' + Math.min(10, 5 + nuevo) + ' cubos, para afianzar.'
+              : 'Siguiente tanda otra vez con ' + cubos + ' cubos.',
+          extra: { cubos: cubos, nivel: nivel },
+        });
+      }
+
+      siguiente();
+      return {
+        parar: function () {
+          vivo = false;
+        },
+      };
+    },
+  };
+
   var JUEGOS = {
     nback: NBack,
     stroop: Stroop,
@@ -837,6 +1017,7 @@ var Entrenamiento = (function () {
     lectura: Lectura,
     ruta: Ruta,
     secuencia: Secuencia,
+    rotacion: Rotacion3D,
   };
 
   return { JUEGOS: JUEGOS, temporizador: temporizador, media: media };

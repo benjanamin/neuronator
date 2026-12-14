@@ -133,12 +133,12 @@ seccion('Catalogo de juegos');
 {
   const cat = await abrirPagina(root, 'juegos/todos.html', '', () => estado.fallos++);
   await esperar(() => cat.doc.querySelectorAll('#rejillas .tarjeta').length > 0);
-  check('lista las siete rejillas', cat.doc.querySelectorAll('#rejillas .tarjeta').length === 7);
+  check('lista las ocho rejillas', cat.doc.querySelectorAll('#rejillas .tarjeta').length === 8);
   check('lista las tres de figuras', cat.doc.querySelectorAll('#figuras .tarjeta').length === 3);
   check('lista la ortografia', cat.doc.querySelectorAll('#palabras .tarjeta').length === 1);
-  check('lista los seis de atencion', cat.doc.querySelectorAll('#atencion .tarjeta').length === 6);
-  check('son dieciseis en total',
-    cat.doc.querySelectorAll('.tarjeta').length === 17,
+  check('lista los siete de atencion', cat.doc.querySelectorAll('#atencion .tarjeta').length === 7);
+  check('son diecinueve en total',
+    cat.doc.querySelectorAll('.tarjeta').length === 19,
     String(cat.doc.querySelectorAll('.tarjeta').length));
   check('tambien trae la barra de abajo', !!cat.doc.querySelector('.nav-inferior'));
 
