@@ -1,0 +1,288 @@
+/* Nonograma 2D y Picross 3D.
+
+   La leccion que dejan las criticas de Picross 3D: con perspectiva los cubos
+   cambian de tamano en pantalla y fallar el toque es facilisimo, y rebanar
+   hace zoom y luego no alcanzas para des-rebanar.
+
+   Aqui el 3D no se toca en 3D. Se trabaja sobre una CAPA PLANA, que es una
+   rejilla normal de celdas grandes e iguales, con un selector de eje y un
+   deslizador de profundidad. La vista isometrica esta al lado, solo para
+   mirar: no se toca, no rota sola y no hace zoom. */
+
+.nono-zona {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+/* --celda y --pistas-fila / --pistas-col los pone el JS segun el puzzle. */
+.nono {
+  display: grid;
+  grid-template-columns: auto repeat(var(--lado), var(--celda));
+  grid-template-rows: auto repeat(var(--lado), var(--celda));
+  background: var(--line);
+  border: 2px solid var(--line-fuerte);
+  border-radius: 4px;
+  touch-action: none;
+  user-select: none;
+}
+
+.nono .esquina {
+  background: var(--bg);
+}
+
+/* --------------------------------------------------------------- pistas --- */
+
+.nono .pista {
+  background: var(--bg-alto);
+  color: var(--fg-dim);
+  font-size: var(--pista-tam, 11px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  display: flex;
+  gap: 3px;
+  padding: 2px 3px;
+  box-shadow: inset -1px -1px 0 0 var(--line);
+}
+
+.nono .pista.fila {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.nono .pista.columna {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Una pista ya cumplida se apaga: ayuda a no releerla. */
+.nono .pista.lista {
+  color: var(--fg-tenue);
+  opacity: 0.45;
+}
+
+.nono .pista.rota {
+  color: var(--mal);
+}
+
+.nono .pista b {
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------- celdas --- */
+
+.nono .celda {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-soft);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: inset -1px -1px 0 0 var(--line);
+  color: var(--fg-dim);
+  font-size: calc(var(--celda) * 0.42);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.nono .celda.llena {
+  background: var(--fg);
+}
+
+.nono .celda.marcada::after {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  background: linear-gradient(
+      45deg,
+      transparent 44%,
+      var(--fg-tenue) 44%,
+      var(--fg-tenue) 56%,
+      transparent 56%
+    ),
+    linear-gradient(-45deg, transparent 44%, var(--fg-tenue) 44%, var(--fg-tenue) 56%, transparent 56%);
+}
+
+.nono .celda.dada {
+  box-shadow: inset -1px -1px 0 0 var(--line), inset 0 0 0 2px var(--accent);
+}
+
+.nono .celda.mala {
+  background: var(--mal-suave);
+  outline: 2px solid var(--mal);
+  outline-offset: -2px;
+}
+
+/* Lineas gruesas cada cinco, como en el papel. */
+.nono .celda.corte-der {
+  box-shadow: inset -2px -1px 0 0 var(--line-fuerte);
+}
+
+.nono .celda.corte-abajo {
+  box-shadow: inset -1px -2px 0 0 var(--line-fuerte);
+}
+
+.nono .celda.corte-der.corte-abajo {
+  box-shadow: inset -2px -2px 0 0 var(--line-fuerte);
+}
+
+/* ------------------------------------------------------------ picross 3D --- */
+
+.nono.cubo .celda {
+  background: var(--bg-card);
+  color: var(--fg);
+  font-weight: 600;
+  font-size: calc(var(--celda) * 0.36);
+}
+
+/* Pintada: forma parte de la figura. */
+.nono.cubo .celda.llena {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* Rota: ya no esta. Se ve hundida y sin numero. */
+.nono.cubo .celda.rota {
+  background: var(--bg);
+  color: transparent;
+  box-shadow: inset -1px -1px 0 0 var(--line), inset 0 0 14px rgba(0, 0, 0, 0.45);
+}
+
+.nono.cubo .celda .marcador {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.nono.cubo .celda .marcador.tres {
+  border-radius: 3px;
+}
+
+.capas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.capas button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border-radius: var(--radio-chico);
+  border: 1px solid var(--line-fuerte);
+  background: var(--bg-card);
+  color: var(--fg);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.capas .donde {
+  flex: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-dim);
+  font-size: 14px;
+}
+
+.capas input[type='range'] {
+  flex: 2;
+  accent-color: var(--accent);
+  height: var(--tap);
+}
+
+.iso {
+  display: block;
+  width: min(42vw, 180px);
+  height: auto;
+}
+
+.iso .cara-sup {
+  fill: var(--accent);
+}
+
+.iso .cara-izq {
+  fill: var(--accent);
+  filter: brightness(0.72);
+}
+
+.iso .cara-der {
+  fill: var(--accent);
+  filter: brightness(0.52);
+}
+
+.iso .duda .cara-sup,
+.iso .duda .cara-izq,
+.iso .duda .cara-der {
+  fill: var(--line-fuerte);
+  opacity: 0.55;
+}
+
+.iso .borde {
+  stroke: var(--bg);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.lado-a-lado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* --------------------------------------------------------------- modos --- */
+
+.modo-pintar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.modo-pintar button {
+  min-height: 52px;
+  border-radius: var(--radio-chico);
+  border: 1px solid var(--line-fuerte);
+  background: var(--bg-card);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.modo-pintar button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.modo-pintar .muestra {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+}
+
+.modo-pintar .muestra.solida {
+  background: currentColor;
+}

@@ -1,0 +1,247 @@
+/* Hormigas. El cuadro arriba, la bandeja y las cajas abajo, en la zona del
+   pulgar. Sin temporizador, sin vidas y sin mejoras de pago: el juego es
+   elegir el orden, y eso no mejora por comprar nada. */
+
+.hormiguero {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 60px);
+  min-height: calc(100dvh - 60px);
+}
+
+.cuadro-zona {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.cuadro {
+  display: grid;
+  gap: 2px;
+  background: var(--line);
+  padding: 2px;
+  border-radius: var(--radio-chico);
+  border: 1px solid var(--line-fuerte);
+}
+
+.cubo {
+  border-radius: 2px;
+  background: var(--bg);
+  position: relative;
+}
+
+.cubo.vacio {
+  background: var(--bg);
+  opacity: 0.25;
+}
+
+/* Lo que no esta al alcance se apaga: las hormigas entran por fuera. */
+.cubo.lejos {
+  opacity: 0.32;
+}
+
+/* Tapiado: hace falta un martillo. */
+.cubo.tapiado::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(0, 0, 0, 0.55) 0 3px,
+    rgba(255, 255, 255, 0.25) 3px 6px
+  );
+}
+
+/* Pegados: van los dos juntos o no va ninguno. */
+.cubo.pegado::before {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.55);
+}
+
+/* ------------------------------------------------------------- bandeja --- */
+
+.bandeja {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ranura {
+  min-height: 58px;
+  border-radius: var(--radio-chico);
+  border: 2px dashed var(--line-fuerte);
+  background: var(--bg-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--fg-tenue);
+}
+
+.ranura.cerrada {
+  border-style: solid;
+  background: var(--bg);
+  opacity: 0.6;
+}
+
+.ranura.llena {
+  border-style: solid;
+  border-color: transparent;
+}
+
+.ranura .ficha {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.ranura .resto {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* La caja que no puede avanzar se avisa: es lo que te deja atascado. */
+.ranura.parada {
+  border-color: var(--aviso);
+  border-style: solid;
+}
+
+/* --------------------------------------------------------------- cajas --- */
+
+.estante {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  scrollbar-width: thin;
+}
+
+.caja {
+  flex: 0 0 auto;
+  min-width: 56px;
+  min-height: 60px;
+  border-radius: var(--radio-chico);
+  border: 1px solid var(--line-fuerte);
+  background: var(--bg-card);
+  color: var(--fg);
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px;
+  position: relative;
+}
+
+.caja:active {
+  background: var(--bg-alto);
+}
+
+.caja .ficha {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.caja .cuantas {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.caja .sello {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 11px;
+  color: var(--fg-dim);
+}
+
+.caja.doble {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+
+.caja.congelada {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.caja.congelada .ficha {
+  filter: grayscale(0.8);
+}
+
+.caja.martillo {
+  border-color: var(--aviso);
+}
+
+.caja.hecha {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.caja.abierta {
+  border-color: var(--accent);
+  background: var(--accent-suave);
+}
+
+.estante-titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-tenue);
+  margin: 2px 0;
+}
+
+.aviso-corto {
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--aviso);
+  text-align: center;
+  margin: 0 0 4px;
+}
+
+/* El hormiguero esta abajo: las hormigas entran por el borde inferior. Sin
+   decirlo, el juego no se entiende. */
+.con-hormiguero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hormiguero-borde {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-tenue);
+  border-top: 2px dashed var(--accent);
+  width: 100%;
+  padding-top: 3px;
+  text-align: center;
+}
+
+/* Las cajas que todavia no estan a mano se ven, pero no se tocan. */
+.caja.lejana {
+  opacity: 0.4;
+  cursor: default;
+  border-style: dashed;
+}

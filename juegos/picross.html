@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<title>Picross - Neuronator</title>
+<meta name="description" content="Nonograma 2D y Picross 3D. Cada figura sale al azar y con una sola solucion.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/rejilla.css">
+<link rel="stylesheet" href="../assets/css/nono.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar" data-volver="../index.html"></header>
+
+<main class="wrap">
+  <div class="segmentos" id="juegos" role="group" aria-label="Juego"></div>
+  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad" style="margin-top:6px"></div>
+  <div id="tablero"></div>
+</main>
+
+<script src="../assets/js/rng.js"></script>
+<script src="../assets/js/catalogo.js"></script>
+<script src="../assets/js/motor.js"></script>
+<script src="../assets/js/variantes.js"></script>
+<script src="../assets/js/nono.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/nono-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var ORDEN = ['nonograma', 'picross3d'];
+  var CORTOS = { nonograma: 'Nonograma 2D', picross3d: 'Picross 3D' };
+
+  var params = new URLSearchParams(location.search);
+  var guardado = Neuro.cargar().ultimoPicross || {};
+  var juego = params.get('juego') || guardado.juego || 'nonograma';
+  var nivel = params.get('nivel') || guardado.nivel || 'facil';
+  if (ORDEN.indexOf(juego) < 0) juego = 'nonograma';
+  if (Variantes.NIVELES.indexOf(nivel) < 0) nivel = 'facil';
+
+  Neuro.barra(Catalogo.rejillas[juego].nombre, Neuro.el('button', {
+    clase: 'volver',
+    type: 'button',
+    'aria-label': 'Como se juega',
+    html: '&#8943;',
+    onclick: abrirReglas,
+  }));
+  Neuro.registrarSW('../sw.js');
+
+  var tablero = NonoUI.crear({
+    raiz: document.getElementById('tablero'),
+    alCargar: function (p) {
+      Neuro.$('#topbar h1').textContent = Catalogo.rejillas[p.juego].nombre;
+    },
+  });
+
+  function segmentos(caja, opciones, actual, alElegir) {
+    caja.innerHTML = '';
+    opciones.forEach(function (op) {
+      caja.appendChild(
+        Neuro.el('button', {
+          type: 'button',
+          texto: op.texto,
+          'aria-pressed': op.valor === actual ? 'true' : 'false',
+          onclick: function () { alElegir(op.valor); },
+        })
+      );
+    });
+  }
+
+  function aplicar(forzarNuevo) {
+    segmentos(document.getElementById('juegos'),
+      ORDEN.map(function (j) { return { valor: j, texto: CORTOS[j] }; }),
+      juego, function (v) { juego = v; aplicar(); });
+    segmentos(document.getElementById('niveles'),
+      Variantes.NIVELES.map(function (n) {
+        return { valor: n, texto: n.charAt(0).toUpperCase() + n.slice(1) };
+      }), nivel, function (v) { nivel = v; aplicar(); });
+
+    var e = Neuro.cargar();
+    e.ultimoPicross = { juego: juego, nivel: nivel };
+    Neuro.guardar();
+    Neuro.urlEstado('?juego=' + juego + '&nivel=' + nivel);
+    Neuro.$('#topbar h1').textContent = Catalogo.rejillas[juego].nombre;
+    tablero.cargar(juego, nivel, null, { forzarNuevo: !!forzarNuevo });
+  }
+
+  var REGLAS = {
+    nonograma:
+      'Los numeros de cada fila y cada columna dicen los trozos llenos que hay en ella, en ese orden y separados por al menos un hueco. Un "3 1" significa tres celdas seguidas llenas, despues al menos una vacia, y despues una llena. Al terminar queda un dibujo. Marcar las celdas que seguro van vacias es casi mas util que llenar: es lo que destraba el resto.',
+    picross3d:
+      'Es lo mismo, pero en un cubo. Cada linea del cubo tiene un numero: cuantas celdas suyas forman parte de la figura. Si el numero lleva un circulo, esas celdas estan en dos trozos separados; si lleva un cuadrado, en tres o mas; si no lleva nada, van todas seguidas. Hay que romper las que sobran hasta dejar la figura. Se juega capa por capa: el numero que ves dentro de cada celda es el de su linea hacia el fondo, y los de los margenes son los de las dos lineas que van por la capa.',
+  };
+
+  function abrirReglas() {
+    var cuerpo = Neuro.el('div');
+    cuerpo.appendChild(Neuro.el('p', { texto: REGLAS[juego] }));
+    cuerpo.appendChild(Neuro.el('p', {
+      clase: 'nota',
+      texto: 'Entrena: ' + Catalogo.rejillas[juego].entrena.toLowerCase() +
+        '. Ninguna figura aparece sin que el motor haya comprobado que tiene una sola solucion.',
+    }));
+    Neuro.panel({
+      titulo: Catalogo.rejillas[juego].nombre,
+      cuerpo: cuerpo,
+      botones: [{ texto: 'Cerrar', principal: true }],
+    });
+  }
+
+  aplicar(false);
+})();
+</script>
+
+</body>
+</html>

@@ -4,11 +4,12 @@ Juegos para recuperar atencion, memoria de trabajo y seguridad ortografica.
 Pensado para el telefono, en tandas cortas. Sin anuncios, sin cuenta, sin
 notificaciones y sin conexion.
 
-Trece juegos repartidos en tres bloques:
+Dieciseis juegos repartidos en cuatro bloques:
 
 | Bloque | Juegos |
 |---|---|
 | Rejillas | Sudoku clasico, Killer, KenKen, Termometros, Mayor que, Kakuro, Binairo |
+| Figuras | Nonograma 2D, Picross 3D, Hormigas |
 | Palabras | Ortografia: letra que falta, par confuso, tildes |
 | Atencion | N-back, Stroop, calculo en cadena, lectura y retencion, ruta alternante, secuencia espacial |
 
@@ -158,6 +159,72 @@ Son los que cierran los huecos por donde antes se podia escapar un fallo.
   derivadas, y la interfaz hace lo mismo si algo raro pasara en el worker. El
   espacio de semillas no se agota.
 
+### Picross: el mismo motor con mas ejes
+
+Un nonograma y un picross 3D son la misma cosa vista con dos ejes o con tres:
+una rejilla de celdas que solo pueden estar llenas o vacias, y una pista por
+cada linea. Cambia lo que dice la pista.
+
+| | Que dice la pista |
+|---|---|
+| Nonograma 2D | los largos de los trozos llenos, en orden: `3 1 2` |
+| Picross 3D | cuantas celdas llenas, y en cuantos trozos: `4`, `4 circulo`, `4 cuadrado` |
+
+Las dos se resuelven con la misma tecnica, que es la que usa una persona:
+enumerar todas las formas legales de rellenar una linea que encajan con lo que
+ya se sabe, y dejar en cada celda solo lo que aparece en alguna de ellas.
+
+La garantia es la de siempre y por los mismos tres pasos: se dibuja una figura,
+las pistas se calculan DE esa figura (asi que hay al menos una solucion), y se
+destapan celdas solo si hacen falta para que sea unica. En la practica no hace
+falta destapar ninguna.
+
+### Picross 3D sin pelearse con la pantalla
+
+Las criticas del Picross 3D original coinciden en dos problemas, y los dos
+vienen de manipular un cubo con el dedo:
+
+1. **Con perspectiva los cubos cambian de tamano** segun donde esten, y fallar
+   el toque es facilisimo.
+2. **Rebanar hace zoom**, y despues el punto para des-rebanar queda fuera de
+   la pantalla.
+
+Aqui el 3D no se toca en 3D. La interaccion pasa por una **capa plana**, que es
+una rejilla normal de celdas grandes e iguales, con un selector de eje (frente,
+arriba, lado) y un deslizador de profundidad. Cada celda muestra dentro el
+numero de su linea hacia el fondo, y en los margenes van las pistas de las dos
+lineas que corren por la capa: los tres ejes a la vista sin rotar nada.
+
+La vista isometrica va al lado y es **solo para mirar**. No se toca, no rota
+sola y no hace zoom, asi que ninguno de los dos problemas aparece.
+
+### Hormigas: planificar con la bandeja llena
+
+Viene de Food Hunt, pero sin el envoltorio. El mecanismo de abajo es bueno: el
+hormiguero esta en el borde inferior y las hormigas comen hacia arriba, asi que
+solo alcanzan el frente del cuadro. Eliges una caja de color, ocupa una de las
+cinco ranuras y se queda ahi hasta completar su carga. Si todavia no encuentra
+todos sus cubos, espera y te ocupa sitio. Eso convierte el juego en decidir un
+orden con un buffer de cinco, que es planificacion con anticipacion.
+
+Los estorbos que suben la dificultad: caja doble (ocupa dos ranuras), caja
+congelada (no abre hasta completar unas cuantas), cubos pegados (van juntos en
+la misma caja), zona tapiada (necesita el martillo) y ranuras encadenadas.
+Ademas solo tienes a mano las primeras cajas de la cola.
+
+Lo que se quedo fuera a proposito: temporizadores, vidas, anuncios y mejoras de
+pago. Y **deshacer es libre e ilimitado**, que en el original es una mejora que
+se compra: el juego es planificar, y para planificar hay que poder probar.
+
+Aqui la garantia no es "solucion unica", porque sirven varios ordenes. Es
+**siempre se puede terminar**, y se consigue al reves: el nivel se construye a
+partir de una partida ya ganada. Se dibuja el cuadro, se juega solo con las
+cinco ranuras y se apunta el orden en que se abrieron las cajas. Ese orden es
+el testigo. Despues se colocan los estorbos y **se repite el testigo sobre el
+nivel ya con estorbos**: si no gana, el nivel no sale. Asi la garantia no
+depende de que el razonamiento sobre cada estorbo sea perfecto, sino de una
+comprobacion.
+
 ### Infinitos
 
 Las semillas son cadenas de 32 bits en base 36 sacadas al azar, asi que puedes
@@ -180,6 +247,8 @@ sirve para volver a uno que te gusto.
 index.html                 Portada: sesion de hoy, racha y catalogo
 juegos/
   rejilla.html             Los siete juegos de rejilla
+  picross.html             Nonograma 2D y Picross 3D
+  hormigas.html            Hormigas
   ortografia.html          Los tres modos de ortografia
   atencion.html            Los seis juegos de atencion
   progreso.html            Historial, racha y palabras que se resisten
@@ -197,6 +266,11 @@ assets/
   js/core.js               Guardado, racha, cronometro, paneles
   js/ortografia.js         Modos y caja de Leitner
   js/entrenamiento.js      Los seis juegos de atencion
+  js/nono.js               Nonograma 2D y picross 3D
+  js/nono-ui.js            Rejilla con pistas, capas y vista isometrica
+  js/worker-nono.js        Generacion de figuras en segundo plano
+  js/hormigas.js           Reglas, estorbos y testigo de Hormigas
+  js/hormigas-ui.js        Cuadro, bandeja y estante
   icon.svg
 data/
   palabras.json            Banco de ortografia              (se edita)
@@ -207,6 +281,8 @@ tools/
   build_bundle.py          json -> js
   test_engine.mjs          Motor y generador
   test_garantia.mjs        La garantia: nunca falla, siempre unica
+  test_picross.mjs         Nonograma 2D y picross 3D
+  test_hormigas.mjs        Hormigas: reglas, estorbos y testigo
   test_ui.mjs              Interfaz de rejillas
   test_ortografia.mjs      Ortografia y repaso espaciado
   test_atencion.mjs        Los seis juegos de atencion
@@ -276,7 +352,7 @@ posicion.
 
 ```bash
 npm install          # solo la primera vez: instala jsdom para las pruebas
-npm test             # 320 comprobaciones, unos tres minutos
+npm test             # 459 comprobaciones, unos cinco minutos
 npm run test:garantia   # solo la garantia, en version dura
 npm run test:completo   # genera 30 puzzles por juego y nivel, tarda mas
 ```
@@ -289,6 +365,12 @@ Las pruebas comprueban, entre otras cosas:
   tandas de 60 seguidos por juego.
 - Que 300 sudokus seguidos no repiten ninguno.
 - Que partir jaulas de kenken conserva la unicidad y la cobertura.
+- Que las pistas de un nonograma salen de verdad de su figura, y que resolver
+  solo con ellas lleva a la figura.
+- Que en Hormigas el testigo gana el 100% de los niveles, incluso forzando
+  todos los estorbos muy por encima de lo normal.
+- Que en Hormigas jugando al azar a veces se pierde: si no se pudiera perder,
+  no habria ninguna decision que tomar.
 - Que las jaulas de killer y kenken cubren la rejilla, son conexas y cuadran.
 - Que la interfaz escribe, borra, anota, deshace y detecta el final.
 - Que la caja de Leitner sube, baja y respeta los plazos.

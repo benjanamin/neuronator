@@ -1,0 +1,986 @@
+/* Interfaz de nonograma 2D y picross 3D.
+
+   El 3D se juega sobre una capa plana. Cada celda de la capa muestra, dentro,
+   la pista de la linea que entra en la pantalla (el eje perpendicular), y en
+   los margenes las pistas de las dos lineas que van por la capa. Asi se ven
+   los tres ejes sin rotar nada, y todos los objetivos tactiles son iguales de
+   grandes. La vista isometrica esta al lado solo para mirar. */
+var NonoUI = (function () {
+  'use strict';
+
+  var VACIA = -1;
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  function svg(etiqueta, props) {
+    var n = document.createElementNS(SVG, etiqueta);
+    for (var k in props) n.setAttribute(k, props[k]);
+    return n;
+  }
+
+  // ------------------------------------------------------------ generador ---
+
+  function Generador() {
+    var worker = null;
+    var roto = false;
+    var siguienteId = 1;
+    var pendientes = {};
+
+    function arrancar() {
+      if (worker || roto) return;
+      try {
+        worker = new Worker('../assets/js/worker-nono.js');
+        worker.onmessage = function (ev) {
+          var m = ev.data;
+          var cb = pendientes[m.id];
+          if (!cb) return;
+          delete pendientes[m.id];
+          if (m.tipo === 'listo') cb(null, m.puzzle);
+          else cb(new Error(m.motivo || 'fallo'), null);
+        };
+        worker.onerror = function () {
+          roto = true;
+          worker = null;
+        };
+      } catch (e) {
+        roto = true;
+      }
+    }
+
+    function aqui(juego, nivel, semilla, cb) {
+      setTimeout(function () {
+        try {
+          var p = Nono.crear(juego, nivel, semilla, 12000);
+          cb(p ? null : new Error('sin-resultado'), p);
+        } catch (e) {
+          cb(e, null);
+        }
+      }, 30);
+    }
+
+    return {
+      generar: function (juego, nivel, semilla, cb) {
+        arrancar();
+        if (worker && !roto) {
+          var id = siguienteId++;
+          var guardia = setTimeout(function () {
+            if (!pendientes[id]) return;
+            delete pendientes[id];
+            aqui(juego, nivel, semilla, cb);
+          }, 25000);
+          pendientes[id] = function (err, p) {
+            clearTimeout(guardia);
+            cb(err, p);
+          };
+          worker.postMessage({ tipo: 'generar', id: id, juego: juego, nivel: nivel, semilla: semilla });
+          return;
+        }
+        aqui(juego, nivel, semilla, cb);
+      },
+    };
+  }
+
+  var generador = new Generador();
+
+  // --------------------------------------------------------------- clase ---
+
+  function crear(config) {
+    var raiz = config.raiz;
+    var est = {
+      p: null,
+      def: null,
+      celdas: null,
+      pila: [],
+      modo: 1, // 1 = llenar o pintar, 0 = marcar vacia o romper
+      malas: [],
+      terminado: false,
+      juego: null,
+      nivel: null,
+      pistasUsadas: 0,
+      eje: 'z',
+      capa: 0,
+      arrastrando: false,
+      valorArrastre: null,
+    };
+
+    var crono = Neuro.cronometro(function (ms) {
+      if (refs.reloj) refs.reloj.textContent = Neuro.ajuste('mostrarReloj') ? Neuro.reloj(ms) : '';
+    });
+
+    var refs = {};
+    var reintentos = 0;
+
+    raiz.innerHTML = '';
+    var barra = Neuro.el('div', { clase: 'barra-juego' });
+    refs.nivel = Neuro.el('span', { clase: 'etiqueta-nivel' });
+    refs.semilla = Neuro.el('span', { clase: 'marca' });
+    refs.reloj = Neuro.el('span', { clase: 'reloj' });
+    barra.appendChild(refs.nivel);
+    barra.appendChild(refs.semilla);
+    barra.appendChild(refs.reloj);
+
+    refs.capas = Neuro.el('div', { clase: 'capas oculto' });
+    refs.zona = Neuro.el('div', { clase: 'nono-zona' });
+    refs.leyenda = Neuro.el('p', { clase: 'leyenda' });
+    refs.controles = Neuro.el('div', { clase: 'controles' });
+    var dentro = Neuro.el('div', { clase: 'controles-inner' });
+    refs.modos = Neuro.el('div', { clase: 'modo-pintar' });
+    refs.acciones = Neuro.el('div', { clase: 'acciones' });
+    dentro.appendChild(refs.modos);
+    dentro.appendChild(refs.acciones);
+    refs.controles.appendChild(dentro);
+
+    raiz.appendChild(
+      Neuro.el('div', { clase: 'juego' }, [barra, refs.capas, refs.zona, refs.leyenda, refs.controles])
+    );
+
+    construirAcciones();
+
+    // ------------------------------------------------------------ carga ---
+
+    function cargar(juego, nivel, semilla, opciones) {
+      opciones = opciones || {};
+      est.juego = juego;
+      est.nivel = nivel;
+      est.terminado = false;
+      est.pistasUsadas = 0;
+      crono.pausar();
+      crono.poner(0);
+
+      if (!opciones.forzarNuevo) {
+        var guardada = Neuro.leerPartida(juego);
+        if (guardada && guardada.nivel === nivel) {
+          esperando('Retomando la partida');
+          generador.generar(juego, nivel, guardada.semilla, function (err, p) {
+            if (err || !p) return pintarFallo(err);
+            instalar(p, guardada);
+          });
+          return;
+        }
+      }
+      var sem = semilla || Rng.semillaAleatoria();
+      esperando('Generando un puzzle nuevo');
+      generador.generar(juego, nivel, sem, function (err, p) {
+        if (err || !p) return pintarFallo(err);
+        instalar(p, null);
+      });
+    }
+
+    function esperando(texto) {
+      refs.zona.innerHTML = '';
+      refs.capas.classList.add('oculto');
+      refs.modos.innerHTML = '';
+      refs.leyenda.textContent = '';
+      refs.zona.appendChild(
+        Neuro.el('div', { clase: 'generando' }, [
+          Neuro.el('p', { texto: texto }),
+          Neuro.el('div', {
+            html: '<span class="punto"></span><span class="punto"></span><span class="punto"></span>',
+          }),
+          Neuro.el('p', {
+            clase: 'nota',
+            texto: 'La figura sale al azar, y no aparece hasta que el motor comprueba que tiene una sola solucion.',
+          }),
+        ])
+      );
+    }
+
+    function pintarFallo(err) {
+      if (err && window.console) console.warn('nono:', err);
+      if (reintentos < 3) {
+        reintentos++;
+        esperando('Reintentando con otra semilla');
+        generador.generar(est.juego, est.nivel, Rng.semillaAleatoria(), function (e2, p2) {
+          if (e2 || !p2) return pintarFallo(e2);
+          reintentos = 0;
+          instalar(p2, null);
+        });
+        return;
+      }
+      reintentos = 0;
+      refs.zona.innerHTML = '';
+      refs.zona.appendChild(
+        Neuro.el('div', { clase: 'generando' }, [
+          Neuro.el('p', { texto: 'Algo fallo al generar la figura.' }),
+          Neuro.el('button', {
+            clase: 'boton principal',
+            type: 'button',
+            texto: 'Probar otra vez',
+            onclick: function () {
+              cargar(est.juego, est.nivel, null, { forzarNuevo: true });
+            },
+          }),
+        ])
+      );
+    }
+
+    function instalar(p, guardada) {
+      Motor.preparar(p.def);
+      est.p = p;
+      est.def = p.def;
+      est.celdas = new Int8Array(p.def.total);
+      est.pila = [];
+      est.malas = [];
+      est.eje = 'z';
+      est.capa = 0;
+      // En picross 3D el verbo principal es romper: se empieza en ese modo.
+      // En el nonograma 2D es llenar.
+      est.modo = p.dims === 3 ? 0 : 1;
+
+      for (var i = 0; i < p.def.total; i++) est.celdas[i] = p.dadas[i];
+      if (guardada && guardada.celdas && guardada.celdas.length === p.def.total) {
+        for (var j = 0; j < p.def.total; j++) {
+          if (p.dadas[j] === VACIA) est.celdas[j] = guardada.celdas[j];
+        }
+        crono.poner(guardada.ms || 0);
+        est.pistasUsadas = guardada.pistas || 0;
+      }
+
+      indexarPistas();
+      construirModos();
+      if (p.dims === 3) construirCapas();
+      else refs.capas.classList.add('oculto');
+      construirRejilla();
+      pintar();
+      cabecera();
+      crono.iniciar();
+      if (config.alCargar) config.alCargar(p);
+    }
+
+    /* Guarda, por celda, a que pista pertenece en cada direccion. */
+    function indexarPistas() {
+      var def = est.def;
+      est.porEje = { fila: {}, columna: {}, x: {}, y: {}, z: {} };
+      for (var i = 0; i < def.pistas.length; i++) {
+        var pi = def.pistas[i];
+        var clave = pi.eje;
+        if (!est.porEje[clave]) est.porEje[clave] = {};
+        est.porEje[clave][pi.a + ':' + (pi.b === undefined ? '' : pi.b)] = pi;
+      }
+    }
+
+    function cabecera() {
+      var p = est.p;
+      refs.nivel.textContent = p.nivel;
+      refs.semilla.textContent = '#' + p.semilla;
+      var partes = [];
+      if (p.dims === 2) {
+        partes.push('Los numeros dicen los trozos llenos de esa fila o columna, en orden.');
+      } else {
+        partes.push(
+          'El numero dentro de cada celda es su linea hacia el fondo. El circulo significa dos trozos; el cuadrado, tres o mas.'
+        );
+      }
+      if (p.reveladas) {
+        partes.push(p.reveladas + ' celdas vienen ya resueltas: hacen falta para que la solucion sea unica.');
+      }
+      if (p.necesitaSuponer) {
+        partes.push('En experto llega un punto sin deduccion directa: toca probar.');
+      }
+      refs.leyenda.textContent = partes.join(' ');
+    }
+
+    // ------------------------------------------------------------ capas ---
+
+    function construirCapas() {
+      var lado = est.p.lado;
+      refs.capas.innerHTML = '';
+      refs.capas.classList.remove('oculto');
+
+      var ejes = Neuro.el('div', { clase: 'segmentos', style: 'flex:2' });
+      [
+        { v: 'z', t: 'Frente' },
+        { v: 'y', t: 'Arriba' },
+        { v: 'x', t: 'Lado' },
+      ].forEach(function (e) {
+        ejes.appendChild(
+          Neuro.el('button', {
+            type: 'button',
+            texto: e.t,
+            'aria-pressed': est.eje === e.v ? 'true' : 'false',
+            onclick: function () {
+              est.eje = e.v;
+              est.capa = 0;
+              construirCapas();
+              construirRejilla();
+              pintar();
+            },
+          })
+        );
+      });
+
+      var menos = Neuro.el('button', {
+        type: 'button',
+        html: '&#8249;',
+        'aria-label': 'Capa anterior',
+        onclick: function () {
+          moverCapa(-1);
+        },
+      });
+      var mas = Neuro.el('button', {
+        type: 'button',
+        html: '&#8250;',
+        'aria-label': 'Capa siguiente',
+        onclick: function () {
+          moverCapa(1);
+        },
+      });
+      refs.donde = Neuro.el('span', { clase: 'donde', texto: est.capa + 1 + ' / ' + lado });
+
+      var fila1 = Neuro.el('div', { clase: 'capas', style: 'margin-bottom:6px' }, [ejes]);
+      var fila2 = Neuro.el('div', { clase: 'capas' }, [menos, refs.donde, mas]);
+      refs.capas.appendChild(fila1);
+      refs.capas.appendChild(fila2);
+    }
+
+    function moverCapa(d) {
+      var lado = est.p.lado;
+      est.capa = Math.max(0, Math.min(lado - 1, est.capa + d));
+      if (refs.donde) refs.donde.textContent = est.capa + 1 + ' / ' + lado;
+      construirRejilla();
+      pintar();
+    }
+
+    /* Indice real de la celda que se ve en (col, fil) de la capa actual. */
+    function celdaDeCapa(col, fil) {
+      var lado = est.p.lado;
+      if (est.eje === 'z') return Nono.idx3(col, fil, est.capa, lado);
+      if (est.eje === 'y') return Nono.idx3(col, est.capa, fil, lado);
+      return Nono.idx3(est.capa, col, fil, lado);
+    }
+
+    /* La pista de la linea que entra en la pantalla desde esa celda. */
+    function pistaDeFondo(col, fil) {
+      if (est.eje === 'z') return est.porEje.z[col + ':' + fil];
+      if (est.eje === 'y') return est.porEje.y[col + ':' + fil];
+      return est.porEje.x[col + ':' + fil];
+    }
+
+    function pistaDeFila(fil) {
+      if (est.eje === 'z') return est.porEje.x[fil + ':' + est.capa];
+      if (est.eje === 'y') return est.porEje.x[est.capa + ':' + fil];
+      return est.porEje.y[est.capa + ':' + fil];
+    }
+
+    function pistaDeColumna(col) {
+      if (est.eje === 'z') return est.porEje.y[col + ':' + est.capa];
+      if (est.eje === 'y') return est.porEje.z[col + ':' + est.capa];
+      return est.porEje.z[est.capa + ':' + col];
+    }
+
+    // ---------------------------------------------------------- rejilla ---
+
+    function construirRejilla() {
+      var p = est.p;
+      var lado = p.lado;
+      refs.zona.innerHTML = '';
+
+      var rej = Neuro.el('div', {
+        clase: 'nono' + (p.dims === 3 ? ' cubo' : ''),
+        role: 'grid',
+      });
+      rej.style.setProperty('--lado', String(lado));
+
+      // Ancho del margen de pistas: se mide del puzzle, no se adivina.
+      var maxFila = 1;
+      var maxCol = 1;
+      for (var q = 0; q < lado; q++) {
+        var pf = p.dims === 2 ? est.porEje.fila[q + ':'] : pistaDeFila(q);
+        var pc = p.dims === 2 ? est.porEje.columna[q + ':'] : pistaDeColumna(q);
+        if (pf && pf.runs) maxFila = Math.max(maxFila, pf.runs.length || 1);
+        if (pc && pc.runs) maxCol = Math.max(maxCol, pc.runs.length || 1);
+      }
+      if (p.dims === 3) {
+        maxFila = 1;
+        maxCol = 1;
+      }
+      var columnasExtra = maxFila * 0.75 + 0.6;
+      var filasExtra = maxCol * 0.75 + 0.6;
+      var anchoDisponible = 'min(100vw - 24px, 440px)';
+      rej.style.setProperty(
+        '--celda',
+        'min(calc((' + anchoDisponible + ') / ' + (lado + columnasExtra).toFixed(2) + '), 34px)'
+      );
+      rej.style.setProperty('--pista-tam', p.dims === 2 ? 'calc(var(--celda) * 0.42)' : '11px');
+      rej.style.gridTemplateColumns =
+        'calc(var(--celda) * ' + columnasExtra.toFixed(2) + ') repeat(' + lado + ', var(--celda))';
+      rej.style.gridTemplateRows =
+        'calc(var(--celda) * ' + filasExtra.toFixed(2) + ') repeat(' + lado + ', var(--celda))';
+
+      rej.appendChild(Neuro.el('div', { clase: 'esquina' }));
+
+      var c, f;
+      for (c = 0; c < lado; c++) {
+        rej.appendChild(cajaPista(p.dims === 2 ? est.porEje.columna[c + ':'] : pistaDeColumna(c), 'columna'));
+      }
+      refs.celdas = [];
+      for (f = 0; f < lado; f++) {
+        rej.appendChild(cajaPista(p.dims === 2 ? est.porEje.fila[f + ':'] : pistaDeFila(f), 'fila'));
+        for (c = 0; c < lado; c++) {
+          var idx = p.dims === 2 ? f * lado + c : celdaDeCapa(c, f);
+          var b = Neuro.el('button', {
+            clase: 'celda',
+            type: 'button',
+            'data-i': String(idx),
+            'data-c': String(c),
+            'data-f': String(f),
+          });
+          if ((c + 1) % 5 === 0 && c !== lado - 1) b.classList.add('corte-der');
+          if ((f + 1) % 5 === 0 && f !== lado - 1) b.classList.add('corte-abajo');
+          if (p.dims === 3) {
+            var pf3 = pistaDeFondo(c, f);
+            b.appendChild(Neuro.el('span', { clase: 'numero', texto: pf3 ? String(pf3.n) : '' }));
+            if (pf3 && pf3.grupos >= 2) {
+              b.appendChild(
+                Neuro.el('span', { clase: 'marcador' + (pf3.grupos >= 3 ? ' tres' : '') })
+              );
+            }
+          }
+          refs.celdas.push(b);
+          rej.appendChild(b);
+        }
+      }
+
+      conectarGestos(rej);
+      refs.rejilla = rej;
+
+      if (p.dims === 3) {
+        refs.iso = svg('svg', { class: 'iso', viewBox: '0 0 100 100' });
+        refs.zona.appendChild(Neuro.el('div', { clase: 'lado-a-lado' }, [rej, refs.iso]));
+      } else {
+        refs.zona.appendChild(rej);
+      }
+    }
+
+    function cajaPista(pista, clase) {
+      var caja = Neuro.el('div', { clase: 'pista ' + clase });
+      if (!pista) return caja;
+      if (pista.runs) {
+        if (!pista.runs.length) caja.appendChild(Neuro.el('b', { texto: '0' }));
+        else {
+          pista.runs.forEach(function (n) {
+            caja.appendChild(Neuro.el('b', { texto: String(n) }));
+          });
+        }
+      } else {
+        caja.appendChild(Neuro.el('b', { texto: String(pista.n) }));
+        if (pista.grupos >= 2) {
+          caja.appendChild(Neuro.el('span', { texto: pista.grupos >= 3 ? '□' : '○' }));
+        }
+      }
+      caja._pista = pista;
+      return caja;
+    }
+
+    // ----------------------------------------------------------- gestos ---
+
+    /* Un toque cambia la celda. Arrastrar sigue pintando con el mismo valor
+       que se decidio en la primera, que es como se pinta un nonograma de
+       verdad y evita tener que dar toques uno a uno. */
+    function conectarGestos(rej) {
+      function celdaEn(ev) {
+        var t = document.elementFromPoint(ev.clientX, ev.clientY);
+        return t && t.classList && t.classList.contains('celda') ? t : null;
+      }
+
+      rej.addEventListener('pointerdown', function (ev) {
+        if (est.terminado) return;
+        var b = ev.target.closest ? ev.target.closest('.celda') : null;
+        if (!b) return;
+        ev.preventDefault();
+        var i = Number(b.getAttribute('data-i'));
+        est.valorArrastre = siguienteValor(i);
+        est.arrastrando = true;
+        aplicar(i, est.valorArrastre);
+      });
+
+      rej.addEventListener('pointermove', function (ev) {
+        if (!est.arrastrando || est.terminado) return;
+        ev.preventDefault();
+        var b = celdaEn(ev);
+        if (!b) return;
+        aplicar(Number(b.getAttribute('data-i')), est.valorArrastre);
+      });
+
+      function soltar() {
+        est.arrastrando = false;
+        est.valorArrastre = null;
+      }
+      rej.addEventListener('pointerup', soltar);
+      rej.addEventListener('pointercancel', soltar);
+      rej.addEventListener('pointerleave', soltar);
+    }
+
+    /* Al tocar: si la celda ya tiene el valor del modo, se borra. */
+    function siguienteValor(i) {
+      return est.celdas[i] === est.modo ? VACIA : est.modo;
+    }
+
+    function aplicar(i, valor) {
+      if (est.p.dadas[i] !== VACIA) return;
+      if (est.celdas[i] === valor) return;
+      est.pila.push({ i: i, antes: est.celdas[i] });
+      if (est.pila.length > 600) est.pila.shift();
+      est.celdas[i] = valor;
+      est.malas = [];
+      pintar();
+      guardar();
+      if (gano()) terminar();
+    }
+
+    function deshacer() {
+      if (!est.pila.length) return;
+      var paso = est.pila.pop();
+      est.celdas[paso.i] = paso.antes;
+      est.malas = [];
+      est.terminado = false;
+      pintar();
+      guardar();
+    }
+
+    // ----------------------------------------------------------- pintar ---
+
+    function pintar() {
+      var p = est.p;
+      var lado = p.lado;
+      var malas = Object.create(null);
+      for (var m = 0; m < est.malas.length; m++) malas[est.malas[m]] = 1;
+
+      for (var k = 0; k < refs.celdas.length; k++) {
+        var b = refs.celdas[k];
+        var i = Number(b.getAttribute('data-i'));
+        var v = est.celdas[i];
+        b.classList.toggle('llena', v === 1);
+        b.classList.toggle('marcada', p.dims === 2 && v === 0);
+        b.classList.toggle('rota', p.dims === 3 && v === 0);
+        b.classList.toggle('dada', p.dadas[i] !== VACIA);
+        b.classList.toggle('mala', !!malas[i]);
+        b.setAttribute('aria-pressed', v === 1 ? 'true' : 'false');
+      }
+
+      pintarEstadoPistas();
+      if (p.dims === 3) pintarIso();
+      if (refs.btnDeshacer) refs.btnDeshacer.disabled = !est.pila.length;
+    }
+
+    /* Apaga las pistas ya cumplidas y marca en rojo las imposibles. */
+    function pintarEstadoPistas() {
+      var cajas = refs.rejilla.querySelectorAll('.pista');
+      for (var i = 0; i < cajas.length; i++) {
+        var caja = cajas[i];
+        var pista = caja._pista;
+        if (!pista) continue;
+        var llenas = 0;
+        var completa = true;
+        var patron = [];
+        for (var j = 0; j < pista.celdas.length; j++) {
+          var v = est.celdas[pista.celdas[j]];
+          if (v === VACIA) {
+            completa = false;
+            patron.push(0);
+          } else {
+            patron.push(v);
+            if (v === 1) llenas++;
+          }
+        }
+        var objetivo = pista.runs ? pista.runs.reduce(sumar, 0) : pista.n;
+        var reales = Motor.gruposDeLinea(patron);
+        var lista =
+          completa &&
+          (pista.runs
+            ? reales.join(',') === pista.runs.join(',')
+            : llenas === pista.n && cuadraMarcador(reales.length, pista.grupos));
+        caja.classList.toggle('lista', !!lista);
+        caja.classList.toggle('rota', llenas > objetivo);
+      }
+    }
+
+    function sumar(a, b) {
+      return a + b;
+    }
+
+    function cuadraMarcador(vistos, marcador) {
+      return marcador >= 3 ? vistos >= 3 : vistos === marcador;
+    }
+
+    /* Vista isometrica: cubos que siguen en pie, de atras hacia delante. */
+    function pintarIso() {
+      var lado = est.p.lado;
+      var iso = refs.iso;
+      while (iso.firstChild) iso.removeChild(iso.firstChild);
+
+      var w = 100 / (lado * 1.15);
+      var h = w * 0.58;
+      var cx = 50;
+      var cy = 16 + (lado * h) / 2;
+
+      var orden = [];
+      for (var z = 0; z < lado; z++) {
+        for (var y = 0; y < lado; y++) {
+          for (var x = 0; x < lado; x++) orden.push([x, y, z]);
+        }
+      }
+      // Pintor: lo de mas atras primero.
+      orden.sort(function (a, b) {
+        return a[0] + a[1] - a[2] - (b[0] + b[1] - b[2]);
+      });
+
+      for (var k = 0; k < orden.length; k++) {
+        var x2 = orden[k][0];
+        var y2 = orden[k][1];
+        var z2 = orden[k][2];
+        var i = Nono.idx3(x2, y2, z2, lado);
+        if (est.celdas[i] === 0) continue; // roto: ya no esta
+        var duda = est.celdas[i] === VACIA;
+        var px = cx + (x2 - y2) * (w / 2);
+        var py = cy + (x2 + y2) * (h / 2) - z2 * h * 1.05;
+        iso.appendChild(cubo(px, py, w, h, duda));
+      }
+    }
+
+    function cubo(px, py, w, h, duda) {
+      var g = svg('g', { class: duda ? 'duda' : '' });
+      var mw = w / 2;
+      var mh = h / 2;
+      var alto = h * 1.05;
+      g.appendChild(
+        svg('polygon', {
+          class: 'cara-sup borde',
+          points: [px, py - mh, px + mw, py, px, py + mh, px - mw, py].join(' '),
+        })
+      );
+      g.appendChild(
+        svg('polygon', {
+          class: 'cara-izq borde',
+          points: [px - mw, py, px, py + mh, px, py + mh + alto, px - mw, py + alto].join(' '),
+        })
+      );
+      g.appendChild(
+        svg('polygon', {
+          class: 'cara-der borde',
+          points: [px + mw, py, px, py + mh, px, py + mh + alto, px + mw, py + alto].join(' '),
+        })
+      );
+      return g;
+    }
+
+    // ------------------------------------------------------------- modos ---
+
+    function construirModos() {
+      refs.modos.innerHTML = '';
+      var tresD = est.p.dims === 3;
+      var opciones = tresD
+        ? [
+            { v: 0, t: 'Romper', solida: false },
+            { v: 1, t: 'Pintar', solida: true },
+          ]
+        : [
+            { v: 1, t: 'Llenar', solida: true },
+            { v: 0, t: 'Marcar vacia', solida: false },
+          ];
+      refs.botonesModo = [];
+      opciones.forEach(function (o) {
+        var b = Neuro.el('button', {
+          type: 'button',
+          'aria-pressed': est.modo === o.v ? 'true' : 'false',
+          'data-v': String(o.v),
+          onclick: function () {
+            est.modo = o.v;
+            refs.botonesModo.forEach(function (x) {
+              x.setAttribute('aria-pressed', Number(x.getAttribute('data-v')) === est.modo ? 'true' : 'false');
+            });
+          },
+        });
+        b.appendChild(Neuro.el('span', { clase: 'muestra' + (o.solida ? ' solida' : '') }));
+        b.appendChild(Neuro.el('span', { texto: o.t }));
+        refs.botonesModo.push(b);
+        refs.modos.appendChild(b);
+      });
+    }
+
+    function construirAcciones() {
+      refs.acciones.innerHTML = '';
+      refs.btnDeshacer = boton('Deshacer', '&#8630;', deshacer);
+      refs.btnPista = boton('Pista', '&#128161;', pedirPista);
+      refs.btnComprobar = boton('Comprobar', '&#10003;', comprobar);
+      refs.btnLimpiar = boton('Vaciar', '&#9003;', limpiar);
+      refs.acciones.appendChild(refs.btnDeshacer);
+      refs.acciones.appendChild(refs.btnPista);
+      refs.acciones.appendChild(refs.btnComprobar);
+      refs.acciones.appendChild(refs.btnLimpiar);
+    }
+
+    function boton(texto, icono, accion) {
+      return Neuro.el('button', { clase: 'boton', type: 'button', onclick: accion }, [
+        Neuro.el('span', { clase: 'icono', html: icono, 'aria-hidden': 'true' }),
+        Neuro.el('span', { texto: texto }),
+      ]);
+    }
+
+    function limpiar() {
+      Neuro.panel({
+        titulo: 'Vaciar el tablero?',
+        texto: 'Se borra todo lo que llevas, menos las celdas que venian resueltas.',
+        botones: [
+          {
+            texto: 'Si, vaciar',
+            accion: function () {
+              for (var i = 0; i < est.def.total; i++) est.celdas[i] = est.p.dadas[i];
+              est.pila = [];
+              est.malas = [];
+              est.terminado = false;
+              pintar();
+              guardar();
+            },
+          },
+          { texto: 'Cancelar', principal: true },
+        ],
+      });
+    }
+
+    // ------------------------------------------------------------ pista ---
+
+    /* La pista senala una linea donde todavia queda deduccion directa, y dice
+       de cual se trata. No revela la figura. */
+    function pedirPista() {
+      if (est.terminado) return;
+      var def = est.def;
+      var errores = celdasErroneas();
+      if (errores.length) {
+        est.malas = errores;
+        pintar();
+        return Neuro.panel({
+          titulo: 'Primero hay un error',
+          texto: 'Hay ' + errores.length + ' celdas que no cuadran con la unica solucion. Estan en rojo.',
+        });
+      }
+
+      // Se busca la linea mas facil de avanzar: la que mas celdas fija.
+      var mejor = null;
+      for (var i = 0; i < def.pistas.length; i++) {
+        var p = def.pistas[i];
+        var avance = cuantoAvanza(p);
+        if (avance > 0 && (!mejor || avance > mejor.avance)) {
+          mejor = { pista: p, avance: avance };
+        }
+      }
+      est.pistasUsadas++;
+      if (!mejor) {
+        return Neuro.panel({
+          titulo: 'Aqui toca probar',
+          texto: 'No queda ninguna linea que se resuelva sola. Elige una celda dudosa, supon que va llena y mira si todo encaja.',
+        });
+      }
+
+      var p2 = mejor.pista;
+      var donde = nombreDeLinea(p2);
+      Neuro.panel({
+        titulo: 'Mira ' + donde,
+        texto:
+          'Esa linea tiene ' +
+          mejor.avance +
+          (mejor.avance === 1 ? ' celda que ya se puede decidir' : ' celdas que ya se pueden decidir') +
+          ' sin mirar nada mas. Compara lo que pide con lo que ya hay puesto.',
+        botones: [
+          {
+            texto: 'Resolver esa linea',
+            principal: true,
+            accion: function () {
+              resolverLinea(p2);
+            },
+          },
+          { texto: 'Lo intento yo' },
+        ],
+      });
+    }
+
+    function nombreDeLinea(p) {
+      if (p.eje === 'fila') return 'la fila ' + (p.a + 1);
+      if (p.eje === 'columna') return 'la columna ' + (p.a + 1);
+      return 'la linea ' + p.eje.toUpperCase() + ' en ' + (p.a + 1) + ', ' + (p.b + 1);
+    }
+
+    /* Cuantas celdas de esa linea quedan fijadas si se la mira sola. */
+    function cuantoAvanza(pista) {
+      var sub = { pistas: [pista] };
+      var t = Motor.resolverLogico(unaLinea(pista), estadoDeLinea(pista), 1);
+      if (!t.fijo) return 0;
+      var n = 0;
+      for (var i = 0; i < pista.celdas.length; i++) {
+        if (est.celdas[pista.celdas[i]] === VACIA && t.fijo[i] !== VACIA) n++;
+      }
+      return n;
+    }
+
+    /* Una definicion de una sola linea, para razonar sobre ella aislada. */
+    function unaLinea(pista) {
+      var n = pista.celdas.length;
+      var celdas = [];
+      for (var i = 0; i < n; i++) celdas.push(i);
+      var def = {
+        lado: n,
+        total: n,
+        valores: [0, 1],
+        grupos: [],
+        pistas: [
+          pista.runs
+            ? { celdas: celdas, runs: pista.runs }
+            : { celdas: celdas, n: pista.n, grupos: pista.grupos },
+        ],
+      };
+      Motor.preparar(def);
+      return def;
+    }
+
+    function estadoDeLinea(pista) {
+      var a = new Int8Array(pista.celdas.length);
+      for (var i = 0; i < pista.celdas.length; i++) a[i] = est.celdas[pista.celdas[i]];
+      return a;
+    }
+
+    function resolverLinea(pista) {
+      var def = unaLinea(pista);
+      var r = Motor.resolverLogico(def, estadoDeLinea(pista), 1);
+      if (!r.fijo) return;
+      for (var i = 0; i < pista.celdas.length; i++) {
+        if (est.celdas[pista.celdas[i]] === VACIA && r.fijo[i] !== VACIA) {
+          aplicar(pista.celdas[i], r.fijo[i]);
+        }
+      }
+    }
+
+    // -------------------------------------------------------- comprobar ---
+
+    function celdasErroneas() {
+      var malas = [];
+      for (var i = 0; i < est.def.total; i++) {
+        var v = est.celdas[i];
+        if (v === VACIA) continue;
+        if (v !== est.p.solucion[i]) malas.push(i);
+      }
+      return malas;
+    }
+
+    function comprobar() {
+      var malas = celdasErroneas();
+      est.malas = malas;
+      pintar();
+      var puestas = 0;
+      for (var i = 0; i < est.def.total; i++) if (est.celdas[i] === 1) puestas++;
+      Neuro.panel({
+        titulo: malas.length ? 'Hay ' + malas.length + ' en rojo' : 'Sin errores',
+        texto: malas.length
+          ? 'Esas celdas no cuadran con la unica solucion. El resto esta bien.'
+          : 'Todo lo que llevas esta bien. Van ' + puestas + ' celdas llenas.',
+      });
+    }
+
+    /* 2D: gana cuando las celdas llenas coinciden con la figura; las cruces
+       son solo apuntes. 3D: cuando no queda ningun cubo de sobra en pie. */
+    function gano() {
+      var p = est.p;
+      for (var i = 0; i < est.def.total; i++) {
+        var debe = p.solucion[i];
+        var hay = est.celdas[i];
+        if (p.dims === 2) {
+          if (debe === 1 && hay !== 1) return false;
+          if (debe === 0 && hay === 1) return false;
+        } else {
+          if (debe === 0 && hay !== 0) return false;
+          if (debe === 1 && hay === 0) return false;
+        }
+      }
+      return true;
+    }
+
+    function guardar() {
+      if (est.terminado) return;
+      Neuro.guardarPartida(est.juego, {
+        nivel: est.nivel,
+        semilla: est.p.semilla,
+        celdas: Array.prototype.slice.call(est.celdas),
+        ms: crono.ms(),
+        pistas: est.pistasUsadas,
+      });
+    }
+
+    function terminar() {
+      if (est.terminado) return;
+      est.terminado = true;
+      var ms = crono.parar();
+      Neuro.borrarPartida(est.juego);
+      Neuro.registrar(est.juego, {
+        completado: 1,
+        ms: ms,
+        nivel: est.nivel,
+        pistas: est.pistasUsadas,
+      });
+      // Al ganar se deja la figura limpia a la vista.
+      for (var i = 0; i < est.def.total; i++) est.celdas[i] = est.p.solucion[i];
+      est.malas = [];
+      pintar();
+
+      var cifras = Neuro.el('div', { clase: 'cifras' }, [
+        Neuro.el('div', {}, [
+          Neuro.el('strong', { texto: Neuro.reloj(ms) }),
+          Neuro.el('small', { texto: 'tiempo' }),
+        ]),
+        Neuro.el('div', {}, [
+          Neuro.el('strong', { texto: String(est.pistasUsadas) }),
+          Neuro.el('small', { texto: 'pistas' }),
+        ]),
+        Neuro.el('div', {}, [
+          Neuro.el('strong', { texto: est.p.lado + (est.p.dims === 3 ? '³' : '²') }),
+          Neuro.el('small', { texto: 'tamano' }),
+        ]),
+      ]);
+
+      Neuro.panel({
+        titulo: 'Resuelto',
+        cuerpo: cifras,
+        cerrarFuera: false,
+        botones: [
+          {
+            texto: 'Otra figura',
+            principal: true,
+            accion: function () {
+              cargar(est.juego, est.nivel, null, { forzarNuevo: true });
+            },
+          },
+          { texto: 'Cerrar' },
+        ],
+      });
+    }
+
+    document.addEventListener('keydown', function (ev) {
+      if (!est.def || est.terminado) return;
+      if (ev.key === 'z' || ev.key === 'Z') deshacer();
+      if (est.p && est.p.dims === 3) {
+        if (ev.key === 'ArrowLeft') moverCapa(-1);
+        if (ev.key === 'ArrowRight') moverCapa(1);
+      }
+    });
+
+    window.addEventListener('beforeunload', guardar);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        crono.pausar();
+        guardar();
+      } else if (!est.terminado && est.def) {
+        crono.iniciar();
+      }
+    });
+
+    return {
+      cargar: cargar,
+      nuevo: function () {
+        cargar(est.juego, est.nivel, null, { forzarNuevo: true });
+      },
+      estado: function () {
+        return est;
+      },
+      repintar: pintar,
+    };
+  }
+
+  return { crear: crear };
+})();

@@ -63,6 +63,9 @@
   <h2 class="seccion">Rejillas</h2>
   <div class="tarjetas" id="rejillas"></div>
 
+  <h2 class="seccion">Figuras y planificacion</h2>
+  <div class="tarjetas" id="figuras"></div>
+
   <h2 class="seccion">Palabras</h2>
   <div class="tarjetas" id="palabras"></div>
 
@@ -97,6 +100,11 @@
   Neuro.registrarSW('sw.js');
 
   var REJILLAS = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
+  var FIGURAS = [
+    { juego: 'nonograma', href: 'juegos/picross.html?juego=nonograma' },
+    { juego: 'picross3d', href: 'juegos/picross.html?juego=picross3d' },
+    { juego: 'hormigas', href: 'juegos/hormigas.html' },
+  ];
   var ATENCION = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia'];
 
   // ------------------------------------------------------ sesion de hoy ---
@@ -105,16 +113,29 @@
      puede dejar a medias. Manana cambia sola. */
   function sesionDeHoy() {
     var rng = Rng.crear(Rng.semillaDelDia('sesion'));
-    var rejilla = rng.elegir(REJILLAS);
     var nivel = rng.elegir(['facil', 'medio', 'medio', 'dificil']);
-    var atencion = rng.elegir(ATENCION);
-    return [
-      {
+    // El primer bloque alterna entre las rejillas de numeros y las de figuras.
+    var primero;
+    if (rng.real() < 0.65) {
+      var rejilla = rng.elegir(REJILLAS);
+      primero = {
         juego: rejilla,
         titulo: Catalogo.rejillas[rejilla].nombre,
         pie: Catalogo.rejillas[rejilla].entrena + ' - nivel ' + nivel,
         href: 'juegos/rejilla.html?juego=' + rejilla + '&nivel=' + nivel,
-      },
+      };
+    } else {
+      var fig = rng.elegir(FIGURAS);
+      primero = {
+        juego: fig.juego,
+        titulo: Catalogo.rejillas[fig.juego].nombre,
+        pie: Catalogo.rejillas[fig.juego].entrena + ' - nivel ' + nivel,
+        href: fig.href + (fig.href.indexOf('?') >= 0 ? '&' : '?') + 'nivel=' + nivel,
+      };
+    }
+    var atencion = rng.elegir(ATENCION);
+    return [
+      primero,
       {
         juego: 'ortografia',
         titulo: 'Ortografia',
@@ -196,6 +217,12 @@
     REJILLAS.forEach(function (j) {
       var c = Catalogo.rejillas[j];
       rej.appendChild(tarjeta(c.nombre, c.resumen, c.entrena, 'juegos/rejilla.html?juego=' + j));
+    });
+
+    var figs = document.getElementById('figuras');
+    FIGURAS.forEach(function (f) {
+      var c = Catalogo.rejillas[f.juego];
+      figs.appendChild(tarjeta(c.nombre, c.resumen, c.entrena, f.href));
     });
 
     var pal = document.getElementById('palabras');

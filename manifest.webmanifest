@@ -18,8 +18,21 @@
     }
   ],
   "shortcuts": [
-    { "name": "Ortografia", "url": "./juegos/ortografia.html" },
-    { "name": "Sudoku", "url": "./juegos/rejilla.html?juego=clasico" },
-    { "name": "Progreso", "url": "./juegos/progreso.html" }
+    {
+      "name": "Ortografia",
+      "url": "./juegos/ortografia.html"
+    },
+    {
+      "name": "Sudoku",
+      "url": "./juegos/rejilla.html?juego=clasico"
+    },
+    {
+      "name": "Picross",
+      "url": "./juegos/picross.html"
+    },
+    {
+      "name": "Progreso",
+      "url": "./juegos/progreso.html"
+    }
   ]
 }

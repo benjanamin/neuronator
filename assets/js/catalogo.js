@@ -33,6 +33,21 @@ var Catalogo = {
       resumen: 'Cada serie suma lo que indica su cabecera y no repite digitos.',
       entrena: 'Calculo y descarte',
     },
+    nonograma: {
+      nombre: 'Nonograma',
+      resumen: 'Las pistas dicen los trozos llenos de cada fila y columna. Sale un dibujo.',
+      entrena: 'Deduccion y vision espacial',
+    },
+    picross3d: {
+      nombre: 'Picross 3D',
+      resumen: 'Lo mismo en un cubo: cuantas celdas llenas y en cuantos trozos.',
+      entrena: 'Rotacion mental y deduccion',
+    },
+    hormigas: {
+      nombre: 'Hormigas',
+      resumen: 'Eliges cajas de color para vaciar el cuadro, con solo cinco ranuras.',
+      entrena: 'Planificacion con anticipacion',
+    },
     binairo: {
       nombre: 'Binairo',
       resumen: 'Solo ceros y unos, mitad y mitad por linea, y nunca tres seguidos.',

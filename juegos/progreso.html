@@ -73,6 +73,7 @@
   Neuro.registrarSW('../sw.js');
 
   var REJILLAS = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
+  var FIGURAS = ['nonograma', 'picross3d', 'hormigas'];
   var ATENCION = ['nback', 'stroop', 'calculo', 'lectura', 'ruta', 'secuencia'];
 
   function nombreDe(juego) {
@@ -194,7 +195,7 @@
     var caja = document.getElementById('juegos');
     caja.innerHTML = '';
     var hubo = false;
-    REJILLAS.concat(['ortografia'], ATENCION).forEach(function (j) {
+    REJILLAS.concat(FIGURAS, ['ortografia'], ATENCION).forEach(function (j) {
       var fila = resumeJuego(j);
       if (fila) {
         caja.appendChild(fila);

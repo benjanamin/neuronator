@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<title>Hormigas - Neuronator</title>
+<meta name="description" content="Elegir el orden de las cajas con solo cinco ranuras. Planificacion con anticipacion, sin temporizador ni mejoras de pago.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/rejilla.css">
+<link rel="stylesheet" href="../assets/css/atencion.css">
+<link rel="stylesheet" href="../assets/css/hormigas.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar" data-volver="../index.html"></header>
+
+<main class="wrap">
+  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad"></div>
+  <div id="tablero"></div>
+</main>
+
+<script src="../assets/js/rng.js"></script>
+<script src="../assets/js/catalogo.js"></script>
+<script src="../assets/js/motor.js"></script>
+<script src="../assets/js/variantes.js"></script>
+<script src="../assets/js/hormigas.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/hormigas-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var params = new URLSearchParams(location.search);
+  var nivel = params.get('nivel') || Neuro.cargar().ultimoHormigas || 'facil';
+  if (Variantes.NIVELES.indexOf(nivel) < 0) nivel = 'facil';
+
+  Neuro.barra('Hormigas', Neuro.el('button', {
+    clase: 'volver',
+    type: 'button',
+    'aria-label': 'Como se juega',
+    html: '&#8943;',
+    onclick: abrirMenu,
+  }));
+  Neuro.registrarSW('../sw.js');
+
+  var tablero = HormigasUI.crear({ raiz: document.getElementById('tablero') });
+
+  function pintarNiveles() {
+    var caja = document.getElementById('niveles');
+    caja.innerHTML = '';
+    Variantes.NIVELES.forEach(function (n) {
+      caja.appendChild(Neuro.el('button', {
+        type: 'button',
+        texto: n.charAt(0).toUpperCase() + n.slice(1),
+        'aria-pressed': n === nivel ? 'true' : 'false',
+        onclick: function () { nivel = n; aplicar(); },
+      }));
+    });
+  }
+
+  function aplicar() {
+    pintarNiveles();
+    var e = Neuro.cargar();
+    e.ultimoHormigas = nivel;
+    Neuro.guardar();
+    Neuro.urlEstado('?nivel=' + nivel);
+    tablero.cargar(nivel, null, {});
+  }
+
+  function abrirMenu() {
+    var cuerpo = Neuro.el('div');
+    cuerpo.appendChild(Neuro.el('p', {
+      texto: 'El hormiguero esta abajo: las hormigas entran por el borde inferior y van comiendo hacia arriba. Eliges una caja de color y sus hormigas se llevan los cubos de ese color que puedan alcanzar desde abajo. La caja ocupa una ranura de la bandeja hasta que completa su carga; si todavia no encuentra todos sus cubos, se queda esperando y te ocupa sitio. Si las cinco ranuras acaban con cajas que no encuentran nada, te atascas.',
+    }));
+    cuerpo.appendChild(Neuro.el('p', {
+      texto: 'Solo tienes a mano las primeras cajas de la cola: las de mas atras se ven, pero todavia no se alcanzan. Los estorbos: una caja doble ocupa dos ranuras; una congelada no se abre hasta que completes unas cuantas; dos cubos pegados hay que llevarselos juntos en la misma caja; una zona tapiada necesita el martillo; y alguna ranura empieza encadenada.',
+    }));
+    cuerpo.appendChild(Neuro.el('p', {
+      clase: 'nota',
+      texto: 'Todos los niveles se construyen a partir de una partida ya ganada, asi que siempre existe un orden que los termina. Deshacer es libre: el juego es planificar, y para planificar hay que poder probar.',
+    }));
+
+    var fila = Neuro.el('label', { clase: 'ajuste' });
+    var caja = Neuro.el('input', { type: 'checkbox' });
+    caja.checked = Neuro.ajuste('marcarAlcance') !== false;
+    caja.addEventListener('change', function () {
+      Neuro.ajuste('marcarAlcance', caja.checked);
+      tablero.repintar();
+    });
+    fila.appendChild(Neuro.el('span', {}, [
+      Neuro.el('span', { texto: 'Apagar lo que no esta al alcance' }),
+      Neuro.el('small', { texto: 'Calcular a mano que cubo toca el hueco no entrena nada. Lo que importa es el orden.' }),
+    ]));
+    fila.appendChild(caja);
+    cuerpo.appendChild(fila);
+
+    Neuro.panel({ titulo: 'Hormigas', cuerpo: cuerpo, botones: [{ texto: 'Cerrar', principal: true }] });
+  }
+
+  aplicar();
+})();
+</script>
+
+</body>
+</html>

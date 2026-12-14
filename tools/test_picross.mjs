@@ -1,0 +1,359 @@
+/* Nonograma 2D y Picross 3D: generacion, garantia e interfaz.
+   Uso: node tools/test_picross.mjs [--duro] */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import vm from 'node:vm';
+import { abrirPagina, esperar, contador } from './_dom.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const read = (rel) => readFileSync(join(root, rel), 'utf-8');
+const { check, seccion, fin, estado } = contador();
+const duro = process.argv.includes('--duro');
+
+const sandbox = { console, Math, Date, JSON, Object, Array, Int8Array, Int32Array, Uint8Array };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+for (const f of [
+  'assets/js/rng.js',
+  'assets/js/catalogo.js',
+  'assets/js/motor.js',
+  'assets/js/variantes.js',
+  'assets/js/nono.js',
+]) {
+  vm.runInContext(read(f), sandbox, { filename: f });
+}
+const { Nono, Motor, Rng } = sandbox;
+
+const NIVELES = ['facil', 'medio', 'dificil', 'experto'];
+
+/* Recalcula las pistas desde la solucion y las compara con las del puzzle.
+   Si cuadran, la figura cumple de verdad lo que el tablero promete. */
+function pistasCoherentes(p) {
+  for (const pista of p.def.pistas) {
+    const patron = pista.celdas.map((c) => p.solucion[c]);
+    const runs = Motor.gruposDeLinea(patron);
+    if (pista.runs) {
+      if (runs.join(',') !== pista.runs.join(',')) return false;
+    } else {
+      const n = runs.reduce((a, b) => a + b, 0);
+      if (n !== pista.n) return false;
+      const marcador = Math.min(3, runs.length);
+      if (marcador !== pista.grupos) return false;
+    }
+  }
+  return true;
+}
+
+function validar(p, juego) {
+  if (!p) return 'devolvio null';
+  if (p.juego !== juego) return 'juego equivocado';
+  if (!pistasCoherentes(p)) return 'las pistas no salen de la figura';
+  for (let i = 0; i < p.def.total; i++) {
+    if (p.dadas[i] !== Motor.VACIA && p.dadas[i] !== p.solucion[i]) return 'celda dada que miente';
+  }
+  const n = Motor.contar(p.def, p.dadas, 2);
+  if (n !== 1) return n === 0 ? 'sin solucion' : 'mas de una solucion';
+  if (!p.necesitaSuponer && !Motor.resolverLogico(p.def, p.dadas, 3).resuelto) {
+    return 'dice que no hay que suponer, pero si';
+  }
+  return null;
+}
+
+seccion('Estructura de las lineas');
+{
+  const l2 = Nono.lineasDe2D(5);
+  check('un 5x5 tiene 10 lineas', l2.length === 10, String(l2.length));
+  check('cada linea tiene 5 celdas', l2.every((l) => l.celdas.length === 5));
+  const vistas2 = new Set();
+  for (const l of l2) for (const c of l.celdas) vistas2.add(c);
+  check('las lineas cubren todas las celdas', vistas2.size === 25, String(vistas2.size));
+
+  const l3 = Nono.lineasDe3D(4);
+  check('un cubo 4x4x4 tiene 48 lineas', l3.length === 48, String(l3.length));
+  check('cada linea del cubo tiene 4 celdas', l3.every((l) => l.celdas.length === 4));
+  const porEje = {};
+  for (const l of l3) porEje[l.eje] = (porEje[l.eje] || 0) + 1;
+  check('16 lineas por eje', porEje.x === 16 && porEje.y === 16 && porEje.z === 16, JSON.stringify(porEje));
+  const vistas3 = new Set();
+  for (const l of l3) for (const c of l.celdas) vistas3.add(c);
+  check('cubren las 64 celdas del cubo', vistas3.size === 64, String(vistas3.size));
+  // Cada celda aparece exactamente una vez por eje.
+  const cuenta = new Map();
+  for (const l of l3) for (const c of l.celdas) cuenta.set(c, (cuenta.get(c) || 0) + 1);
+  check('cada celda esta en 3 lineas, una por eje', [...cuenta.values()].every((v) => v === 3));
+}
+
+seccion('El solver de lineas');
+{
+  // Una linea de 5 con pista [5]: todas llenas, sin dudas.
+  const def = {
+    lado: 5, total: 5, valores: [0, 1], grupos: [],
+    pistas: [{ celdas: [0, 1, 2, 3, 4], runs: [5] }],
+  };
+  Motor.preparar(def);
+  const sol = Motor.resolver(def, new Int8Array(5).fill(Motor.VACIA));
+  check('la pista [5] en 5 celdas llena todo', sol && sol.join('') === '11111', sol && sol.join(''));
+
+  // [2,2] en 5 celdas solo cabe de una forma: 11011
+  const def2 = {
+    lado: 5, total: 5, valores: [0, 1], grupos: [],
+    pistas: [{ celdas: [0, 1, 2, 3, 4], runs: [2, 2] }],
+  };
+  Motor.preparar(def2);
+  check('la pista [2,2] en 5 celdas solo cabe de una forma',
+    Motor.contar(def2, new Int8Array(5).fill(Motor.VACIA), 2) === 1);
+  const sol2 = Motor.resolver(def2, new Int8Array(5).fill(Motor.VACIA));
+  check('y esa forma es 11011', sol2 && sol2.join('') === '11011', sol2 && sol2.join(''));
+
+  // [1,1] en 5 celdas admite varias.
+  const def3 = {
+    lado: 5, total: 5, valores: [0, 1], grupos: [],
+    pistas: [{ celdas: [0, 1, 2, 3, 4], runs: [1, 1] }],
+  };
+  Motor.preparar(def3);
+  check('la pista [1,1] en 5 celdas admite varias', Motor.contar(def3, new Int8Array(5).fill(Motor.VACIA), 2) === 2);
+
+  // Pista imposible: [4,4] no cabe en 5.
+  const def4 = {
+    lado: 5, total: 5, valores: [0, 1], grupos: [],
+    pistas: [{ celdas: [0, 1, 2, 3, 4], runs: [4, 4] }],
+  };
+  Motor.preparar(def4);
+  check('una pista que no cabe no tiene solucion', Motor.contar(def4, new Int8Array(5).fill(Motor.VACIA), 2) === 0);
+
+  // Pista 3D: 3 celdas llenas en 2 trozos, en una linea de 5 -> 11011 o 11010... se cuentan.
+  const def5 = {
+    lado: 5, total: 5, valores: [0, 1], grupos: [],
+    pistas: [{ celdas: [0, 1, 2, 3, 4], n: 3, grupos: 2 }],
+  };
+  Motor.preparar(def5);
+  const cuantas = Motor.contar(def5, new Int8Array(5).fill(Motor.VACIA), 99);
+  check('3 llenas en 2 trozos dentro de 5 admite 6 formas', cuantas === 6, String(cuantas));
+
+  // Y el marcador de "tres o mas".
+  const def6 = {
+    lado: 5, total: 5, valores: [0, 1], grupos: [],
+    pistas: [{ celdas: [0, 1, 2, 3, 4], n: 3, grupos: 3 }],
+  };
+  Motor.preparar(def6);
+  const c6 = Motor.contar(def6, new Int8Array(5).fill(Motor.VACIA), 99);
+  check('3 llenas en 3 trozos dentro de 5 solo cabe de una forma', c6 === 1, String(c6));
+}
+
+seccion('Garantia de generacion');
+{
+  for (const juego of ['nonograma', 'picross3d']) {
+    for (const nivel of NIVELES) {
+      const vueltas = duro ? 20 : 5;
+      let malos = 0;
+      let detalle = '';
+      let limpios = 0;
+      const t0 = Date.now();
+      for (let i = 0; i < vueltas; i++) {
+        const p = Nono.crear(juego, nivel, Rng.semillaAleatoria() + ':' + i, 20000);
+        const problema = validar(p, juego);
+        if (problema) {
+          malos++;
+          detalle = problema;
+        } else if (p.reveladas === 0) limpios++;
+      }
+      const ms = Math.round((Date.now() - t0) / vueltas);
+      check(`${juego}/${nivel}: ${vueltas} validos (${ms} ms c/u)`, malos === 0, detalle);
+      check(`${juego}/${nivel}: salen sin celdas destapadas`, limpios === vueltas, `${limpios}/${vueltas}`);
+    }
+  }
+}
+
+seccion('Con el reloj en contra');
+{
+  let malos = 0;
+  let detalle = '';
+  for (const ms of [0, 1]) {
+    for (const juego of ['nonograma', 'picross3d']) {
+      for (const nivel of NIVELES) {
+        const p = Nono.crear(juego, nivel, `reloj:${ms}:${juego}:${nivel}`, ms);
+        const problema = validar(p, juego);
+        if (problema) {
+          malos++;
+          detalle = `${juego}/${nivel} con ${ms}ms: ${problema}`;
+        }
+      }
+    }
+  }
+  check('con 0 y 1 ms sigue saliendo figura valida', malos === 0, detalle);
+}
+
+seccion('Infinitas y repetibles');
+{
+  const vistas = new Set();
+  let repes = 0;
+  for (let i = 0; i < (duro ? 120 : 40); i++) {
+    const p = Nono.crear('nonograma', 'medio', Rng.semillaAleatoria() + ':' + i, 20000);
+    const clave = Array.prototype.join.call(p.solucion, '');
+    if (vistas.has(clave)) repes++;
+    vistas.add(clave);
+  }
+  check('no se repite ninguna figura', repes === 0, String(repes));
+
+  const a = Nono.crear('picross3d', 'medio', 'misma', 20000);
+  const b = Nono.crear('picross3d', 'medio', 'misma', 20000);
+  check('la misma semilla da la misma figura',
+    Array.prototype.join.call(a.solucion, '') === Array.prototype.join.call(b.solucion, ''));
+}
+
+seccion('Las figuras tienen forma');
+{
+  // Un ladrillo macizo cumple las reglas pero no da juego: no debe salir.
+  let aburridas = 0;
+  for (let i = 0; i < 12; i++) {
+    const p = Nono.crear('nonograma', 'medio', 'forma' + i, 20000);
+    let trozos = 0;
+    for (const pista of p.def.pistas) trozos += (pista.runs || []).length;
+    if (trozos < p.lado * 2) aburridas++;
+  }
+  check('ninguna figura 2D es un ladrillo', aburridas === 0, String(aburridas));
+
+  let sinCirculo = 0;
+  for (let i = 0; i < 10; i++) {
+    const p = Nono.crear('picross3d', 'medio', 'circ' + i, 20000);
+    if (!p.def.pistas.some((x) => x.grupos >= 2)) sinCirculo++;
+  }
+  check('las figuras 3D traen alguna pista con circulo', sinCirculo === 0, String(sinCirculo));
+}
+
+// ------------------------------------------------------------- interfaz ---
+
+seccion('Interfaz: nonograma 2D');
+{
+  const { window, doc } = await abrirPagina(root, 'juegos/picross.html',
+    '?juego=nonograma&nivel=facil', () => estado.fallos++);
+  await esperar(() => doc.querySelector('.nono .celda'), 40000);
+
+  check('pinta la rejilla', !!doc.querySelector('.nono'));
+  check('tiene 25 celdas en facil', doc.querySelectorAll('.nono .celda').length === 25,
+    String(doc.querySelectorAll('.nono .celda').length));
+  check('tiene 10 cajas de pista', doc.querySelectorAll('.nono .pista').length === 10,
+    String(doc.querySelectorAll('.nono .pista').length));
+  check('ofrece los dos modos', doc.querySelectorAll('.modo-pintar button').length === 2);
+  check('el modo llenar viene activo',
+    doc.querySelectorAll('.modo-pintar button')[0].getAttribute('aria-pressed') === 'true');
+  check('hay cuatro acciones', doc.querySelectorAll('.acciones .boton').length === 4);
+  check('no muestra el selector de capas', doc.querySelector('.capas').classList.contains('oculto'));
+
+  // Llenar una celda y vaciarla.
+  const celdas = [...doc.querySelectorAll('.nono .celda')];
+  const ev = (t) => new window.PointerEvent(t, { bubbles: true, clientX: 1, clientY: 1 });
+  celdas[0].dispatchEvent(ev('pointerdown'));
+  check('un toque llena la celda', celdas[0].classList.contains('llena'));
+  celdas[0].dispatchEvent(ev('pointerdown'));
+  check('otro toque la vacia', !celdas[0].classList.contains('llena'));
+
+  // Modo marcar.
+  doc.querySelectorAll('.modo-pintar button')[1].click();
+  celdas[1].dispatchEvent(ev('pointerdown'));
+  check('en modo marcar pone la cruz', celdas[1].classList.contains('marcada'));
+  check('y no la llena', !celdas[1].classList.contains('llena'));
+
+  // Deshacer.
+  doc.querySelectorAll('.acciones .boton')[0].click();
+  check('deshacer quita la cruz', !celdas[1].classList.contains('marcada'));
+
+  // Resolver entero: se reconstruye la figura con el motor de la propia
+  // pagina, a partir de las pistas que se ven, y se rellena tocando celdas.
+  doc.querySelectorAll('.acciones .boton')[3].click();
+  const panelVaciar = doc.querySelector('.panel');
+  if (panelVaciar) [...panelVaciar.querySelectorAll('.botonera .boton')][0].click();
+  doc.querySelectorAll('.modo-pintar button')[0].click();
+
+  const pistas = [...doc.querySelectorAll('.nono .pista')]
+    .map((c) => (c._pista ? c._pista : null))
+    .filter(Boolean);
+  check('las cajas de pista llevan su dato', pistas.length === 10, String(pistas.length));
+
+  const defPag = {
+    lado: 5, total: 25, valores: [0, 1], grupos: [],
+    pistas: pistas.map((x) => ({ celdas: x.celdas, runs: x.runs })),
+  };
+  window.Motor.preparar(defPag);
+  const figura = window.Motor.resolver(defPag, new window.Int8Array(25).fill(-1));
+  check('la figura se deduce solo de las pistas visibles', !!figura);
+
+  for (let i = 0; i < 25; i++) {
+    if (figura[i] !== 1) continue;
+    const b = [...doc.querySelectorAll('.nono .celda')].find(
+      (c) => Number(c.getAttribute('data-i')) === i
+    );
+    if (b && !b.classList.contains('llena')) b.dispatchEvent(ev('pointerdown'));
+  }
+
+  const panel = doc.querySelector('.panel');
+  check('al completar la figura avisa', !!panel && /Resuelto/.test(panel.querySelector('h2').textContent));
+  check('lo anota en el historial', window.Neuro.historial('nonograma').length > 0);
+  check('borra la partida a medias', !window.Neuro.leerPartida('nonograma'));
+
+  window.close();
+}
+
+seccion('Interfaz: picross 3D');
+{
+  const { window, doc } = await abrirPagina(root, 'juegos/picross.html',
+    '?juego=picross3d&nivel=facil', () => estado.fallos++);
+  await esperar(() => doc.querySelector('.nono.cubo .celda'), 40000);
+
+  check('pinta la capa como rejilla plana', !!doc.querySelector('.nono.cubo'));
+  check('una capa de 3x3 son 9 celdas', doc.querySelectorAll('.nono .celda').length === 9,
+    String(doc.querySelectorAll('.nono .celda').length));
+  check('muestra el selector de capas', !doc.querySelector('.capas').classList.contains('oculto'));
+  check('ofrece los tres ejes', doc.querySelectorAll('.capas .segmentos button').length === 3);
+  check('dice en que capa va', /1 \/ 3/.test(doc.querySelector('.capas .donde').textContent),
+    doc.querySelector('.capas .donde').textContent);
+  check('hay vista isometrica', !!doc.querySelector('svg.iso'));
+  check('la isometrica dibuja cubos', doc.querySelectorAll('svg.iso g').length > 0,
+    String(doc.querySelectorAll('svg.iso g').length));
+  check('cada celda lleva su numero de fondo',
+    [...doc.querySelectorAll('.nono .celda .numero')].every((n) => /^\d+$/.test(n.textContent)));
+  check('el modo romper viene primero',
+    doc.querySelectorAll('.modo-pintar button')[0].textContent.includes('Romper'));
+
+  // Cambiar de capa.
+  const antes = [...doc.querySelectorAll('.nono .celda')].map((c) => c.getAttribute('data-i')).join(',');
+  doc.querySelectorAll('.capas button')[doc.querySelectorAll('.capas button').length - 1].click();
+  const despues = [...doc.querySelectorAll('.nono .celda')].map((c) => c.getAttribute('data-i')).join(',');
+  check('pasar de capa cambia las celdas', antes !== despues);
+  check('sigue habiendo 9 celdas', doc.querySelectorAll('.nono .celda').length === 9);
+
+  // Cambiar de eje.
+  doc.querySelectorAll('.capas .segmentos button')[1].click();
+  await esperar(() => doc.querySelector('.nono.cubo .celda'), 10000);
+  check('cambiar de eje vuelve a la capa 1', /1 \/ 3/.test(doc.querySelector('.capas .donde').textContent));
+  check('y sigue siendo una rejilla plana de 9', doc.querySelectorAll('.nono .celda').length === 9);
+
+  // Romper un cubo lo quita de la vista isometrica.
+  const cubosAntes = doc.querySelectorAll('svg.iso g').length;
+  const ev = (t) => new window.PointerEvent(t, { bubbles: true, clientX: 1, clientY: 1 });
+  const libre = [...doc.querySelectorAll('.nono .celda')].find((c) => !c.classList.contains('dada'));
+  libre.dispatchEvent(ev('pointerdown'));
+  check('romper marca la celda', libre.classList.contains('rota'));
+  check('y desaparece de la vista isometrica',
+    doc.querySelectorAll('svg.iso g').length === cubosAntes - 1,
+    `${cubosAntes} -> ${doc.querySelectorAll('svg.iso g').length}`);
+
+  window.close();
+}
+
+seccion('Ergonomia');
+{
+  const css = readFileSync(join(root, 'assets/css/nono.css'), 'utf-8');
+  check('la rejilla no hace scroll horizontal', /min\(100vw - 24px, 440px\)/.test(
+    readFileSync(join(root, 'assets/js/nono-ui.js'), 'utf-8')));
+  const modo = css.match(/\.modo-pintar button \{[^}]*min-height:\s*(\d+)px/s);
+  check('los botones de modo son grandes', modo && Number(modo[1]) >= 48, modo ? modo[1] : 'sin regla');
+  const capas = css.match(/\.capas button \{[^}]*min-height:\s*var\(--tap\)/s);
+  check('los botones de capa usan el tamano tactil', !!capas);
+  check('la vista isometrica no se toca', /\.iso[\s\S]*?\{/.test(css) && !/\.iso[^}]*cursor:\s*pointer/.test(css));
+  check('la capa usa celdas de tamano fijo', /--celda/.test(css));
+}
+
+fin();

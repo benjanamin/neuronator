@@ -59,7 +59,10 @@ var Motor = (function () {
   /* Rellena los indices que el solver necesita. Idempotente. */
   function preparar(def) {
     if (def._listo) return def;
-    var total = (def.total = def.lado * def.lado);
+    // Casi siempre la rejilla es cuadrada, pero el cubo de picross 3D trae su
+    // propio total (lado al cubo). Si ya viene puesto, se respeta.
+    if (!def.total) def.total = def.lado * def.lado;
+    var total = def.total;
     def.k = def.valores.length;
     def.TODOS = (1 << def.k) - 1;
     if (!def.bloqueadas) def.bloqueadas = new Uint8Array(total);
@@ -68,6 +71,7 @@ var Motor = (function () {
     def.termos = def.termos || [];
     def.menores = def.menores || [];
     def.lineas = def.lineas || [];
+    def.pistas = def.pistas || [];
 
     var i, j;
     var gruposDe = [];
@@ -660,6 +664,179 @@ var Motor = (function () {
     return quitarCand(t, otra[libre], 1 << t.fijo[llena[libre]]);
   }
 
+
+  /* ------------------------------------------- pistas de linea (nonograma) ---
+
+     Una pista describe una linea entera de celdas que solo pueden estar
+     vacias (valor 0) o llenas (valor 1):
+
+       { celdas: [...], runs: [3, 1, 2] }   nonograma: grupos en ese orden
+       { celdas: [...], n: 4, grupos: 2 }   picross 3D: cuantas y en cuantos
+                                            trozos (3 significa "3 o mas")
+
+     La tecnica es la misma que usa una persona: se enumeran todas las formas
+     legales de rellenar la linea que encajan con lo que ya se sabe, y se deja
+     en cada celda solo lo que aparece en alguna de ellas. Si una celda sale
+     llena en todas, es que va llena. */
+
+  var VACIO = 1; // bit del valor 0
+  var LLENO = 2; // bit del valor 1
+
+  /* Nonograma: coloca los grupos en orden, separados por al menos un hueco. */
+  function enumerarRuns(t, celdas, runs) {
+    var n = celdas.length;
+    var permitidos = new Int32Array(n);
+    var buf = new Int8Array(n);
+    var hubo = false;
+
+    // Espacio minimo que necesitan los grupos que quedan, con sus huecos.
+    var minDesde = new Array(runs.length + 1);
+    minDesde[runs.length] = 0;
+    for (var k = runs.length - 1; k >= 0; k--) {
+      minDesde[k] = runs[k] + (k + 1 < runs.length ? 1 + minDesde[k + 1] : 0);
+    }
+
+    function colocar(k, pos) {
+      var i;
+      if (k === runs.length) {
+        for (i = pos; i < n; i++) {
+          if (!(t.cand[celdas[i]] & VACIO)) return;
+          buf[i] = 0;
+        }
+        hubo = true;
+        for (i = 0; i < n; i++) permitidos[i] |= 1 << buf[i];
+        return;
+      }
+      var largo = runs[k];
+      for (var inicio = pos; inicio + minDesde[k] <= n; inicio++) {
+        // Todo lo anterior al grupo tiene que poder quedar vacio.
+        var corta = false;
+        for (i = pos; i < inicio; i++) {
+          if (!(t.cand[celdas[i]] & VACIO)) {
+            corta = true;
+            break;
+          }
+          buf[i] = 0;
+        }
+        if (corta) break; // mas a la derecha tampoco cabe
+        var sirve = true;
+        for (i = inicio; i < inicio + largo; i++) {
+          if (!(t.cand[celdas[i]] & LLENO)) {
+            sirve = false;
+            break;
+          }
+          buf[i] = 1;
+        }
+        if (!sirve) continue;
+        var sig = inicio + largo;
+        if (sig < n) {
+          if (!(t.cand[celdas[sig]] & VACIO)) continue;
+          buf[sig] = 0;
+        }
+        colocar(k + 1, sig + 1);
+      }
+    }
+
+    colocar(0, 0);
+    return hubo ? permitidos : null;
+  }
+
+  function cuadranGrupos(vistos, marcador) {
+    if (marcador >= 3) return vistos >= 3;
+    return vistos === marcador;
+  }
+
+  /* Picross 3D: cuantas celdas llenas y en cuantos trozos. Las lineas son
+     cortas, asi que se recorren enteras. */
+  function enumerarGrupos(t, celdas, cuantas, marcador) {
+    var n = celdas.length;
+    var permitidos = new Int32Array(n);
+    var buf = new Int8Array(n);
+    var hubo = false;
+
+    function rec(pos, usados, grupos, veniaLleno) {
+      if (usados > cuantas) return;
+      if (n - pos < cuantas - usados) return;
+      if (marcador && grupos > (marcador >= 3 ? n : marcador)) return;
+      if (pos === n) {
+        if (usados !== cuantas) return;
+        if (cuantas === 0 ? grupos !== 0 : !cuadranGrupos(grupos, marcador)) return;
+        hubo = true;
+        for (var i = 0; i < n; i++) permitidos[i] |= 1 << buf[i];
+        return;
+      }
+      if (t.cand[celdas[pos]] & VACIO) {
+        buf[pos] = 0;
+        rec(pos + 1, usados, grupos, false);
+      }
+      if (t.cand[celdas[pos]] & LLENO) {
+        buf[pos] = 1;
+        rec(pos + 1, usados + 1, grupos + (veniaLleno ? 0 : 1), true);
+      }
+    }
+
+    rec(0, 0, 0, false);
+    return hubo ? permitidos : null;
+  }
+
+  function propagarPistas(t) {
+    var def = t.def;
+    var cambio = false;
+    for (var i = 0; i < def.pistas.length; i++) {
+      var p = def.pistas[i];
+      var permitidos = p.runs
+        ? enumerarRuns(t, p.celdas, p.runs)
+        : enumerarGrupos(t, p.celdas, p.n, p.grupos);
+      if (!permitidos) {
+        t.roto = true;
+        return false;
+      }
+      for (var c = 0; c < p.celdas.length; c++) {
+        var r = quitarCand(t, p.celdas[c], ~permitidos[c] & def.TODOS);
+        if (r < 0) return false;
+        if (r > 0) cambio = true;
+      }
+    }
+    if (cambio && !vaciarCola(t)) return false;
+    return cambio;
+  }
+
+  /* El solape clasico: se empujan los grupos todo a la izquierda y todo a la
+     derecha, y lo que coincide esta forzado. Es la primera tecnica que
+     aprende cualquiera, y sirve para medir si un nonograma es facil. */
+  function solapeSimple(t) {
+    var def = t.def;
+    var cambio = false;
+    for (var i = 0; i < def.pistas.length; i++) {
+      var p = def.pistas[i];
+      if (!p.runs || !p.runs.length) continue;
+      var n = p.celdas.length;
+      var izq = [];
+      var pos = 0;
+      var k;
+      for (k = 0; k < p.runs.length; k++) {
+        izq.push(pos);
+        pos += p.runs[k] + 1;
+      }
+      var der = [];
+      pos = n;
+      for (k = p.runs.length - 1; k >= 0; k--) {
+        pos -= p.runs[k];
+        der[k] = pos;
+        pos -= 1;
+      }
+      for (k = 0; k < p.runs.length; k++) {
+        for (var c = der[k]; c < izq[k] + p.runs[k]; c++) {
+          var r = quitarCand(t, p.celdas[c], VACIO);
+          if (r < 0) return false;
+          if (r > 0) cambio = true;
+        }
+      }
+    }
+    if (cambio && !vaciarCola(t)) return false;
+    return cambio;
+  }
+
   /* Propagacion base: la que sale directo de las reglas del juego. */
   function propagarBase(t) {
     if (!vaciarCola(t)) return false;
@@ -685,6 +862,12 @@ var Motor = (function () {
       }
       if (t.def.lineas.length) {
         if (propagarLineas(t)) cambio = true;
+        if (t.roto) return false;
+      }
+      if (t.def.pistas.length) {
+        // Con soloSolape puesto se usa unicamente la tecnica mas simple. Sirve
+        // para medir si un nonograma se resuelve con lo basico.
+        if (t.def.soloSolape ? solapeSimple(t) : propagarPistas(t)) cambio = true;
         if (t.roto) return false;
       }
       if (!cambio) break;
@@ -1344,6 +1527,36 @@ var Motor = (function () {
       }
     }
 
+    // Pistas de linea: se avisa si ya hay mas llenas de la cuenta, y si la
+    // linea esta completa pero no cuadra con lo que pedia.
+    for (i = 0; i < def.pistas.length; i++) {
+      var pl = def.pistas[i];
+      var llenas = 0;
+      var completaL = true;
+      var patron = [];
+      for (j = 0; j < pl.celdas.length; j++) {
+        var cel = celdas[pl.celdas[j]];
+        if (vacia(cel)) {
+          completaL = false;
+          patron.push(0);
+        } else {
+          patron.push(def.valores[cel]);
+          if (def.valores[cel] === 1) llenas++;
+        }
+      }
+      var objetivo = pl.runs ? sumaLista(pl.runs) : pl.n;
+      var mal = llenas > objetivo;
+      if (!mal && completaL) {
+        var reales = gruposDeLinea(patron);
+        if (pl.runs) {
+          mal = reales.join(',') !== pl.runs.join(',');
+        } else {
+          mal = llenas !== pl.n || !cuadranGrupos(reales.length, pl.grupos);
+        }
+      }
+      if (mal) for (j = 0; j < pl.celdas.length; j++) malas[pl.celdas[j]] = 1;
+    }
+
     if (def.sinLineasRepetidas && def.lineas.length) {
       var mitadL = def.lineas.length / 2;
       for (var bloque = 0; bloque < 2; bloque++) {
@@ -1364,6 +1577,27 @@ var Motor = (function () {
     }
 
     return Object.keys(malas).map(Number);
+  }
+
+  function sumaLista(l) {
+    var s = 0;
+    for (var i = 0; i < l.length; i++) s += l[i];
+    return s;
+  }
+
+  /* Los largos de los trozos llenos seguidos de una linea: [1,1,0,1] -> [2,1] */
+  function gruposDeLinea(patron) {
+    var out = [];
+    var actual = 0;
+    for (var i = 0; i < patron.length; i++) {
+      if (patron[i] === 1) actual++;
+      else if (actual) {
+        out.push(actual);
+        actual = 0;
+      }
+    }
+    if (actual) out.push(actual);
+    return out;
   }
 
   function completaIdx(celdas, linea) {
@@ -1421,6 +1655,8 @@ var Motor = (function () {
     pista: pista,
     nombreTecnica: nombreTecnica,
     cuadraJaula: cuadraJaula,
+    solapeSimple: solapeSimple,
+    gruposDeLinea: gruposDeLinea,
     // Cuantos conjuntos de n digitos distintos suman S. Cuanto mas bajo, mas
     // manda esa pista: sirve para elegir las sumas mas restrictivas.
     combinacionesSuma: function (valores, n, suma) {
