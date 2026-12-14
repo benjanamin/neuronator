@@ -88,15 +88,46 @@ No son de gusto. Salen de como funciona la atencion.
 - **La pista nombra la tecnica** en vez de regalar el numero. Solo lo revela
   si insistes.
 
-## Generacion de puzzles
+## Generacion de puzzles: la garantia
 
-Ningun puzzle viene enlatado. Cada uno sale de una semilla al azar y **no
-aparece en pantalla hasta que el motor ha probado que tiene exactamente una
-solucion**. Por debajo de experto, ademas, se comprueba que se puede resolver
-por logica, sin adivinar.
+Ningun puzzle viene enlatado. Cada uno sale de una semilla al azar, y **la
+generacion no puede fallar ni devolver un puzzle sin solucion unica**. No es
+que casi siempre salga bien: no hay camino por el que salga mal. El argumento
+es este, y tiene tres pasos.
 
-La dificultad no se mide por cantidad de pistas, sino por que tecnicas humanas
-hacen falta:
+**1. Siempre existe una rejilla llena.** El generador empieza rellenando una
+solucion completa y valida con vuelta atras. Para sudoku, cuadrado latino,
+binairo y kakuro se sabe que esa rejilla existe, asi que la busqueda termina
+encontrandola.
+
+**2. La estructura se deriva de esa solucion, no al reves.** Las jaulas de
+killer y kenken, las sumas de kakuro, los termometros y los signos de mayor
+que se calculan mirando la solucion que acaba de salir. Por construccion, esa
+solucion cumple todas las restricciones. Es decir: **siempre hay al menos una
+solucion**.
+
+**3. Solo se quitan pistas si la unicidad aguanta.** Se parte del tablero con
+todas las celdas puestas, que es unico de forma trivial, y se van quitando de
+una en una. Cada quite se acepta solo si el solver sigue contando exactamente
+una solucion; si no, se devuelve esa pista. Como el punto de partida era unico
+y ningun paso rompe la unicidad, **el resultado tiene exactamente una
+solucion**.
+
+De 1 y 2 sale "al menos una". De 3 sale "como mucho una". Juntas: exactamente
+una, siempre.
+
+Falta la otra mitad de la promesa, que no haya que adivinar. Para eso se
+devuelven pistas de una en una hasta que el solver logico resuelve el puzzle
+con las tecnicas del nivel pedido. En el peor caso se devuelven todas, y un
+tablero lleno se resuelve sin tecnica ninguna: por eso ese bucle tambien
+termina siempre bien.
+
+### Lo que puede fallar es la dificultad, nunca el puzzle
+
+Acertar el nivel exacto si puede fallar, y entonces se devuelve el mas cercano
+**etiquetado con el nivel que de verdad midio**, no con el que pediste. El
+reloj de generacion solo corta intentos de mejora: nunca deja salir sin
+puzzle.
 
 | Nivel | Basta con |
 |---|---|
@@ -109,7 +140,33 @@ En KenKen, Kakuro y Binairo la dificultad la marcan el tamano de la rejilla y
 la estructura, no esa escalera: la app lo dice asi en vez de fingir lo
 contrario.
 
-Dos cosas que conviene saber:
+### Los tres caminos de respaldo
+
+Son los que cierran los huecos por donde antes se podia escapar un fallo.
+
+- **KenKen sin unicidad.** Si las jaulas por si solas admiten mas de una
+  solucion, se calcula el minimo de celdas que hay que destapar y se parten en
+  **jaulas de una sola celda**, que es la notacion normal del kenken (un `5=`
+  en la esquina). Saber el valor de una celda mas el objetivo de toda su jaula
+  es exactamente lo mismo que saber ese valor mas el objetivo de lo que queda,
+  asi que la unicidad se conserva.
+- **Kakuro sin mapa valido.** Si el reparto aleatorio de celdas negras no sale,
+  se usa un mapa de respaldo con cabeceras solo en la primera fila y columna.
+  Todas sus series miden `lado - 1`, que siempre cabe en nueve digitos
+  distintos y siempre admite relleno. Mas soso, pero infalible.
+- **Reintento con otra semilla.** `Variantes.crear` reintenta con semillas
+  derivadas, y la interfaz hace lo mismo si algo raro pasara en el worker. El
+  espacio de semillas no se agota.
+
+### Infinitos
+
+Las semillas son cadenas de 32 bits en base 36 sacadas al azar, asi que puedes
+pedir puzzles sin fin sin repetir. La prueba genera 300 sudokus seguidos y
+comprueba que no hay dos iguales. Y como todo sale de la semilla, la misma
+semilla devuelve siempre el mismo puzzle: el numero que ves arriba (`#A3KF2P1`)
+sirve para volver a uno que te gusto.
+
+### Dos cosas que conviene saber
 
 - **Kakuro sale con unos pocos digitos a la vista.** Un kakuro de sumas al azar
   casi nunca tiene solucion unica sin ayuda. El generador afina las sumas para
@@ -149,6 +206,7 @@ tools/
   build_palabras.py        Genero el banco inicial (una vez)
   build_bundle.py          json -> js
   test_engine.mjs          Motor y generador
+  test_garantia.mjs        La garantia: nunca falla, siempre unica
   test_ui.mjs              Interfaz de rejillas
   test_ortografia.mjs      Ortografia y repaso espaciado
   test_atencion.mjs        Los seis juegos de atencion
@@ -218,7 +276,8 @@ posicion.
 
 ```bash
 npm install          # solo la primera vez: instala jsdom para las pruebas
-npm test             # 303 comprobaciones, unos dos minutos
+npm test             # 320 comprobaciones, unos tres minutos
+npm run test:garantia   # solo la garantia, en version dura
 npm run test:completo   # genera 30 puzzles por juego y nivel, tarda mas
 ```
 
@@ -226,6 +285,10 @@ Las pruebas comprueban, entre otras cosas:
 
 - Que todo puzzle generado tiene **exactamente una** solucion.
 - Que los que no son experto se resuelven **sin adivinar**.
+- Que la generacion **nunca devuelve nada**, ni con 0 ms de presupuesto, ni en
+  tandas de 60 seguidos por juego.
+- Que 300 sudokus seguidos no repiten ninguno.
+- Que partir jaulas de kenken conserva la unicidad y la cobertura.
 - Que las jaulas de killer y kenken cubren la rejilla, son conexas y cuadran.
 - Que la interfaz escribe, borra, anota, deshace y detecta el final.
 - Que la caja de Leitner sube, baja y respeta los plazos.

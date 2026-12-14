@@ -225,11 +225,28 @@ var RejillaUI = (function () {
       refs.leyenda.textContent = '';
     }
 
+    /* El generador tiene la salida garantizada, asi que aqui no deberia
+       llegarse nunca. Si llega (un fallo raro del worker, por ejemplo), se
+       reintenta solo con otra semilla en vez de dejar la pantalla muerta. */
+    var reintentos = 0;
+
     function pintarFallo(err) {
+      if (err && window.console) console.warn('generacion:', err);
+      if (reintentos < 3) {
+        reintentos++;
+        mostrarGenerando('Reintentando con otra semilla');
+        generador.generar(est.juego, est.nivel, Rng.semillaAleatoria(), function (e2, p2) {
+          if (e2 || !p2) return pintarFallo(e2);
+          reintentos = 0;
+          instalar(p2, null);
+        });
+        return;
+      }
+      reintentos = 0;
       refs.zona.innerHTML = '';
       refs.zona.appendChild(
         Neuro.el('div', { clase: 'generando' }, [
-          Neuro.el('p', { texto: 'No se pudo generar el puzzle a tiempo.' }),
+          Neuro.el('p', { texto: 'Algo fallo al generar el puzzle.' }),
           Neuro.el('button', {
             clase: 'boton principal',
             texto: 'Probar otra vez',
@@ -240,7 +257,6 @@ var RejillaUI = (function () {
           }),
         ])
       );
-      if (err && window.console) console.warn('generacion:', err);
     }
 
     function instalar(p, guardada) {
@@ -286,6 +302,11 @@ var RejillaUI = (function () {
       if (p.catalogo) partes.push(p.catalogo.resumen);
       if (p.juego === 'desigualdad') partes.push('El signo apunta siempre al menor.');
       if (p.juego === 'termo') partes.push('El circulo es el bulbo: de ahi en adelante los numeros suben.');
+      if (p.juego === 'kenken' && p.soloJaulas === false) {
+        partes.push(
+          'Las jaulas de una sola celda te dan ese numero directo: hacen falta para que la solucion sea unica.'
+        );
+      }
       if (p.juego === 'kakuro' && p.reveladas) {
         partes.push(
           'Este kakuro sale con ' +

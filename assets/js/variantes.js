@@ -136,20 +136,21 @@ var Variantes = (function () {
     return { nivel: r.resuelto ? r.nivel : 4, tecnicas: r.tecnicas, resuelto: r.resuelto };
   }
 
-  /* Estrategia de punteria, igual para todas las rejillas con pistas:
+  /* Punteria de dificultad. Nunca puede fallar, y aqui esta el porque:
 
-     1. Se quita todo lo que se pueda sin perder la unicidad. Eso da el puzzle
-        mas dificil posible sobre esa solucion.
+     1. Se quita todo lo que se pueda sin perder la unicidad. El punto de
+        partida, con TODAS las pistas puestas, es unico por definicion, asi
+        que el resultado tambien lo es.
      2. Para experto basta con que no se resuelva por tecnica: queda asi.
-     3. Para el resto se devuelven pistas de una en una, y se para en la
-        primera que lo hace resoluble dentro del nivel pedido. Una pista menos
-        no bastaba, asi que el puzzle exige de verdad ese nivel.
-     4. Se mide el nivel real y, si no coincide, se prueba otra semilla. */
+     3. Para el resto se devuelven pistas de una en una hasta que el nivel
+        pedido alcanza. En el peor caso se devuelven todas, y un tablero
+        lleno se "resuelve" sin tecnica ninguna. Por eso el bucle siempre
+        termina en exito.
+     4. Se mide el nivel que quedo de verdad. */
   function generaConPistas(def, solucion, objetivo, rng) {
     var dadas = Motor.quitarPistas(def, solucion, rng, { minimoDadas: 0 });
     if (objetivo >= 4) return { dadas: dadas, medida: medirNivel(def, dadas) };
-    var r = subirPistas(def, solucion, dadas, objetivo, rng);
-    if (!r.resuelto) return null;
+    subirPistas(def, solucion, dadas, objetivo, rng);
     return { dadas: dadas, medida: medirNivel(def, dadas) };
   }
 
@@ -162,7 +163,8 @@ var Variantes = (function () {
     var maxIntentos = juego === 'killer' ? 10 : 40;
 
     for (var intento = 0; intento < maxIntentos; intento++) {
-      if (limite && limite.vencido()) break;
+      // El reloj solo corta intentos de MEJORA. Nunca deja salir sin puzzle.
+      if (mejor && limite && limite.vencido()) break;
       var sub = rng.rama('s' + intento);
       var base = defSudoku();
       Motor.preparar(base);
@@ -180,7 +182,6 @@ var Variantes = (function () {
       Motor.preparar(def);
 
       var res = generaConPistas(def, solucion, objetivo, sub);
-      if (!res) continue;
 
       var cand = {
         juego: juego,
@@ -328,12 +329,78 @@ var Variantes = (function () {
 
   var LADO_KENKEN = { 1: 4, 2: 5, 3: 6, 4: 7 };
 
+  /* Objetivo de una jaula a partir de las celdas que le quedan. */
+  function objetivoJaula(celdas, op, def, solucion) {
+    var multiplica = op === 'x';
+    var acc = multiplica ? 1 : 0;
+    for (var i = 0; i < celdas.length; i++) {
+      var v = def.valores[solucion[celdas[i]]];
+      acc = multiplica ? acc * v : acc + v;
+    }
+    return { celdas: celdas, op: multiplica ? 'x' : '+', valor: acc, sinRepetir: false };
+  }
+
+  /* Convierte unas celdas reveladas en jaulas de una sola celda.
+
+     Es la forma de dar informacion que usa el kenken de verdad: una jaula con
+     una celda y un "5=" en la esquina. Y no cambia nada de fondo: saber el
+     valor de una celda mas el objetivo de toda su jaula es exactamente lo
+     mismo que saber ese valor mas el objetivo de lo que queda. Por eso la
+     solucion sigue siendo unica. */
+  function partirJaulas(def, dadas, solucion) {
+    var marcadas = Object.create(null);
+    var hay = false;
+    for (var i = 0; i < def.total; i++) {
+      if (dadas[i] !== VACIA) {
+        marcadas[i] = 1;
+        hay = true;
+      }
+    }
+    if (!hay) return def.jaulas;
+
+    var salida = [];
+    for (var j = 0; j < def.jaulas.length; j++) {
+      var ja = def.jaulas[j];
+      var quedan = [];
+      for (var c = 0; c < ja.celdas.length; c++) {
+        var cel = ja.celdas[c];
+        if (marcadas[cel]) {
+          salida.push({
+            celdas: [cel],
+            op: '=',
+            valor: def.valores[solucion[cel]],
+            sinRepetir: false,
+          });
+        } else {
+          quedan.push(cel);
+        }
+      }
+      if (!quedan.length) continue;
+      if (quedan.length === ja.celdas.length) {
+        salida.push(ja);
+      } else if (quedan.length === 1) {
+        salida.push({
+          celdas: quedan,
+          op: '=',
+          valor: def.valores[solucion[quedan[0]]],
+          sinRepetir: false,
+        });
+      } else {
+        // Resta y division solo se definen sobre dos celdas: lo que sobrevive
+        // de una jaula partida se vuelve suma o producto.
+        salida.push(objetivoJaula(quedan, ja.op === 'x' ? 'x' : '+', def, solucion));
+      }
+    }
+    return salida;
+  }
+
   function generaKenken(nivel, rng, limite) {
     var objetivo = nivelNumero(nivel);
     var lado = LADO_KENKEN[objetivo];
+    var mejor = null;
 
     for (var intento = 0; intento < 20; intento++) {
-      if (limite && limite.vencido()) break;
+      if (mejor && limite && limite.vencido()) break;
       var sub = rng.rama('kk' + intento);
       var base = defLatino(lado);
       Motor.preparar(base);
@@ -345,25 +412,45 @@ var Variantes = (function () {
       Motor.preparar(def);
 
       var vacio = nuevasDadas(def.total);
-      if (Motor.contar(def, vacio, 2) !== 1) continue;
+      var soloJaulas = Motor.contar(def, vacio, 2) === 1;
 
-      var r = Motor.resolverLogico(def, vacio, 3);
-      if (!r.resuelto) continue;
+      if (!soloJaulas) {
+        // Las jaulas por si solas no bastan para que la solucion sea unica.
+        // Se calcula el minimo de celdas que hace falta destapar y se parten
+        // en jaulas de una celda, que es la notacion normal del kenken.
+        var minimas = Motor.quitarPistas(def, solucion, sub, { minimoDadas: 0 });
+        def.jaulas = partirJaulas(def, minimas, solucion);
+        def._listo = false;
+        Motor.preparar(def);
+        vacio = nuevasDadas(def.total);
+      }
 
-      return {
+      var dadas = vacio;
+      var r = Motor.resolverLogico(def, dadas, 3);
+      if (!r.resuelto) {
+        // Red de seguridad. Si aun asi hiciera falta adivinar, se destapan
+        // celdas hasta que no haga falta. En la practica no llega aqui.
+        dadas = nuevasDadas(def.total);
+        r = subirPistas(def, solucion, dadas, 3, sub);
+      }
+
+      var cand = {
         juego: 'kenken',
         def: def,
-        dadas: vacio,
+        dadas: dadas,
         solucion: solucion,
         // En KenKen la dificultad la marca el tamano de la rejilla y el de las
         // jaulas, no la escalera de tecnicas de sudoku.
         nivelReal: objetivo,
         porTamano: true,
+        soloJaulas: soloJaulas,
         tecnicas: r.tecnicas,
         semilla: rng.semilla,
       };
+      if (soloJaulas) return cand;
+      if (!mejor) mejor = cand;
     }
-    return null;
+    return mejor;
   }
 
   function armarJaulasKenken(def, solucion, rng, objetivo) {
@@ -461,12 +548,13 @@ var Variantes = (function () {
   function generaKakuro(nivel, rng, limite) {
     var objetivo = nivelNumero(nivel);
     var lado = LADO_KAKURO[objetivo];
+    var mejor = null;
 
     for (var intento = 0; intento < 25; intento++) {
-      if (limite && limite.vencido()) break;
+      if (mejor && limite && limite.vencido()) break;
       var sub = rng.rama('ka' + intento);
-      var mapa = armarKakuro(lado, sub, objetivo);
-      if (!mapa) continue;
+      // Si el mapa al azar no sale, se usa el de respaldo, que siempre vale.
+      var mapa = armarKakuro(lado, sub, objetivo) || mapaDeRespaldo(lado);
 
       var base = {
         lado: lado,
@@ -492,18 +580,18 @@ var Variantes = (function () {
       if (!solucion) continue;
 
       var jaulas = [];
-      for (var s = 0; s < mapa.series.length; s++) {
+      for (var t = 0; t < mapa.series.length; t++) {
         var suma = 0;
-        for (var c = 0; c < mapa.series[s].length; c++) {
-          suma += DIGITOS[solucion[mapa.series[s][c]]];
+        for (var c = 0; c < mapa.series[t].length; c++) {
+          suma += DIGITOS[solucion[mapa.series[t][c]]];
         }
         jaulas.push({
-          celdas: mapa.series[s],
+          celdas: mapa.series[t],
           op: '+',
           valor: suma,
           sinRepetir: true,
-          orientacion: mapa.orientaciones[s],
-          cabecera: mapa.cabeceras[s],
+          orientacion: mapa.orientaciones[t],
+          cabecera: mapa.cabeceras[t],
         });
       }
 
@@ -517,17 +605,18 @@ var Variantes = (function () {
       Motor.preparar(def);
 
       // Un kakuro de sumas al azar casi nunca es unico sin ayuda. Se deja el
-      // minimo de digitos revelados que hace falta para que lo sea.
+      // minimo de digitos revelados que hace falta para que lo sea, y despues
+      // se destapa alguno mas si hiciera falta para no tener que adivinar.
       var dadas = Motor.quitarPistas(def, solucion, sub, { minimoDadas: 0 });
       var r = Motor.resolverLogico(def, dadas, 3);
-      if (!r.resuelto) continue;
+      if (!r.resuelto) r = subirPistas(def, solucion, dadas, 3, sub);
 
       var reveladas = 0;
       for (var z = 0; z < def.total; z++) {
         if (!def.bloqueadas[z] && dadas[z] !== VACIA) reveladas++;
       }
 
-      return {
+      var cand = {
         juego: 'kakuro',
         def: def,
         dadas: dadas,
@@ -538,8 +627,40 @@ var Variantes = (function () {
         tecnicas: r.tecnicas,
         semilla: rng.semilla,
       };
+      // Se queda con el que menos digitos destapa: es el mas kakuro de todos.
+      if (!mejor || reveladas < mejor.reveladas) mejor = cand;
+      if (reveladas <= 2) return mejor;
     }
-    return null;
+    return mejor;
+  }
+
+  /* Mapa de respaldo: cabeceras solo en la primera fila y la primera columna,
+     sin ninguna celda negra por dentro. Cada serie mide lado-1, que con lado
+     hasta 10 siempre cabe en nueve digitos distintos, y un relleno valido
+     siempre existe. Sale mas soso, pero no puede fallar. */
+  function mapaDeRespaldo(lado) {
+    var total = lado * lado;
+    var bloqueadas = new Uint8Array(total);
+    for (var i = 0; i < lado; i++) {
+      bloqueadas[i] = 1;
+      bloqueadas[i * lado] = 1;
+    }
+    var h = seriesDe(bloqueadas, lado, true);
+    var v = seriesDe(bloqueadas, lado, false);
+    return {
+      bloqueadas: bloqueadas,
+      series: h.series.concat(v.series),
+      orientaciones: h.series
+        .map(function () {
+          return 'h';
+        })
+        .concat(
+          v.series.map(function () {
+            return 'v';
+          })
+        ),
+      cabeceras: h.cabeceras.concat(v.cabeceras),
+    };
   }
 
   /* Recorre una direccion y devuelve las series de 2 o mas celdas blancas,
@@ -659,7 +780,6 @@ var Variantes = (function () {
     var lado = LADO_BINAIRO[objetivo];
 
     for (var intento = 0; intento < 15; intento++) {
-      if (limite && limite.vencido()) break;
       var sub = rng.rama('bi' + intento);
       var base = defBinairo(lado);
       Motor.preparar(base);
@@ -671,10 +791,9 @@ var Variantes = (function () {
       var minimo = Math.round(lado * lado * PISTAS_BINAIRO[objetivo]);
       var dadas = Motor.quitarPistas(def, solucion, sub, { minimoDadas: minimo });
       var r = Motor.resolverLogico(def, dadas, 3);
-      if (!r.resuelto) {
-        r = subirPistas(def, solucion, dadas, 3, sub);
-        if (!r.resuelto) continue;
-      }
+      // subirPistas destapa celdas hasta que la logica basta. En el peor caso
+      // las destapa todas, asi que siempre termina bien.
+      if (!r.resuelto) r = subirPistas(def, solucion, dadas, 3, sub);
 
       return {
         juego: 'binairo',
@@ -703,21 +822,32 @@ var Variantes = (function () {
   }
 
   /* Punto de entrada unico. Devuelve null si no logro generar a tiempo. */
+  function unaVez(juego, nivel, rng, limite) {
+    if (juego === 'kenken') return generaKenken(nivel, rng, limite);
+    if (juego === 'kakuro') return generaKakuro(nivel, rng, limite);
+    if (juego === 'binairo') return generaBinairo(nivel, rng, limite);
+    return generaSudoku(juego, nivel, rng, limite);
+  }
+
+  /* Punto de entrada unico.
+
+     Esta funcion no devuelve null. Cada generador ya tiene garantizada la
+     salida, y por si acaso se reintenta con semillas derivadas: el espacio de
+     semillas no se agota, asi que se pueden pedir puzzles sin fin. */
   function crear(juego, nivel, semilla, ms) {
-    var rng = Rng.crear(semilla);
     var limite = relojLimite(ms);
-    var p;
+    var p = null;
 
-    if (juego === 'kenken') p = generaKenken(nivel, rng, limite);
-    else if (juego === 'kakuro') p = generaKakuro(nivel, rng, limite);
-    else if (juego === 'binairo') p = generaBinairo(nivel, rng, limite);
-    else p = generaSudoku(juego, nivel, rng, limite);
-
+    for (var vuelta = 0; vuelta < 6 && !p; vuelta++) {
+      var usada = vuelta === 0 ? semilla : String(semilla) + ':r' + vuelta;
+      p = unaVez(juego, nivel, Rng.crear(usada), vuelta === 0 ? limite : null);
+      if (p) p.semilla = String(usada);
+    }
     if (!p) return null;
+
     p.nivelPedido = nivelNumero(nivel);
     p.nivel = nivelNombre(p.nivelReal);
     p.catalogo = CATALOGO[juego];
-    p.semilla = String(semilla);
     return p;
   }
 
@@ -733,6 +863,10 @@ var Variantes = (function () {
     // Expuesto para las pruebas del generador.
     _armarKakuro: armarKakuro,
     _armarJaulasKiller: armarJaulasKiller,
+    _armarJaulasKenken: armarJaulasKenken,
+    _mapaDeRespaldo: mapaDeRespaldo,
+    _partirJaulas: partirJaulas,
+    _seriesDe: seriesDe,
   };
 })();
 

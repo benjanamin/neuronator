@@ -25,6 +25,7 @@ self.onmessage = function (ev) {
         nivelReal: p.nivelReal,
         nivelPedido: p.nivelPedido,
         porTamano: !!p.porTamano,
+        soloJaulas: p.soloJaulas,
         reveladas: p.reveladas || 0,
         tecnicas: p.tecnicas,
         semilla: p.semilla,
