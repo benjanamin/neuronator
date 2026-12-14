@@ -6,6 +6,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, posix } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { abrirPagina, esperar, contador } from './_dom.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -266,6 +267,31 @@ seccion('Doble clic (origen file://)');
   check('cambiar de modo no rompe nada con file://', !!fo.doc.querySelector('.enunciado'));
   check('sigue sin errores de pagina', erroresDePagina === 0, String(erroresDePagina));
   fo.window.close();
+}
+
+/* El sello de la cache.
+
+   Antes el numero de version se subia a mano, y olvidarlo una sola vez deja
+   al telefono sirviendo la version vieja: se ve igual que si el arreglo no
+   hubiera funcionado. Ahora el nombre de la cache es el resumen del
+   contenido, asi que no puede quedarse atras sin que esto falle. */
+seccion('Sello de la cache');
+{
+  const sw = readFileSync(join(root, 'sw.js'), 'utf-8');
+  const puesto = (sw.match(/const CACHE = 'neuronator-([^']*)';/) || [])[1];
+  let calculado = null;
+  try {
+    calculado = execFileSync('python', [join(here, 'sellar.py'), '--ver'], {
+      cwd: root,
+      encoding: 'utf-8',
+    }).trim();
+  } catch (e) {
+    check('se puede calcular el sello', false, String(e.message).slice(0, 80));
+  }
+  if (calculado) {
+    check('el sello de sw.js esta al dia', puesto === calculado,
+      `sw.js dice ${puesto} y el contenido da ${calculado}: corre python tools/sellar.py`);
+  }
 }
 
 window.close();

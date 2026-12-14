@@ -446,7 +446,16 @@ var Entrenamiento = (function () {
         ctx.zona.appendChild(el('p', { clase: 'pie-juego', texto: 'No hay textos cargados.' }));
         return { parar: function () {} };
       }
-      var texto = textos[Math.floor(Math.random() * textos.length)];
+      var elegido = Neuro.sinRepetir(
+        'lectura',
+        textos.map(function (t) {
+          return t.id;
+        })
+      );
+      var texto = textos[0];
+      for (var ti = 0; ti < textos.length; ti++) {
+        if (textos[ti].id === elegido) texto = textos[ti];
+      }
       var fase = 'leyendo';
       var pregunta = 0;
       var aciertos = 0;

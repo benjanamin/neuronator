@@ -1,7 +1,11 @@
-/* Cache offline. Despues de cambiar cualquier archivo hay que subir el numero
-   de CACHE, o los telefonos que ya visitaron la pagina siguen viendo la
-   version vieja. */
-const CACHE = 'neuronator-v6';
+/* Cache offline.
+
+   El nombre de la cache es el resumen del contenido de los archivos de
+   SHELL. No se escribe a mano: lo pone tools/sellar.py, y tools/test_app.mjs
+   falla si se queda atras. Antes se subia un numero a mano, y olvidarlo una
+   vez dejaba al telefono sirviendo la version vieja, que se ve exactamente
+   igual que un arreglo que no funciono. */
+const CACHE = 'neuronator-d3ea63ae5c22';
 
 const SHELL = [
   'index.html',

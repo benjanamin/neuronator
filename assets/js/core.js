@@ -26,6 +26,7 @@ var Neuro = (function () {
       historial: {},
       partidas: {},
       leitner: {},
+      vistos: {},
     };
   }
 
@@ -51,6 +52,38 @@ var Neuro = (function () {
     } catch (e) {
       /* sin espacio o en privado: la partida sigue, solo no se recuerda */
     }
+  }
+
+  /* Elige uno de "ids" que no haya salido todavia en ese grupo. Cuando se
+     agotan todos, empieza otra vuelta y evita repetir el ultimo.
+
+     Hace falta para la lectura. Con azar puro y diez textos, a la cuarta
+     sesion habia un cincuenta por ciento de repetir, y un texto repetido no
+     solo aburre: lo contestas de memoria, asi que el ejercicio deja de medir
+     comprension sin que te enteres. */
+  function sinRepetir(grupo, ids) {
+    if (!ids.length) return null;
+    var e = cargar();
+    if (!e.vistos[grupo]) e.vistos[grupo] = [];
+    var vistos = e.vistos[grupo].filter(function (id) {
+      return ids.indexOf(id) >= 0; // descarta lo que ya no existe
+    });
+    var quedan = ids.filter(function (id) {
+      return vistos.indexOf(id) < 0;
+    });
+    if (!quedan.length) {
+      var ultimo = vistos[vistos.length - 1];
+      vistos = [];
+      quedan = ids.filter(function (id) {
+        return id !== ultimo;
+      });
+      if (!quedan.length) quedan = ids.slice();
+    }
+    var elegido = quedan[Math.floor(Math.random() * quedan.length)];
+    vistos.push(elegido);
+    e.vistos[grupo] = vistos;
+    guardar();
+    return elegido;
   }
 
   function ajuste(nombre, valor) {
@@ -449,6 +482,7 @@ var Neuro = (function () {
 
   return {
     cargar: cargar,
+    sinRepetir: sinRepetir,
     guardar: guardar,
     ajuste: ajuste,
     olvidarTodo: olvidarTodo,

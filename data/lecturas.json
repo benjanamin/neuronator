@@ -1,446 +1,1886 @@
 {
- "version": 1,
- "nota": "Textos originales para el juego de lectura y retencion. Fuente editable: despues de tocarla, corre tools/build_bundle.py.",
- "textos": [
-  {
-   "id": "pulpo",
-   "titulo": "El pulpo piensa con los brazos",
-   "texto": "Un pulpo tiene alrededor de quinientos millones de neuronas, mas o menos las mismas que un perro. Lo raro no es la cantidad, sino el reparto: solo un tercio esta en la cabeza. Los otros dos tercios viven repartidos por los ocho brazos.\n\nEso cambia como funciona el animal. Un brazo de pulpo puede explorar una grieta, reconocer una presa y agarrarla sin que el cerebro central de la orden. El cerebro decide a donde ir; el brazo resuelve el detalle por su cuenta. Si se separa un brazo del cuerpo, sigue reaccionando al tacto durante un rato.\n\nLa contrapartida es que el pulpo no sabe muy bien donde estan sus brazos. Los vertebrados tenemos un mapa interno del cuerpo que nos dice en todo momento la posicion de cada miembro. El pulpo, con ocho extremidades que se doblan en cualquier punto y en cualquier direccion, tendria que seguir un numero inmanejable de posiciones. La solucion que encontro la evolucion fue dejar de intentarlo: delegar el control fino a la periferia y no llevar la cuenta desde arriba.\n\nPor eso un pulpo que esconde la mitad del cuerpo bajo una roca puede tener dos brazos buscando comida, otro sujetando una concha y los demas quietos, todo a la vez. No es que haga varias cosas con atencion dividida. Es que cada brazo tiene bastante cabeza propia como para no necesitar la del medio.",
-   "preguntas": [
+  "version": 1,
+  "nota": "Textos originales para el juego de lectura y retencion. Fuente editable: despues de tocarla, corre tools/build_bundle.py.",
+  "textos": [
     {
-     "q": "Que parte de las neuronas del pulpo esta en la cabeza?",
-     "opciones": ["Un tercio", "Dos tercios", "La mitad", "Casi todas"],
-     "correcta": 0
+      "id": "pulpo",
+      "titulo": "El pulpo piensa con los brazos",
+      "texto": "Un pulpo tiene alrededor de quinientos millones de neuronas, más o menos las mismas que un perro. Lo raro no es la cantidad, sino el reparto: solo un tercio está en la cabeza. Los otros dos tercios viven repartidos por los ocho brazos.\n\nEso cambia cómo funciona el animal. Un brazo de pulpo puede explorar una grieta, reconocer una presa y agarrarla sin que el cerebro central dé la orden. El cerebro decide adónde ir; el brazo resuelve el detalle por su cuenta. Si se separa un brazo del cuerpo, sigue reaccionando al tacto durante un rato.\n\nLa contrapartida es que el pulpo no sabe muy bien dónde están sus brazos. Los vertebrados tenemos un mapa interno del cuerpo que nos dice en todo momento la posición de cada miembro. El pulpo, con ocho extremidades que se doblan en cualquier punto y en cualquier dirección, tendría que seguir un número inmanejable de posiciones. La solución que encontró la evolución fue dejar de intentarlo: delegar el control fino a la periferia y no llevar la cuenta desde arriba.\n\nPor eso un pulpo que esconde la mitad del cuerpo bajo una roca puede tener dos brazos buscando comida, otro sujetando una concha y los demás quietos, todo a la vez. No es que haga varias cosas con atención dividida. Es que cada brazo tiene bastante cabeza propia como para no necesitar la del medio.",
+      "preguntas": [
+        {
+          "q": "¿Qué parte de las neuronas del pulpo está en la cabeza?",
+          "opciones": [
+            "Un tercio",
+            "Dos tercios",
+            "La mitad",
+            "Casi todas"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Con qué animal se compara el número total de neuronas?",
+          "opciones": [
+            "Un perro",
+            "Un cuervo",
+            "Un ratón",
+            "Un delfín"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué el pulpo no lleva un mapa interno de sus brazos?",
+          "opciones": [
+            "Porque serían demasiadas posiciones que seguir",
+            "Porque los brazos le crecen y le caen",
+            "Porque el agua le distorsiona la señal",
+            "Porque sus neuronas son más lentas"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "Según el texto, ¿qué hace el cerebro central y qué hace el brazo?",
+          "opciones": [
+            "El cerebro decide adónde ir y el brazo resuelve el detalle",
+            "El brazo decide adónde ir y el cerebro corrige",
+            "Los dos deciden a la vez y se turnan",
+            "El cerebro controla cada movimiento del brazo"
+          ],
+          "correcta": 0
+        }
+      ]
     },
     {
-     "q": "Con que animal se compara el numero total de neuronas?",
-     "opciones": ["Un perro", "Un cuervo", "Un raton", "Un delfin"],
-     "correcta": 0
+      "id": "memoria",
+      "titulo": "La memoria no graba, reconstruye",
+      "texto": "Solemos imaginar la memoria como un archivo: guardas algo y después lo sacas tal cual. La evidencia apunta a otra cosa. Cada vez que recuerdas un episodio, el cerebro lo vuelve a armar a partir de piezas sueltas, y el resultado queda otra vez guardado, ya modificado por el momento presente.\n\nEso explica un fenómeno incómodo. Los recuerdos que más repites son también los que más se han deformado, porque cada repetición es una reescritura. Un recuerdo que no tocas en veinte años puede conservarse más fiel que uno que cuentas cada Navidad.\n\nEn los años setenta se hicieron experimentos que mostraban lo fácil que es meter detalles falsos. A unas personas se les enseñó un vídeo de un choque de coches. A la mitad se les preguntó a qué velocidad iban los coches cuando se tocaron, y a la otra mitad cuando se estrellaron. Una semana después se les preguntó si habían visto cristales rotos en el vídeo. No había ningún cristal roto. Los del grupo del verbo estrellarse dijeron que sí mucho más a menudo.\n\nLa palabra de la pregunta se había colado dentro del recuerdo. Esto no significa que la memoria sea inservible: funciona bastante bien para lo que necesitamos casi siempre. Significa que su trabajo no es conservar, sino dar sentido. Y dar sentido implica rellenar huecos con lo que parece razonable, sin avisar de que se está rellenando.",
+      "preguntas": [
+        {
+          "q": "Según el texto, ¿qué pasa cada vez que recuerdas algo?",
+          "opciones": [
+            "Se vuelve a armar y se guarda ya modificado",
+            "Se copia idéntico a un archivo nuevo",
+            "Se borra un poco y se pierde detalle",
+            "Se traslada a otra zona del cerebro"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué recuerdo puede conservarse más fiel?",
+          "opciones": [
+            "El que no has tocado en veinte años",
+            "El que cuentas cada Navidad",
+            "El más emocionante",
+            "El más reciente"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué cambiaba entre los dos grupos del experimento del vídeo?",
+          "opciones": [
+            "El verbo de la pregunta: tocarse o estrellarse",
+            "La duración del vídeo",
+            "El tiempo que pasaba antes de preguntar",
+            "El número de coches que aparecían"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "Según el texto, ¿cuál es el trabajo de la memoria?",
+          "opciones": [
+            "Dar sentido, no conservar",
+            "Conservar con la máxima fidelidad",
+            "Ordenar los hechos por fechas",
+            "Descartar lo que no sirve"
+          ],
+          "correcta": 0
+        }
+      ]
     },
     {
-     "q": "Por que el pulpo no lleva un mapa interno de sus brazos?",
-     "opciones": [
-      "Porque serian demasiadas posiciones que seguir",
-      "Porque los brazos le crecen y le caen",
-      "Porque el agua le distorsiona la señal",
-      "Porque sus neuronas son mas lentas"
-     ],
-     "correcta": 0
+      "id": "cero",
+      "titulo": "El cero tardó en llegar",
+      "texto": "Durante siglos se pudo contar y comerciar sin tener un símbolo para la nada. Los romanos manejaron un imperio entero con un sistema de numeración que no incluía el cero. Para ellos un número era una cantidad de cosas, y cero cosas no era una cantidad: era la ausencia de cantidad, que no hacía falta escribir.\n\nEl problema aparece cuando quieres escribir números grandes de forma compacta. En un sistema posicional, donde la posición de cada cifra dice lo que vale, necesitas una marca que diga esta posición está vacía. Sin ella no puedes distinguir ciento cinco de quince. Los babilonios usaron un hueco, y después dos cuñas inclinadas, pero solo en medio de un número, nunca al final.\n\nEl paso decisivo se dio en la India. Hacia el siglo séptimo, el matemático Brahmagupta no solo usó el cero como marca de posición, sino que lo trató como un número con derecho propio y escribió reglas para operar con él: qué pasa al sumarle algo, al restarlo, al multiplicarlo. Se equivocó con la división, un problema que seguiría abierto mucho tiempo.\n\nDe la India el cero viajó al mundo árabe y de ahí a Europa, donde tardó en aceptarse. Algunas ciudades italianas llegaron a prohibir las cifras árabes en los libros de contabilidad, con el argumento de que eran fáciles de falsificar: un cero se convierte en un seis con un trazo. Los comerciantes las usaron igual, porque calcular con ellas era incomparablemente más rápido.",
+      "preguntas": [
+        {
+          "q": "¿Por qué los romanos no necesitaban el cero?",
+          "opciones": [
+            "Porque para ellos un número era una cantidad de cosas",
+            "Porque no sabían multiplicar",
+            "Porque usaban ábaco para todo",
+            "Porque su imperio era pequeño"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué limitación tenía el cero de los babilonios?",
+          "opciones": [
+            "Solo lo usaban en medio de un número, nunca al final",
+            "Solo lo usaban para números pares",
+            "Solo lo usaban los sacerdotes",
+            "Lo escribían con tres cuñas"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué aportó Brahmagupta?",
+          "opciones": [
+            "Tratarlo como número y dar reglas para operar con él",
+            "Inventar el símbolo redondo",
+            "Llevarlo al mundo árabe",
+            "Demostrar que no se puede dividir por cero"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Con qué argumento se prohibieron las cifras árabes en algunas ciudades italianas?",
+          "opciones": [
+            "Que eran fáciles de falsificar",
+            "Que venían del extranjero",
+            "Que eran más lentas de escribir",
+            "Que los contables no sabían leerlas"
+          ],
+          "correcta": 0
+        }
+      ]
     },
     {
-     "q": "Segun el texto, que hace el cerebro central y que hace el brazo?",
-     "opciones": [
-      "El cerebro decide a donde ir y el brazo resuelve el detalle",
-      "El brazo decide a donde ir y el cerebro corrige",
-      "Los dos deciden a la vez y se turnan",
-      "El cerebro controla cada movimiento del brazo"
-     ],
-     "correcta": 0
+      "id": "aves",
+      "titulo": "Cómo encuentran el camino las aves",
+      "texto": "Un charrán ártico pasa el verano en el Ártico y el invierno en la Antártida. Cada año recorre unos setenta mil kilómetros de ida y vuelta, y llega al mismo sitio. No lleva mapa ni ha hecho el viaje con un guía.\n\nLas aves migratorias combinan varias fuentes de información. La posición del sol les da una dirección durante el día, pero el sol se mueve, así que necesitan un reloj interno que corrija su posición según la hora. De noche usan las estrellas, y en concreto el patrón que gira alrededor del polo celeste, que es el único punto fijo del cielo nocturno.\n\nTambién perciben el campo magnético terrestre. Aquí el mecanismo es más discutido. Una hipótesis apunta a unos cristales de magnetita en el pico. Otra, que ha ganado peso, propone que la detección ocurre en el ojo: ciertas moléculas de la retina reaccionan a la luz formando pares de electrones cuyo comportamiento depende del campo magnético. Si es así, el ave no sentiría el campo: lo vería, como una sombra superpuesta al paisaje.\n\nNinguna de estas señales basta sola. El cielo se nubla, el campo magnético tiene anomalías locales y el reloj interno se desajusta. Lo que hace fiable la navegación es que las aves cruzan varias fuentes y descartan la que no cuadra, igual que un marino que compara brújula, estrellas y costa antes de fiarse de un rumbo.",
+      "preguntas": [
+        {
+          "q": "¿Cuántos kilómetros recorre cada año el charrán ártico?",
+          "opciones": [
+            "Unos setenta mil",
+            "Unos siete mil",
+            "Unos veinte mil",
+            "Unos doscientos mil"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué no basta con mirar el sol?",
+          "opciones": [
+            "Porque el sol se mueve y hace falta un reloj interno que corrija",
+            "Porque el sol solo se ve en verano",
+            "Porque el sol confunde a las aves jóvenes",
+            "Porque el sol no indica el norte en el hemisferio sur"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué propone la hipótesis que ha ganado peso sobre el campo magnético?",
+          "opciones": [
+            "Que la detección ocurre en el ojo y el ave casi lo ve",
+            "Que unos cristales del pico hacen de brújula",
+            "Que lo detectan con las plumas de la cola",
+            "Que lo aprenden de otras aves"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "Según el texto, ¿qué hace fiable la navegación?",
+          "opciones": [
+            "Cruzar varias fuentes y descartar la que no cuadra",
+            "Repetir siempre la misma ruta",
+            "Volar siempre en grupo",
+            "Volar solo con buen tiempo"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "vidrio",
+      "titulo": "El vidrio de las catedrales",
+      "texto": "Circula desde hace décadas una idea bonita y falsa: que el vidrio es un líquido que fluye muy despacio, y que por eso los vitrales de las catedrales son más gruesos abajo que arriba. La observación es cierta. La explicación no.\n\nEl vidrio es un sólido amorfo. Sus átomos están desordenados, como en un líquido, pero quietos, como en un sólido. A temperatura ambiente no fluye de forma apreciable. Los cálculos dan tiempos muchísimo más largos que la edad del universo para que una lámina se deforme lo suficiente como para notarlo. Si el vidrio medieval hubiera fluido, el vidrio romano, mil años más viejo, estaría hecho un charco, y no lo está.\n\nLa razón del grosor desigual es mucho más prosaica. Antes de la fabricación industrial, una de las técnicas habituales era soplar una burbuja de vidrio, abrirla y hacerla girar hasta formar un disco plano. El disco salía más grueso cerca del centro y más fino en el borde. Al cortarlo en piezas, cada lámina quedaba con un lado algo más grueso que el otro.\n\nAl montarlas, los vidrieros ponían el lado grueso abajo. Es lo sensato: asienta mejor, pesa donde tiene que pesar y encaja con menos riesgo. No todas las ventanas antiguas cumplen el patrón, y se han encontrado vitrales con la parte gruesa arriba. Lo que sobrevive no es una propiedad del material, sino una costumbre de taller.",
+      "preguntas": [
+        {
+          "q": "¿Qué tipo de material es el vidrio?",
+          "opciones": [
+            "Un sólido amorfo",
+            "Un líquido muy viscoso",
+            "Un cristal ordenado",
+            "Un gel"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué argumento usa el texto contra la idea de que el vidrio fluye?",
+          "opciones": [
+            "Que el vidrio romano, mil años más viejo, no está deformado",
+            "Que las catedrales son demasiado frías",
+            "Que nadie ha medido nunca un vitral",
+            "Que el vidrio moderno es distinto"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿De dónde viene el grosor desigual de las láminas?",
+          "opciones": [
+            "De la técnica de soplar y girar un disco",
+            "Del peso del plomo que las sujeta",
+            "Del calor del sol sobre la fachada",
+            "De la limpieza repetida"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué se ha encontrado en algunos vitrales antiguos?",
+          "opciones": [
+            "Que tienen la parte gruesa arriba",
+            "Que no tienen diferencia de grosor",
+            "Que fueron sustituidos en el siglo diecinueve",
+            "Que el plomo fluyó en lugar del vidrio"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "sal",
+      "titulo": "Por qué el mar es salado",
+      "texto": "El agua de lluvia que cae sobre la tierra no es neutra del todo: arrastra algo de dióxido de carbono del aire y se vuelve ligeramente ácida. Esa acidez débil, repetida durante millones de años, va disolviendo los minerales de las rocas por las que pasa.\n\nLos ríos llevan esos minerales disueltos al mar. Un río no sabe salado porque la concentración es bajísima, pero el aporte no para nunca. En el mar, el agua se evapora y vuelve a la atmósfera; las sales, no. Se quedan. El océano funciona como una olla que lleva hirviendo sin tapa desde hace mil millones de años, donde entra agua con sal y solo sale agua.\n\nHay un segundo origen, menos conocido. En las dorsales oceánicas, donde el fondo marino se separa y sale magma, el agua se filtra por las grietas, se calienta hasta varios cientos de grados y reacciona con la roca. Vuelve a salir cargada de minerales por las chimeneas hidrotermales.\n\nQue el mar no sea cada vez más salado, sin límite, se debe a que también hay salidas. Parte de la sal se deposita en el fondo, parte queda atrapada cuando se forman nuevos minerales y parte sale por el aire en forma de aerosol. Entradas y salidas llevan mucho tiempo más o menos igualadas, así que la salinidad del océano es bastante estable: alrededor de treinta y cinco gramos de sales por litro.",
+      "preguntas": [
+        {
+          "q": "¿Por qué el agua de lluvia disuelve los minerales?",
+          "opciones": [
+            "Porque arrastra dióxido de carbono y se vuelve algo ácida",
+            "Porque cae con mucha fuerza",
+            "Porque está muy fría",
+            "Porque lleva sal del mar"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué se evapora del mar y qué se queda?",
+          "opciones": [
+            "Se evapora el agua y se quedan las sales",
+            "Se evaporan las sales y se queda el agua",
+            "Se evaporan los dos por igual",
+            "No se evapora nada en mar abierto"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuál es el segundo origen de la sal que menciona el texto?",
+          "opciones": [
+            "Las chimeneas hidrotermales de las dorsales oceánicas",
+            "Los volcanes de las islas",
+            "El polvo del desierto",
+            "Los glaciares al derretirse"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuánta sal tiene aproximadamente un litro de agua de mar?",
+          "opciones": [
+            "Unos treinta y cinco gramos",
+            "Unos cinco gramos",
+            "Unos cien gramos",
+            "Unos trescientos gramos"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "imprenta",
+      "titulo": "Lo que de verdad inventó Gutenberg",
+      "texto": "La imprenta no empezó en Maguncia. En China se imprimía con bloques de madera tallada siglos antes, y allá por el año mil ya se habían probado los tipos móviles de cerámica. El problema chino no era técnico, era de alfabeto: con miles de caracteres distintos, componer una página suelta con piezas sueltas no compensaba frente a tallar la página entera.\n\nEl aporte de Gutenberg, hacia mil cuatrocientos cincuenta, fue un sistema completo más que un solo invento. Diseñó una aleación de plomo, estaño y antimonio que funde a baja temperatura, llena bien el molde y resiste la presión sin aplastarse. Hizo un molde ajustable que permitía fundir muchas copias idénticas de cada letra con la misma altura exacta, requisito sin el cual la página no imprime pareja. Adaptó una prensa de las que se usaban para el vino. Y preparó una tinta espesa, a base de aceite, porque la tinta al agua de los copistas resbalaba sobre el metal.\n\nCada una de esas piezas existía en alguna forma. Lo que no existía era el conjunto funcionando a la vez, con la precisión suficiente para producir cientos de ejemplares legibles.\n\nEl efecto tardó en verse. Los primeros libros impresos imitaban a los manuscritos, con las mismas letras y los mismos adornos, porque un libro de aspecto raro no se vendía. Pasaron décadas antes de que la imprenta dejara de disfrazarse de escritura a mano y empezara a hacer cosas que a mano no tenían sentido: tiradas grandes, ediciones corregidas, páginas numeradas, índices.",
+      "preguntas": [
+        {
+          "q": "¿Cuál era el problema de los tipos móviles en China?",
+          "opciones": [
+            "Que con miles de caracteres no compensaba frente a tallar la página",
+            "Que no conocían el papel",
+            "Que la cerámica se rompía siempre",
+            "Que estaba prohibido por el emperador"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿De qué era la aleación que diseñó Gutenberg?",
+          "opciones": [
+            "Plomo, estaño y antimonio",
+            "Cobre, zinc y plata",
+            "Hierro y carbono",
+            "Plomo y oro"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué no servía la tinta de los copistas?",
+          "opciones": [
+            "Porque era al agua y resbalaba sobre el metal",
+            "Porque se secaba demasiado rápido",
+            "Porque era carísima",
+            "Porque manchaba el papel"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué los primeros libros impresos imitaban a los manuscritos?",
+          "opciones": [
+            "Porque un libro de aspecto raro no se vendía",
+            "Porque la técnica no daba para más",
+            "Porque lo exigía la iglesia",
+            "Porque los tipos solo imitaban una letra"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "gps",
+      "titulo": "El GPS tiene que corregir el tiempo",
+      "texto": "Un receptor de GPS no mide distancias: mide tiempos. Cada satélite emite una señal que dice en qué instante exacto salió. El receptor compara ese instante con su propio reloj, calcula cuánto tardó la señal en llegar y, multiplicando por la velocidad de la luz, obtiene a qué distancia está ese satélite. Con cuatro satélites queda determinada la posición y también la hora.\n\nEl sistema entero depende de que los relojes vayan finísimos. La luz recorre treinta centímetros en mil millonésimas de segundo. Un error de un microsegundo en el reloj se traduce en trescientos metros de error en el suelo.\n\nAhí aparece un detalle que parece rebuscado y no lo es. Los satélites se mueven rápido respecto a nosotros, y según la relatividad especial eso hace que sus relojes atrasen unos siete microsegundos al día. Pero además están a veinte mil kilómetros de altura, donde la gravedad es más débil, y según la relatividad general eso hace que adelanten unos cuarenta y cinco. La suma neta es un adelanto de unos treinta y ocho microsegundos diarios.\n\nSin corregirlo, el error de posición crecería unos diez kilómetros cada día. El sistema sería inservible en una mañana. Por eso los relojes de los satélites se ajustan de fábrica para ir a una frecuencia ligeramente distinta de la nominal: puestos en órbita, con la corrección, marcan el tiempo que nos sirve aquí abajo.",
+      "preguntas": [
+        {
+          "q": "¿Qué mide en realidad un receptor de GPS?",
+          "opciones": [
+            "Tiempos",
+            "Distancias",
+            "Ángulos",
+            "Intensidad de señal"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuántos satélites hacen falta para fijar posición y hora?",
+          "opciones": [
+            "Cuatro",
+            "Dos",
+            "Tres",
+            "Seis"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuál es el efecto neto sobre los relojes de los satélites?",
+          "opciones": [
+            "Adelantan unos treinta y ocho microsegundos al día",
+            "Atrasan unos siete microsegundos al día",
+            "No hay efecto neto, se cancelan",
+            "Adelantan unos diez kilómetros al día"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuánto error de posición se acumularía al día sin corregirlo?",
+          "opciones": [
+            "Unos diez kilómetros",
+            "Unos trescientos metros",
+            "Unos cien metros",
+            "Unos mil kilómetros"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "fuego",
+      "titulo": "Semillas que esperan el incendio",
+      "texto": "En varios ecosistemas del mundo hay plantas cuyas semillas no germinan hasta que pasa un incendio. No es que lo soporten: lo necesitan. Sin fuego, la semilla puede quedarse esperando en el suelo durante décadas.\n\nLos mecanismos son varios. Algunas semillas tienen una cubierta tan dura que el agua no entra; el calor la agrieta y permite la germinación. Otras responden a sustancias químicas del humo. Se identificó un grupo de compuestos, presentes en el humo de la vegetación quemada, que actúa como señal: basta con regar el suelo con agua que ha pasado por humo para que germinen.\n\nLa lógica ecológica es clara. Después de un incendio hay dos cosas que escasean el resto del tiempo: luz, porque las plantas altas han desaparecido, y nutrientes, porque la ceniza los deja disponibles de golpe. Una semilla que germina justo entonces se encuentra el terreno despejado. Si germinara antes, competiría con un bosque ya hecho y perdería.\n\nEsto tiene una consecuencia incómoda para la gestión del territorio. Apagar todos los incendios, siempre y cuanto antes, parece lo prudente, y a corto plazo lo es. A largo plazo, en estos ecosistemas, hace dos cosas malas a la vez: impide la regeneración de especies que dependen del fuego, y deja que se acumule materia seca año tras año. Cuando por fin arde, arde con mucho más combustible del que habría habido con incendios pequeños y frecuentes.",
+      "preguntas": [
+        {
+          "q": "¿Qué le pasa a estas semillas si no hay incendio?",
+          "opciones": [
+            "Pueden quedarse esperando décadas en el suelo",
+            "Germinan igual pero más débiles",
+            "Se pudren en una temporada",
+            "Las dispersa el viento a otra zona"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cómo responden algunas semillas al humo?",
+          "opciones": [
+            "Unos compuestos del humo actúan como señal para germinar",
+            "El humo les quita la cubierta por abrasión",
+            "El humo las deshidrata y eso las activa",
+            "El humo atrae a los insectos que las abren"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué dos recursos abundan justo después de un incendio?",
+          "opciones": [
+            "Luz y nutrientes de la ceniza",
+            "Agua y sombra",
+            "Insectos y materia orgánica",
+            "Espacio y humedad"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué problema trae apagar todos los incendios siempre?",
+          "opciones": [
+            "Impide la regeneración y deja acumular combustible",
+            "Encarece mucho la gestión forestal",
+            "Hace que el suelo se vuelva ácido",
+            "Favorece solo a las especies invasoras"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "atencion",
+      "titulo": "La atención no se divide, salta",
+      "texto": "Decimos que hacemos dos cosas a la vez, pero para tareas que piden atención deliberada eso casi nunca ocurre. Lo que hace el cerebro es alternar: deja una tarea, carga la otra, trabaja un rato, y vuelve. El cambio no es gratis. Cada vez que se produce hay que reconstruir el contexto de la tarea que se retoma, y eso cuesta tiempo y precisión.\n\nEn estudios de laboratorio, alternar entre dos tareas sencillas puede aumentar el tiempo total de forma notable frente a hacerlas una detrás de otra. Con tareas complejas la penalización crece, porque el contexto que hay que recuperar es mayor.\n\nHay un efecto peor que el coste del cambio en sí. Al dejar una tarea a medias, parte de la atención se queda enganchada en ella. Al volver a la primera, todavía arrastras residuos de la segunda. Si el salto se repite muchas veces en poco rato, nunca llegas a estar del todo en ninguna de las dos.\n\nLa consecuencia práctica no es moral, es de diseño. Si quieres trabajo de calidad, la palanca más efectiva no es esforzarse más durante el salto, sino reducir el número de saltos: agrupar lo parecido, cerrar lo que esté a medias antes de cambiar, y quitar de delante lo que invite a cambiar. Un aviso que no llega no cuesta nada resistirlo.",
+      "preguntas": [
+        {
+          "q": "¿Qué hace el cerebro cuando creemos que hacemos dos cosas a la vez?",
+          "opciones": [
+            "Alterna entre ellas, con un coste en cada cambio",
+            "Las reparte entre los dos hemisferios",
+            "Hace una bien y la otra automáticamente",
+            "Las fusiona en una sola tarea"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué pasa con la penalización cuando las tareas son complejas?",
+          "opciones": [
+            "Crece, porque hay más contexto que recuperar",
+            "Baja, porque te concentras más",
+            "Se mantiene igual",
+            "Desaparece con la práctica"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué es el residuo de atención que describe el texto?",
+          "opciones": [
+            "Parte de la atención sigue enganchada en la tarea que dejaste",
+            "El cansancio que queda al final del día",
+            "El tiempo que tardas en leer de nuevo",
+            "La memoria de lo que ya terminaste"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "Según el texto, ¿cuál es la palanca más efectiva?",
+          "opciones": [
+            "Reducir el número de saltos",
+            "Esforzarse más durante el salto",
+            "Hacer pausas más largas",
+            "Empezar por la tarea difícil"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "reloj",
+      "titulo": "El reloj que resolvió la longitud",
+      "texto": "Durante siglos un barco en alta mar podía calcular su latitud sin mayor problema. Bastaba medir la altura del sol al mediodía. La longitud, en cambio, no tenía solución práctica, y por culpa de eso se perdieron flotas enteras contra costas que los capitanes creían lejanas.\n\nEl método era conocido desde antiguo: la longitud es una diferencia de horas. Si a bordo sabes qué hora es en tu puerto de salida y qué hora es donde estás, la diferencia te da los grados. Cada hora equivale a quince grados. El problema no estaba en la teoría, sino en el reloj.\n\nNingún reloj de la época aguantaba un viaje. Los de péndulo dependían de una gravedad constante y de un suelo quieto; en un barco que cabecea, el péndulo deja de medir nada. El calor dilataba los metales, la humedad oxidaba los ejes y la sal lo estropeaba todo. Un error de pocos segundos al día se convertía en decenas de kilómetros al final de una travesía.\n\nJohn Harrison, carpintero de oficio, dedicó más de treinta años al asunto. Sus primeros relojes eran máquinas enormes, con barras de dos metales distintos que se compensaban entre sí al dilatarse. El que de verdad funcionó, el cuarto, era casi lo contrario: un objeto del tamaño de un reloj de bolsillo grande. En una travesía a Jamaica perdió cinco segundos en ochenta y un días.",
+      "preguntas": [
+        {
+          "q": "¿Qué podían calcular los barcos sin problema antes de resolver la longitud?",
+          "opciones": [
+            "La latitud",
+            "La longitud",
+            "La profundidad",
+            "La velocidad del viento"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿A cuántos grados equivale una hora de diferencia horaria?",
+          "opciones": [
+            "Quince",
+            "Diez",
+            "Veinte",
+            "Treinta"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué no servía un reloj de péndulo en un barco?",
+          "opciones": [
+            "Porque el cabeceo impide que el péndulo mida bien",
+            "Porque pesaba demasiado",
+            "Porque no se veía de noche",
+            "Porque había que darle cuerda cada hora"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cómo era el reloj de Harrison que funcionó?",
+          "opciones": [
+            "Pequeño, del tamaño de un reloj de bolsillo grande",
+            "Una máquina enorme de dos metales",
+            "Un péndulo corregido con contrapesos",
+            "Un reloj de arena mejorado"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "cafe",
+      "titulo": "Lo que hace de verdad la cafeína",
+      "texto": "La cafeína no aporta energía. No tiene calorías aprovechables en la dosis de una taza y no acelera ninguna fábrica interna. Lo que hace es bloquear un aviso.\n\nMientras el cerebro trabaja va acumulando una molécula llamada adenosina. Cuanto más tiempo llevas despierto, más adenosina hay. Esa molécula encaja en unos receptores concretos de las neuronas, y cuando encaja, la señal que transmite es sencilla: baja el ritmo, toca descansar. Por eso el sueño aprieta más a las diez de la noche que a las diez de la mañana.\n\nLa cafeína tiene una forma parecida a la de la adenosina. Lo bastante parecida como para meterse en esos mismos receptores, y lo bastante distinta como para no activarlos. Ocupa el sitio sin dar la orden. La adenosina sigue ahí y sigue acumulándose, pero no encuentra dónde encajar. El aviso de cansancio no desaparece: se queda esperando en la puerta.\n\nDe ahí viene el bajón conocido. Cuando el hígado termina de procesar la cafeína y los receptores quedan libres, toda la adenosina acumulada entra de golpe. No es una caída por debajo de lo normal; es la factura que estaba pendiente. El cuerpo además se adapta: ante un bloqueo repetido, las neuronas fabrican más receptores, y entonces hace falta más cafeína para tapar los mismos avisos.",
+      "preguntas": [
+        {
+          "q": "Según el texto, ¿qué hace la cafeína?",
+          "opciones": [
+            "Bloquea los receptores de la adenosina",
+            "Aporta energía directa a las neuronas",
+            "Elimina la adenosina acumulada",
+            "Acelera el ritmo del corazón y nada más"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué señal transmite la adenosina al encajar en su receptor?",
+          "opciones": [
+            "Que toca bajar el ritmo y descansar",
+            "Que hay que comer",
+            "Que la temperatura está subiendo",
+            "Que conviene memorizar lo aprendido"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué aparece el bajón cuando pasa el efecto?",
+          "opciones": [
+            "Porque la adenosina acumulada entra de golpe al quedar libres los receptores",
+            "Porque el azúcar en sangre cae de repente",
+            "Porque el hígado produce una sustancia que da sueño",
+            "Porque las neuronas se quedan sin energía"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cómo se adapta el cuerpo al consumo repetido?",
+          "opciones": [
+            "Fabrica más receptores de adenosina",
+            "Fabrica menos adenosina",
+            "Procesa la cafeína más despacio",
+            "Deja de responder a la cafeína por completo"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "mercator",
+      "titulo": "Ningún mapa plano dice la verdad",
+      "texto": "Una esfera no se puede desplegar sobre un plano sin romperla o estirarla. No es una limitación técnica que un buen cartógrafo pueda sortear: es un resultado demostrado de geometría. Cualquier mapa del mundo que quepa en una hoja miente en algo, y la única decisión real del cartógrafo es en qué prefiere mentir.\n\nLa proyección de Mercator, de mil quinientos sesenta y nueve, eligió conservar los ángulos. En ese mapa, una línea recta trazada entre dos puntos corresponde a un rumbo de brújula constante. Para alguien que gobierna un barco, eso lo es todo: fija la aguja en un valor y lo mantiene. Durante cuatro siglos no hubo nada mejor para navegar.\n\nEl precio se paga en las áreas. Para que los ángulos cuadren, la proyección estira las zonas alejadas del ecuador, y el estiramiento crece a medida que subes o bajas en latitud. Groenlandia aparece del tamaño de África, cuando en realidad cabe catorce veces dentro de ella. Alaska parece comparable a Brasil y es bastante menor.\n\nLo discutible no es la proyección, que resolvía muy bien el problema para el que se diseñó. Lo discutible es haberla sacado del puente de mando y haberla colgado en las aulas, donde ya nadie necesita un rumbo constante y en cambio todos sacan conclusiones sobre el tamaño de los países.",
+      "preguntas": [
+        {
+          "q": "¿Por qué ningún mapa plano del mundo es fiel?",
+          "opciones": [
+            "Porque una esfera no se puede aplanar sin deformarla",
+            "Porque faltan datos de algunas zonas",
+            "Porque el papel tiene un tamaño limitado",
+            "Porque la Tierra cambia de forma"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué conserva la proyección de Mercator?",
+          "opciones": [
+            "Los ángulos, y con ellos el rumbo de brújula",
+            "Las áreas de los continentes",
+            "Las distancias entre puertos",
+            "La forma exacta de las costas"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Dónde es mayor la deformación de áreas?",
+          "opciones": [
+            "Lejos del ecuador",
+            "Cerca del ecuador",
+            "En los océanos",
+            "En el hemisferio sur"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "Según el texto, ¿cuál es el problema real?",
+          "opciones": [
+            "Usarla en las aulas, fuera del uso para el que se diseñó",
+            "Que la proyección esté mal calculada",
+            "Que sea demasiado antigua para ser útil",
+            "Que deforme los ángulos de las costas"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "abejas",
+      "titulo": "La abeja que explica dónde está la comida",
+      "texto": "Una abeja que encuentra un buen campo de flores vuelve a la colmena y baila. No es una manera de hablar: ejecuta un recorrido preciso sobre el panal vertical, en plena oscuridad, rodeada de compañeras que la siguen con las antenas.\n\nEl baile tiene forma de ocho. En el tramo central la abeja avanza en línea recta mientras agita el abdomen a gran velocidad, y luego vuelve al punto de partida alternando un lado y el otro. Ese tramo recto lleva la información. Su duración indica la distancia: cuanto más dura el meneo, más lejos está el campo.\n\nLa dirección va codificada en el ángulo. Como dentro de la colmena no hay referencias visuales, la abeja usa la vertical como sustituto del sol. Un tramo recto hacia arriba significa que hay que volar en dirección al sol; cuarenta grados a la derecha de la vertical significa cuarenta grados a la derecha del sol. Las que miran el baile salen después y encuentran el sitio.\n\nHay un detalle que complica el asunto. El sol se mueve durante el día, así que un ángulo correcto por la mañana deja de serlo por la tarde. Las abejas que bailan después de pasar un rato dentro de la colmena corrigen el ángulo según el tiempo transcurrido. Es decir, ajustan el mensaje por un dato que no están viendo.",
+      "preguntas": [
+        {
+          "q": "¿Qué indica la duración del tramo recto del baile?",
+          "opciones": [
+            "La distancia hasta el campo de flores",
+            "La cantidad de flores que hay",
+            "El tipo de flor encontrada",
+            "El tiempo que tardó en volver"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué usa la abeja como sustituto del sol dentro de la colmena?",
+          "opciones": [
+            "La vertical del panal",
+            "El olor de la entrada",
+            "El sonido de las demás abejas",
+            "El campo magnético"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "Si el tramo recto apunta hacia arriba, ¿qué significa?",
+          "opciones": [
+            "Que hay que volar en dirección al sol",
+            "Que la comida está muy lejos",
+            "Que la comida está justo encima de la colmena",
+            "Que conviene esperar al día siguiente"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué corrigen las abejas que bailan tras un rato dentro?",
+          "opciones": [
+            "El ángulo, por el movimiento del sol",
+            "La duración, por el cansancio",
+            "La intensidad del meneo, por el calor",
+            "El número de repeticiones del baile"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "hielo",
+      "titulo": "La rareza del agua que sostiene la vida",
+      "texto": "Casi todas las sustancias se contraen al enfriarse. Las moléculas pierden agitación, se acercan unas a otras y la misma cantidad de materia ocupa menos sitio. Por eso lo sólido suele ser más denso que lo líquido, y por eso un trozo sólido de casi cualquier cosa se hunde en su propio líquido.\n\nEl agua no se porta así, y el motivo está en cómo se enlazan sus moléculas. Cada molécula de agua puede unirse a otras cuatro mediante enlaces débiles, y esos enlaces tienen ángulos fijos. Al congelarse, las moléculas se colocan en una estructura hexagonal abierta, con huecos. La estructura es más ordenada que el líquido y, a la vez, menos compacta.\n\nEl resultado es que el hielo ocupa alrededor de un nueve por ciento más que el agua de la que viene, y flota. La consecuencia es enorme. Un lago que se congela lo hace desde arriba, y esa capa de hielo aísla lo que queda debajo. Si el hielo se hundiera, los lagos se congelarían desde el fondo y acabarían siendo bloques sólidos.\n\nLa misma rareza explica cosas pequeñas y molestas. Una botella llena que se olvida en el congelador revienta, y las cañerías se parten en invierno por la misma razón. El agua, al helarse, empuja.",
+      "preguntas": [
+        {
+          "q": "¿Qué le pasa a casi cualquier sustancia al enfriarse?",
+          "opciones": [
+            "Se contrae y ocupa menos sitio",
+            "Se expande y ocupa más sitio",
+            "Mantiene exactamente el mismo volumen",
+            "Pierde masa"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué forma adopta el agua al congelarse?",
+          "opciones": [
+            "Una estructura hexagonal abierta, con huecos",
+            "Una estructura compacta sin huecos",
+            "Una disposición totalmente desordenada",
+            "Capas planas superpuestas"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuánto más ocupa el hielo que el agua de la que viene?",
+          "opciones": [
+            "Alrededor de un nueve por ciento",
+            "Alrededor de un uno por ciento",
+            "Alrededor de un treinta por ciento",
+            "Exactamente el doble"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué pasaría en un lago si el hielo se hundiera?",
+          "opciones": [
+            "Se congelaría desde el fondo hasta volverse un bloque",
+            "Se congelaría igual que ahora",
+            "No llegaría nunca a congelarse",
+            "El agua del fondo se calentaría"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "papel",
+      "titulo": "El papel tardó mil años en llegar",
+      "texto": "Antes del papel, escribir era caro. En Europa se usaba pergamino, que es piel de animal raspada, estirada y secada. Un libro grande podía consumir el rebaño entero de una aldea. Con ese precio, la escritura quedaba reservada a lo que de verdad merecía la pena conservar.\n\nEl papel se inventó en China alrededor del año ciento cinco, y la receta era bastante simple: deshacer fibras vegetales en agua, recoger la pasta con un tamiz, prensarla y dejarla secar. Trapos viejos, cáñamo, corteza. Material barato y, sobre todo, repetible.\n\nEl viaje hacia el oeste fue lento. La técnica llegó al mundo islámico en el siglo octavo y allí se perfeccionó durante cientos de años; Bagdad y después Córdoba tuvieron molinos de papel mientras Europa seguía matando ovejas para escribir. El papel no entró de lleno en Europa hasta el siglo trece, por Italia y la península ibérica.\n\nLa cronología importa para entender lo que vino después. Cuando Gutenberg montó su taller en el siglo quince, el papel llevaba ya doscientos años abaratándose en Europa. Una imprenta que tuviera que imprimir sobre pergamino habría sido un capricho carísimo. La máquina se suele llevar el mérito, pero sin el material barato no habría habido nada que multiplicar.",
+      "preguntas": [
+        {
+          "q": "¿De qué está hecho el pergamino?",
+          "opciones": [
+            "De piel de animal raspada y secada",
+            "De fibras de lino prensadas",
+            "De corteza de árbol fina",
+            "De juncos cortados en tiras"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Dónde y cuándo se inventó el papel?",
+          "opciones": [
+            "En China, alrededor del año ciento cinco",
+            "En Egipto, hacia el año mil antes de Cristo",
+            "En Italia, en el siglo trece",
+            "En Bagdad, en el siglo octavo"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por dónde pasó el papel antes de llegar a Europa?",
+          "opciones": [
+            "Por el mundo islámico",
+            "Por la India y Persia solamente",
+            "Por el norte de Europa",
+            "Llegó directamente de China a Italia"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "Según el texto, ¿por qué importa la fecha de llegada del papel?",
+          "opciones": [
+            "Porque sin papel barato la imprenta no habría servido de mucho",
+            "Porque explica por qué se dejó de escribir a mano",
+            "Porque el pergamino desapareció justo entonces",
+            "Porque el papel chino era mejor que el europeo"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "dormir",
+      "titulo": "Dormir es parte de aprender",
+      "texto": "Durante mucho tiempo se trató el sueño como una pausa: el cuerpo se detiene, el cerebro se apaga y por la mañana se vuelve a empezar. Las mediciones desmintieron esa idea. El cerebro dormido no está apagado; está haciendo un trabajo que no puede hacer despierto.\n\nParte de ese trabajo es con lo aprendido durante el día. Lo que ocurre de día deja un registro rápido y frágil en el hipocampo. Mientras duermes, esos registros se repiten y van pasando a la corteza, donde se guardan de forma más estable y se enlazan con lo que ya sabías. Por eso una habilidad practicada por la tarde suele salir mejor al día siguiente, sin haberla tocado de nuevo.\n\nEl proceso no es un archivado neutro. Al reactivar unos recuerdos y no otros, el cerebro decide qué conserva y qué deja caer, y al enlazarlos con lo anterior aparecen relaciones que de día no se veían. Es una de las razones por las que un problema atascado se desatasca después de dormir.\n\nLa otra parte del trabajo es de limpieza. Durante el sueño profundo aumenta el flujo de líquido entre las células del cerebro, y ese flujo arrastra residuos acumulados durante la vigilia. Dormir poco no solo deja cansancio: deja pendientes las dos tareas.",
+      "preguntas": [
+        {
+          "q": "¿Dónde queda el registro rápido de lo aprendido durante el día?",
+          "opciones": [
+            "En el hipocampo",
+            "En la corteza",
+            "En el cerebelo",
+            "En el tronco cerebral"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué pasa con esos registros mientras se duerme?",
+          "opciones": [
+            "Se repiten y pasan a la corteza",
+            "Se borran para dejar sitio",
+            "Se quedan igual hasta la práctica siguiente",
+            "Se reparten por los dos hemisferios"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué aparecen relaciones nuevas al dormir?",
+          "opciones": [
+            "Porque los recuerdos se enlazan con lo que ya se sabía",
+            "Porque el cerebro inventa conexiones al azar",
+            "Porque se olvida lo que estorbaba",
+            "Porque el hipocampo trabaja más rápido de noche"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué ocurre durante el sueño profundo además de consolidar?",
+          "opciones": [
+            "Aumenta el flujo de líquido que arrastra residuos",
+            "Baja la temperatura del cerebro a la mitad",
+            "Se detiene por completo la actividad eléctrica",
+            "Se reponen las neuronas perdidas"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "hormigon",
+      "titulo": "El hormigón romano mejora con el tiempo",
+      "texto": "El hormigón moderno tiene un problema conocido: se degrada. Un puente de los años sesenta puede necesitar obra mayor antes de cumplir setenta años. El agua se mete por las grietas, alcanza las barras de acero del interior y las oxida; el óxido ocupa más sitio que el metal y revienta la estructura desde dentro.\n\nMientras tanto, hay muelles romanos que llevan dos mil años metidos en agua de mar y siguen en pie. No es que los romanos tuvieran una fórmula perdida y mágica. Usaban cal y ceniza volcánica, y mezclaban con agua de mar, algo que hoy se evita a toda costa.\n\nLo interesante ocurre después del fraguado. En el hormigón romano quedan restos de cal sin reaccionar repartidos por la masa. Cuando aparece una grieta y entra agua, esa agua disuelve la cal, y la disolución reacciona y cristaliza dentro de la propia grieta. El material se sella solo. La grieta, en vez de crecer, se rellena.\n\nLa comparación no es del todo justa, porque los romanos no construían con acero dentro ni levantaban estructuras tan esbeltas. Aun así, la idea de un material que repare sus propias fisuras usando el agua que lo ataca está volviendo a los laboratorios, dos milenios después.",
+      "preguntas": [
+        {
+          "q": "¿Qué destruye el hormigón moderno desde dentro?",
+          "opciones": [
+            "El óxido del acero interior, que ocupa más sitio",
+            "El peso de la propia estructura",
+            "La arena mal lavada de la mezcla",
+            "El calor acumulado en verano"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué usaban los romanos en su mezcla?",
+          "opciones": [
+            "Cal y ceniza volcánica",
+            "Cemento Portland y grava",
+            "Arcilla cocida y resina",
+            "Yeso y arena de río"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué ocurre cuando entra agua por una grieta del hormigón romano?",
+          "opciones": [
+            "Disuelve cal que luego cristaliza y sella la grieta",
+            "Arrastra la ceniza y agranda la grieta",
+            "Se evapora sin dejar efecto",
+            "Enfría la masa y la endurece"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué el texto dice que la comparación no es del todo justa?",
+          "opciones": [
+            "Porque los romanos no usaban acero ni estructuras tan esbeltas",
+            "Porque los muelles romanos se han restaurado muchas veces",
+            "Porque el agua de mar antigua era distinta",
+            "Porque no quedan muelles romanos en pie"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "cielo",
+      "titulo": "Por qué el cielo es azul y el atardecer rojo",
+      "texto": "La luz del sol parece blanca, pero lleva dentro todos los colores. Cuando entra en la atmósfera, choca con moléculas de aire mucho más pequeñas que su propia longitud de onda, y esos choques la desvían en todas direcciones. A ese desvío se le llama dispersión.\n\nLo importante es que la dispersión no trata igual a todos los colores. Es muchísimo más intensa para las longitudes de onda cortas que para las largas. El azul se desvía bastante más que el rojo, y el violeta todavía más que el azul. El resultado es que la luz azul rebota por todo el cielo antes de llegar a tus ojos, y por eso el cielo se ve azul en cualquier dirección que mires, no solo hacia el sol.\n\nQueda una pregunta razonable: si el violeta se dispersa aún más, el cielo debería verse violeta. Hay dos motivos para que no ocurra. El sol emite menos violeta que azul, y el ojo humano es bastante poco sensible a esa parte del espectro. La mezcla que percibimos sale azul.\n\nAl atardecer cambia el recorrido. Con el sol bajo, la luz atraviesa mucho más espesor de atmósfera antes de alcanzarte. En ese trayecto largo, el azul se dispersa tanto que acaba desviado fuera de tu línea de visión. Lo que sobrevive y llega directo son las longitudes largas: naranja y rojo.",
+      "preguntas": [
+        {
+          "q": "¿Qué le ocurre a la luz al chocar con las moléculas del aire?",
+          "opciones": [
+            "Se desvía en todas direcciones",
+            "Se absorbe por completo",
+            "Se vuelve más intensa",
+            "Cambia de velocidad y nada más"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué colores se dispersan más?",
+          "opciones": [
+            "Los de longitud de onda corta, como el azul",
+            "Los de longitud de onda larga, como el rojo",
+            "Todos por igual",
+            "Solo el verde"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué el cielo no se ve violeta?",
+          "opciones": [
+            "Porque el sol emite menos violeta y el ojo lo percibe mal",
+            "Porque el violeta no se dispersa",
+            "Porque la atmósfera absorbe todo el violeta",
+            "Porque el violeta se mezcla con el rojo"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué el atardecer se ve rojo?",
+          "opciones": [
+            "Porque la luz cruza más atmósfera y el azul se desvía fuera de la vista",
+            "Porque el sol emite más rojo al final del día",
+            "Porque el polvo del suelo tiñe la luz",
+            "Porque la atmósfera se enfría y cambia de color"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "levadura",
+      "titulo": "Un hongo que lleva milenios trabajando gratis",
+      "texto": "La levadura es un hongo de una sola célula. Se alimenta de azúcares y, cuando lo hace sin oxígeno suficiente, los transforma en alcohol y en dióxido de carbono. Ese proceso se llama fermentación, y es el mismo tanto si acaba en una hogaza como si acaba en una copa.\n\nEn el pan importa el gas. La masa de trigo contiene unas proteínas que, al amasarse con agua, forman una red elástica llamada gluten. Esa red atrapa las burbujas de dióxido de carbono que la levadura va soltando, y la masa sube. Al hornear, el calor mata la levadura, evapora el alcohol y fija la estructura: lo que queda es la huella de las burbujas.\n\nEn la cerveza y el vino importa el alcohol, y el gas se deja escapar o se retiene a propósito. Es la misma criatura haciendo lo mismo; cambia qué parte del resultado se aprovecha.\n\nLo llamativo es la cronología. Hay pan y hay bebidas fermentadas desde hace miles de años, mucho antes de que nadie supiera que existían los microorganismos. Durante casi toda esa historia se creyó que la masa subía sola, o que era cosa del aire. La levadura no se identificó como ser vivo responsable hasta el siglo diecinueve.",
+      "preguntas": [
+        {
+          "q": "¿Qué produce la levadura al fermentar azúcares?",
+          "opciones": [
+            "Alcohol y dióxido de carbono",
+            "Agua y oxígeno",
+            "Azúcar y almidón",
+            "Proteínas y grasa"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué hace el gluten en la masa?",
+          "opciones": [
+            "Forma una red que atrapa las burbujas de gas",
+            "Alimenta a la levadura",
+            "Da el color dorado al hornear",
+            "Impide que la masa suba demasiado"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué pasa con el alcohol del pan al hornear?",
+          "opciones": [
+            "Se evapora con el calor",
+            "Se queda dentro de la miga",
+            "Se convierte en azúcar",
+            "Lo consume el gluten"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuándo se identificó a la levadura como responsable?",
+          "opciones": [
+            "En el siglo diecinueve",
+            "En la Edad Media",
+            "En el antiguo Egipto",
+            "A principios del siglo veinte"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "anillos",
+      "titulo": "Los árboles guardan el registro del clima",
+      "texto": "Un árbol de clima templado crece a tirones. En primavera, con agua y luz de sobra, fabrica células grandes y de pared fina, que se ven claras. Al final del verano el crecimiento se frena y las células salen pequeñas y de pared gruesa, que se ven oscuras. Ese par de franjas, una clara y otra oscura, es un año.\n\nContar anillos da la edad, pero lo interesante es el grosor. Un año bueno, con lluvia y temperatura favorables, deja un anillo ancho. Un año de sequía deja uno estrecho. Un tronco cortado no es solo un calendario: es una tira de datos climáticos, año por año, del sitio exacto donde creció ese árbol.\n\nLa técnica que lo convierte en ciencia útil es el emparejamiento. Los árboles de una misma región comparten el patrón de años buenos y malos, porque comparten el clima. Si una secuencia de anillos de un árbol vivo coincide en su parte antigua con la parte reciente de una viga de un edificio viejo, las dos se pueden encadenar. Repitiendo el encadenado se construyen series continuas de miles de años.\n\nEsas series sirven para fechar. Una viga, un barco hundido o el panel de madera de un cuadro se pueden situar en un año concreto comparando su patrón con la serie de la región.",
+      "preguntas": [
+        {
+          "q": "¿Qué forma un anillo de crecimiento anual?",
+          "opciones": [
+            "Una franja clara y otra oscura",
+            "Solo una franja oscura",
+            "Tres franjas de distinto grosor",
+            "Una franja por estación del año"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué indica el grosor de un anillo?",
+          "opciones": [
+            "Lo favorable que fue ese año para el crecimiento",
+            "La edad del árbol",
+            "La altura que alcanzó ese año",
+            "La especie del árbol"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué se pueden encadenar árboles distintos?",
+          "opciones": [
+            "Porque los de una misma región comparten el patrón de años buenos y malos",
+            "Porque todos los árboles crecen al mismo ritmo",
+            "Porque los anillos tienen siempre el mismo grosor",
+            "Porque se plantan el mismo año"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Para qué sirven las series encadenadas?",
+          "opciones": [
+            "Para fechar maderas antiguas con precisión de un año",
+            "Para calcular la altura de un bosque",
+            "Para predecir el clima del año siguiente",
+            "Para identificar la especie de una viga"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "jabon",
+      "titulo": "El jabón no mata, arrastra",
+      "texto": "Hay una idea muy extendida y bastante equivocada: que el jabón mata los microbios como lo haría un desinfectante. Lo que hace es más sencillo y, para muchas cosas, más eficaz. Los despega y se los lleva por el desagüe.\n\nLa clave está en la forma de sus moléculas. Cada una tiene dos extremos de carácter opuesto: una cabeza que se lleva bien con el agua y una cola que la rechaza y en cambio se lleva bien con las grasas. Es una molécula con dos lealtades.\n\nCuando te lavas las manos, esas colas se clavan en la suciedad grasa y en las membranas de grasa que recubren muchos virus y bacterias. Las moléculas de jabón rodean cada partícula formando una esfera diminuta, con las colas hacia dentro, pegadas a la grasa, y las cabezas hacia fuera, de cara al agua. Esa esfera se llama micela.\n\nA partir de ahí todo es mecánico. La micela ya no se agarra a la piel, porque por fuera es compatible con el agua. El frotado despega, el agua corriente arrastra. En el caso de los virus con envoltura grasa hay un efecto extra: las colas se meten entre las moléculas de la membrana y la rompen, así que el virus además queda deshecho.",
+      "preguntas": [
+        {
+          "q": "Según el texto, ¿qué hace el jabón principalmente?",
+          "opciones": [
+            "Despega la suciedad y la arrastra con el agua",
+            "Mata los microbios por contacto",
+            "Neutraliza los ácidos de la piel",
+            "Seca la grasa de la superficie"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cómo son las moléculas de jabón?",
+          "opciones": [
+            "Tienen una cabeza afín al agua y una cola afín a la grasa",
+            "Son totalmente afines al agua",
+            "Son totalmente afines a la grasa",
+            "Cambian de forma con la temperatura"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué es una micela?",
+          "opciones": [
+            "Una esfera de moléculas de jabón alrededor de la suciedad",
+            "Una bacteria rodeada de agua",
+            "Una burbuja de aire del lavado",
+            "Un residuo que queda en la piel"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué le ocurre a un virus con envoltura grasa?",
+          "opciones": [
+            "Las colas se meten en su membrana y la rompen",
+            "Queda intacto pero arrastrado",
+            "Se multiplica más despacio",
+            "Se adhiere con más fuerza a la piel"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "teclado",
+      "titulo": "El teclado que nadie diseñó para ti",
+      "texto": "La disposición de letras que usas se fijó en los años setenta del siglo diecinueve, para una máquina de escribir mecánica. En aquellas máquinas, cada tecla movía una barra con la letra en la punta, y todas las barras golpeaban el mismo punto del papel. Si dos barras vecinas subían casi a la vez, chocaban y se trababan.\n\nLa respuesta de Christopher Sholes fue repartir las letras que suelen ir juntas en inglés hacia zonas distintas del teclado, para que sus barras no fueran vecinas. No buscaba que escribieras más rápido ni más cómodo: buscaba que la máquina no se atascara. La fila de arriba quedó con ese orden raro que todo el mundo reconoce.\n\nHubo intentos de mejorarlo. La disposición Dvorak, de los años treinta del siglo veinte, pone las vocales y las consonantes más frecuentes en la fila central para reducir el movimiento de los dedos. Sobre el papel es mejor, y aun así no se impuso.\n\nEl motivo no es técnico. Millones de personas ya sabían escribir con el teclado antiguo, las escuelas enseñaban ese y las empresas compraban el que sus empleados sabían usar. Cambiar exigía que todos cambiaran a la vez. Así que seguimos escribiendo con la solución a un atasco mecánico de máquinas que ya no existen.",
+      "preguntas": [
+        {
+          "q": "¿Para qué se diseñó la disposición original de las teclas?",
+          "opciones": [
+            "Para que las barras de la máquina no se trabaran",
+            "Para escribir más rápido",
+            "Para cansar menos los dedos",
+            "Para reducir el tamaño de la máquina"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué hizo Sholes con las letras que suelen ir juntas?",
+          "opciones": [
+            "Las repartió por zonas distintas del teclado",
+            "Las juntó en la fila central",
+            "Las puso todas en la fila de arriba",
+            "Las asignó a la mano derecha"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué propone la disposición Dvorak?",
+          "opciones": [
+            "Poner las letras más frecuentes en la fila central",
+            "Ordenar las letras alfabéticamente",
+            "Reducir el número de teclas",
+            "Separar las vocales de las consonantes"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué no se impuso una disposición mejor?",
+          "opciones": [
+            "Porque habría exigido que todos cambiaran a la vez",
+            "Porque resultaba más lenta en la práctica",
+            "Porque las máquinas no la admitían",
+            "Porque nunca llegó a fabricarse"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "brujula",
+      "titulo": "El norte de la brújula se mueve",
+      "texto": "Una brújula no apunta al norte geográfico, que es el punto por donde pasa el eje de rotación de la Tierra. Apunta al norte magnético, que es otra cosa y está en otro sitio. La diferencia entre ambos se llama declinación, y cambia según dónde estés: en unos lugares es de pocos grados y en otros, de bastantes más.\n\nEl campo magnético terrestre se genera en el núcleo externo, una capa de hierro líquido a enorme temperatura que se mueve en corrientes lentas. Ese metal en movimiento funciona como una dinamo gigante. Como el flujo no es estable, el campo tampoco lo es, y el polo magnético se desplaza. En las últimas décadas el polo norte magnético se ha movido cientos de kilómetros.\n\nHay un fenómeno más llamativo todavía. Cada cierto tiempo el campo se invierte entero: lo que era norte pasa a ser sur. No es una teoría difícil de comprobar. Las rocas volcánicas, al enfriarse, fijan la orientación del campo que había en ese momento, como una fotografía magnética.\n\nAl estudiar el fondo oceánico aparecieron franjas paralelas de roca con orientaciones alternadas, simétricas a ambos lados de las dorsales. Esas franjas fueron una de las pruebas decisivas de que el fondo del mar se expande y los continentes se mueven.",
+      "preguntas": [
+        {
+          "q": "¿Qué es la declinación?",
+          "opciones": [
+            "La diferencia entre el norte magnético y el geográfico",
+            "La inclinación del eje terrestre",
+            "El error propio de cada brújula",
+            "La velocidad a la que se mueve el polo"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Dónde se genera el campo magnético terrestre?",
+          "opciones": [
+            "En el núcleo externo de hierro líquido",
+            "En la corteza terrestre",
+            "En la atmósfera alta",
+            "En los casquetes polares"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cómo quedan registradas las inversiones del campo?",
+          "opciones": [
+            "En las rocas volcánicas al enfriarse",
+            "En los anillos de los árboles",
+            "En el hielo de los polos",
+            "En los sedimentos de los ríos"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué demostraron las franjas del fondo oceánico?",
+          "opciones": [
+            "Que el fondo del mar se expande y los continentes se mueven",
+            "Que el campo magnético nunca ha cambiado",
+            "Que el núcleo terrestre es sólido",
+            "Que los océanos son más antiguos que los continentes"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "tinta",
+      "titulo": "La tinta que se come el papel",
+      "texto": "Durante más de mil años, buena parte de lo que se escribió en Europa se escribió con tinta ferrogálica. Se preparaba con agallas de roble, unas bolas que el árbol forma como reacción a la picadura de ciertos insectos y que son muy ricas en ácido tánico. Se machacaban, se mezclaban con sulfato de hierro y se añadía goma arábiga para dar cuerpo.\n\nTenía una ventaja decisiva sobre las tintas anteriores, hechas de hollín. Aquellas se quedaban encima del papel y se podían raspar o lavar. La ferrogálica reacciona químicamente con las fibras y se fija dentro. Para un contrato o un registro, esa resistencia al borrado era justo lo que se buscaba.\n\nEl problema apareció con los siglos. La misma reacción que la fija sigue actuando despacio. El exceso de hierro favorece reacciones que atacan la celulosa del papel, y la tinta termina devorando el soporte. En manuscritos muy afectados, el texto se puede leer como un calado: las letras se han caído y queda el agujero con la forma exacta de la escritura.\n\nEs una ironía incómoda para los archivos. La tinta se eligió porque era la más duradera, y eso sigue siendo cierto. Lo que no dura es el papel que hay debajo.",
+      "preguntas": [
+        {
+          "q": "¿Con qué se preparaba la tinta ferrogálica?",
+          "opciones": [
+            "Con agallas de roble y sulfato de hierro",
+            "Con hollín y aceite",
+            "Con carbón vegetal y agua",
+            "Con plantas tintóreas y vinagre"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué ventaja tenía sobre las tintas de hollín?",
+          "opciones": [
+            "Se fijaba dentro de las fibras y no se podía raspar",
+            "Secaba mucho más rápido",
+            "Era más barata de preparar",
+            "Se podía borrar y reescribir"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué daño causa con el tiempo?",
+          "opciones": [
+            "Ataca la celulosa y el papel se deshace",
+            "Pierde color hasta volverse ilegible",
+            "Se despega del papel en escamas",
+            "Mancha las páginas vecinas"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cómo se ve un manuscrito muy afectado?",
+          "opciones": [
+            "Como un calado, con las letras caídas",
+            "Con el texto borroso y gris",
+            "Con las páginas pegadas entre sí",
+            "Con manchas marrones alrededor del texto"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "perro",
+      "titulo": "El lobo que se acercó al fuego",
+      "texto": "El perro fue el primer animal domesticado, bastante antes que la cabra, la oveja o el cerdo. Ocurrió mientras los humanos todavía vivían de la caza y la recolección, es decir, antes de la agricultura. Esto descarta la explicación más intuitiva, la del cazador que cría un cachorro de lobo para que le ayude.\n\nLa hipótesis que mejor encaja invierte los papeles. Los campamentos humanos generaban desperdicios, y esos restos eran una fuente de comida constante para un carnívoro. Los lobos capaces de acercarse a un humano sin huir y sin atacar comían mejor que los demás. La tolerancia a la presencia humana pasó a ser una ventaja, y se fue seleccionando sola, generación tras generación.\n\nCon el tiempo esos animales cambiaron más allá del carácter. Aparecieron hocicos más cortos, orejas caídas, manchas en el pelaje y dientes más pequeños. Es un conjunto que se repite en especies domesticadas muy distintas entre sí, lo que sugiere que seleccionar mansedumbre arrastra consigo otros rasgos.\n\nEl perro acabó desarrollando algo que su antepasado no tiene. Entiende el gesto de señalar: si apuntas con el dedo a un sitio, mira el sitio y no el dedo. Los lobos criados por humanos no lo hacen igual de bien. No es solo un lobo amansado; es un animal adaptado a leernos.",
+      "preguntas": [
+        {
+          "q": "¿Cuándo se domesticó el perro?",
+          "opciones": [
+            "Antes de la agricultura, en tiempos de caza y recolección",
+            "Junto con la oveja y la cabra",
+            "Después de la aparición de las primeras ciudades",
+            "Al mismo tiempo que el caballo"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "Según la hipótesis del texto, ¿qué atrajo a los lobos?",
+          "opciones": [
+            "Los desperdicios de los campamentos humanos",
+            "Los cachorros criados por cazadores",
+            "El calor del fuego",
+            "La protección frente a otros depredadores"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué rasgos físicos aparecieron con la domesticación?",
+          "opciones": [
+            "Hocicos cortos, orejas caídas y manchas en el pelaje",
+            "Mayor tamaño y más fuerza",
+            "Pelaje más espeso y uniforme",
+            "Patas más largas y dientes mayores"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué sabe hacer el perro y el lobo no tanto?",
+          "opciones": [
+            "Entender el gesto de señalar",
+            "Reconocer su nombre",
+            "Cazar en grupo",
+            "Orientarse a larga distancia"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "atasco",
+      "titulo": "Un atasco puede no tener causa",
+      "texto": "Hay atascos con motivo evidente: un accidente, una obra, una salida saturada. Pero también existe otro tipo, el que aparece en una autopista despejada, sin nada delante, y se deshace solo unos kilómetros después. No hay causa que encontrar porque la causa es el propio tráfico.\n\nEl mecanismo es una reacción en cadena. Un conductor frena un poco, quizá sin motivo claro. El de atrás ve la luz de freno, reacciona con retraso y frena algo más fuerte para mantener la distancia. El siguiente repite la jugada y exagera un poco más. Tras unos cuantos coches, alguien tiene que parar del todo.\n\nLo curioso es que esa onda de frenado viaja hacia atrás mientras los coches avanzan. El punto donde la gente frena se desplaza en sentido contrario a la marcha, a unos quince kilómetros por hora. Por eso un conductor atraviesa el atasco, sale de él y no ve nunca qué lo provocaba: ya no está ahí.\n\nLa densidad es lo que decide si la onda se amortigua o crece. Con pocos coches, cada frenazo se diluye. Por encima de cierto umbral, cada uno se amplifica. De ahí la recomendación de dejar hueco y frenar lo menos posible: no es cortesía, es lo que impide que la onda arranque.",
+      "preguntas": [
+        {
+          "q": "¿Qué provoca un atasco sin accidente ni obra?",
+          "opciones": [
+            "Una reacción en cadena de frenazos",
+            "Un exceso de carriles",
+            "El mal estado del asfalto",
+            "Un fallo en los semáforos"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Hacia dónde viaja la onda de frenado?",
+          "opciones": [
+            "Hacia atrás, en sentido contrario a la marcha",
+            "Hacia delante, con los coches",
+            "Se queda fija en el mismo punto",
+            "Se reparte hacia los dos lados"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué el conductor no ve nunca la causa?",
+          "opciones": [
+            "Porque el punto de frenado ya se ha desplazado hacia atrás",
+            "Porque la causa se retira antes de que llegue",
+            "Porque ocurre siempre de noche",
+            "Porque la causa está en otro carril"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué decide si la onda crece o se amortigua?",
+          "opciones": [
+            "La densidad de coches",
+            "La velocidad máxima permitida",
+            "El número de carriles",
+            "La hora del día"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "foto",
+      "titulo": "La primera foto necesitó un día entero",
+      "texto": "La cámara es mucho más antigua que la fotografía. La cámara oscura, una caja con un agujero diminuto que proyecta la imagen invertida del exterior sobre la pared opuesta, se conocía desde hacía siglos y los pintores la usaban para calcar perspectivas. El problema nunca fue formar la imagen: era retenerla.\n\nTambién se sabía que ciertas sales de plata se oscurecen con la luz. Juntar las dos ideas parece inmediato, y sin embargo faltaba la parte difícil. Una imagen que se forma con luz sigue formándose mientras haya luz, así que al sacarla de la cámara seguía oscureciéndose hasta volverse una mancha uniforme. Hacía falta detener la reacción.\n\nLa primera imagen conservada, de Nicéphore Niépce, es de los años veinte del siglo diecinueve. Usó un betún que se endurecía con la luz y necesitó una exposición larguísima, de muchas horas. En la vista desde su ventana, el sol se movió tanto durante la toma que los edificios aparecen iluminados por los dos lados a la vez.\n\nEl salto llegó con el fijado: lavar la placa con una sustancia que arrastra las sales que no habían reaccionado. Lo que queda ya no es sensible, y la imagen se queda quieta. A partir de ahí, el resto del siglo fue una carrera por bajar los tiempos, de horas a minutos y de minutos a fracciones de segundo.",
+      "preguntas": [
+        {
+          "q": "¿Cuál era el verdadero problema antes de la fotografía?",
+          "opciones": [
+            "Retener la imagen, no formarla",
+            "Construir una lente suficientemente buena",
+            "Encontrar una caja que no dejara pasar luz",
+            "Fabricar papel liso"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué le pasaba a una imagen sin fijar?",
+          "opciones": [
+            "Seguía oscureciéndose hasta volverse una mancha",
+            "Se borraba por completo",
+            "Cambiaba de color pero se conservaba",
+            "Se invertía al sacarla de la cámara"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué se nota en la primera imagen conservada?",
+          "opciones": [
+            "Los edificios parecen iluminados por los dos lados",
+            "Las personas salen movidas",
+            "El cielo aparece completamente negro",
+            "La imagen está invertida"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿En qué consiste el fijado?",
+          "opciones": [
+            "En lavar la placa para arrastrar las sales que no reaccionaron",
+            "En calentar la placa hasta endurecerla",
+            "En cubrir la imagen con una capa de betún",
+            "En exponerla una segunda vez"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "penicilina",
+      "titulo": "Un descubrimiento que esperó doce años",
+      "texto": "La historia conocida es la del accidente. En mil novecientos veintiocho, Alexander Fleming volvió de vacaciones y encontró una de sus placas de cultivo contaminada por un moho. Alrededor de la mancha verde, las bacterias habían desaparecido. Fleming publicó el hallazgo y lo dejó ahí.\n\nLo que se cuenta menos es que el descubrimiento no sirvió de nada durante más de una década. Fleming no consiguió aislar la sustancia activa en cantidad ni en estado estable. El moho producía muy poco, el extracto se degradaba enseguida y él no era químico. Su artículo pasó bastante desapercibido.\n\nEl trabajo decisivo lo hizo un equipo de Oxford a finales de los años treinta, con Howard Florey y Ernst Chain al frente. Ellos resolvieron el problema que Fleming no pudo: purificar la penicilina y demostrar en animales, primero, y en personas después, que curaba infecciones mortales. En su primer ensayo clínico la cantidad disponible era tan escasa que recuperaban el fármaco de la orina del paciente para volver a administrarlo.\n\nLo que convirtió la penicilina en medicina de masas fue la producción industrial, desarrollada en Estados Unidos durante la guerra. Se buscaron cepas más productivas y se pasó de frascos de laboratorio a tanques de fermentación. El descubrimiento fue un accidente; el medicamento fue una obra de ingeniería.",
+      "preguntas": [
+        {
+          "q": "¿Qué encontró Fleming en su placa?",
+          "opciones": [
+            "Un moho con las bacterias desaparecidas a su alrededor",
+            "Un cultivo de bacterias más denso",
+            "Una placa completamente seca",
+            "Dos mohos distintos compitiendo"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué el hallazgo no sirvió durante años?",
+          "opciones": [
+            "Porque no logró aislar la sustancia en cantidad ni estable",
+            "Porque nadie creyó su publicación",
+            "Porque el moho resultó tóxico",
+            "Porque perdió la placa original"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué aportó el equipo de Oxford?",
+          "opciones": [
+            "Purificar la penicilina y probar que curaba",
+            "Descubrir el moho por segunda vez",
+            "Construir los primeros tanques industriales",
+            "Encontrar una bacteria resistente"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué hicieron en el primer ensayo por falta de fármaco?",
+          "opciones": [
+            "Recuperarlo de la orina del paciente",
+            "Diluirlo en agua esterilizada",
+            "Tratar a un solo paciente por semana",
+            "Sustituirlo por otro moho"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "cebolla",
+      "titulo": "La cebolla se defiende cuando la cortas",
+      "texto": "Una cebolla entera no huele casi a nada ni hace llorar a nadie. El efecto aparece en el momento del corte, y eso ya dice bastante: no es una sustancia que esté ahí esperando, sino una reacción que empieza cuando se rompen las células.\n\nDentro de la cebolla hay dos cosas guardadas por separado. Por un lado, unos compuestos de azufre que la planta acumula del suelo. Por otro, unas enzimas encerradas en compartimentos distintos. Mientras la cebolla está intacta, no se tocan. El cuchillo rompe esa separación y las pone en contacto.\n\nLa reacción produce un gas volátil que sube hacia los ojos. Al llegar a la película de líquido que los cubre, forma una pequeña cantidad de ácido sulfúrico muy diluido. El ojo detecta la irritación y responde con lo único que sabe hacer: fabricar lágrimas para lavarla.\n\nLa función de todo esto no tiene nada que ver con nosotros. Es una defensa contra animales que mordisquean bulbos. Para la planta, el ataque y la respuesta ocurren en el mismo instante. De ahí salen también los trucos caseros que funcionan: enfriar la cebolla frena la reacción, cortar bajo un chorro de agua se lleva el gas, y un cuchillo afilado rompe menos células que uno romo.",
+      "preguntas": [
+        {
+          "q": "¿Por qué una cebolla entera no hace llorar?",
+          "opciones": [
+            "Porque la reacción empieza al romperse las células",
+            "Porque el gas pesa demasiado",
+            "Porque la piel exterior lo retiene",
+            "Porque hace falta calor para liberarlo"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué hay guardado por separado dentro de la cebolla?",
+          "opciones": [
+            "Compuestos de azufre y enzimas",
+            "Agua y aceites esenciales",
+            "Azúcares y ácidos",
+            "Dos tipos de gas"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué se forma al llegar el gas a los ojos?",
+          "opciones": [
+            "Ácido sulfúrico muy diluido",
+            "Una sal de azufre sólida",
+            "Un vapor de amoniaco",
+            "Una capa de grasa"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Para qué sirve este mecanismo a la planta?",
+          "opciones": [
+            "Para defenderse de animales que mordisquean el bulbo",
+            "Para atraer insectos polinizadores",
+            "Para conservar el agua del bulbo",
+            "Para competir con otras plantas"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "arcoiris",
+      "titulo": "Cada uno ve su propio arcoíris",
+      "texto": "Un arcoíris no está en ningún sitio. No es un objeto colgado en el cielo a cierta distancia, sino una dirección desde la que te llega luz. Por eso no te puedes acercar a uno, y por eso dos personas que miran el mismo cielo están viendo, en rigor, dos arcoíris distintos formados por gotas distintas.\n\nLo que ocurre dentro de cada gota es siempre lo mismo. La luz entra, se desvía al pasar del aire al agua, rebota en la pared interior del fondo y vuelve a salir desviándose otra vez. Cada color se desvía un poco diferente, así que salen separados.\n\nLa geometría es la parte que explica la forma. La luz sale de la gota concentrada alrededor de un ángulo muy concreto, unos cuarenta y dos grados respecto a la dirección por la que entró. Solo ves color en las gotas que están justo en esa dirección desde tus ojos. El conjunto de esas direcciones forma un cono, y el cono recortado contra la lluvia se ve como un arco.\n\nDe ahí se deducen dos cosas que cualquiera puede comprobar. El sol siempre está detrás de ti cuando ves un arcoíris. Y si pudieras mirar desde arriba, sin el suelo de por medio, no verías un arco: verías un círculo completo.",
+      "preguntas": [
+        {
+          "q": "Según el texto, ¿qué es un arcoíris?",
+          "opciones": [
+            "Una dirección desde la que llega luz, no un objeto",
+            "Una nube de gotas a cierta distancia",
+            "Un reflejo en la capa alta de la atmósfera",
+            "Una sombra coloreada del sol"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué le pasa a la luz dentro de cada gota?",
+          "opciones": [
+            "Entra, se desvía, rebota en el fondo y sale desviada otra vez",
+            "Se absorbe y se vuelve a emitir",
+            "Atraviesa la gota en línea recta",
+            "Rebota varias veces hasta perder intensidad"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿A qué ángulo aproximado sale concentrada la luz?",
+          "opciones": [
+            "Unos cuarenta y dos grados",
+            "Unos noventa grados",
+            "Unos quince grados",
+            "Unos sesenta grados"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué se vería sin el suelo de por medio?",
+          "opciones": [
+            "Un círculo completo",
+            "Dos arcos paralelos",
+            "Una franja recta de colores",
+            "El mismo arco pero invertido"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "ascensor",
+      "titulo": "El invento no fue el ascensor, fue el freno",
+      "texto": "Subir cargas con una plataforma y una cuerda es una idea antiquísima. Había montacargas en fábricas y almacenes mucho antes de que existieran los edificios altos. Lo que no había era nadie dispuesto a subirse. Si la cuerda se rompía, la plataforma caía y no había nada que lo impidiera.\n\nElisha Otis no inventó el ascensor. Inventó lo que pasa cuando falla. Su mecanismo usaba la propia tensión de la cuerda para mantener replegados unos trinquetes; si la cuerda se soltaba, un muelle liberaba esos trinquetes y estos se clavaban en unas guías dentadas de los laterales. La plataforma quedaba sujeta en el acto.\n\nLa demostración que lo hizo famoso fue en la feria de Nueva York de mil ochocientos cincuenta y cuatro. Otis se subió a una plataforma elevada delante del público y ordenó cortar la cuerda con un hacha. La plataforma cayó unos centímetros y se detuvo. El invento no se explicó: se enseñó.\n\nLa consecuencia fue urbana. Hasta entonces las plantas altas eran las baratas, porque había que subir andando, y los edificios no pasaban de unos pocos pisos. Con un ascensor en el que fiarse, la altura dejó de ser un castigo y pasó a ser un lujo. El rascacielos necesitó acero, pero antes necesitó este freno.",
+      "preguntas": [
+        {
+          "q": "¿Qué faltaba antes de Otis?",
+          "opciones": [
+            "Una forma segura de que no cayera al romperse la cuerda",
+            "Una cuerda lo bastante larga",
+            "Un motor capaz de subir la plataforma",
+            "Edificios altos donde instalarlo"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cómo funcionaba su mecanismo?",
+          "opciones": [
+            "La tensión de la cuerda mantenía replegados unos trinquetes",
+            "Un contrapeso frenaba la caída poco a poco",
+            "Un cojín de aire amortiguaba el golpe",
+            "Un segundo cable sostenía la plataforma"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué hizo Otis en la feria de Nueva York?",
+          "opciones": [
+            "Ordenó cortar la cuerda con él subido",
+            "Subió el ascensor más alto que nadie",
+            "Mostró el mecanismo desmontado",
+            "Compitió con otro fabricante"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué cambió en los edificios?",
+          "opciones": [
+            "Las plantas altas pasaron de baratas a caras",
+            "Se pudieron construir sótanos más profundos",
+            "Las escaleras desaparecieron de los planos",
+            "Los edificios se hicieron más anchos"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "tambora",
+      "titulo": "El año sin verano",
+      "texto": "En abril de mil ochocientos quince, el volcán Tambora, en Indonesia, tuvo la erupción más grande registrada por escrito. Expulsó una cantidad enorme de material y mató a decenas de miles de personas en la zona. Pero el efecto que llegó más lejos no fue la ceniza, sino un gas.\n\nLa erupción inyectó dióxido de azufre en la estratosfera, muy por encima de donde se forman las nubes y llueve. Allí arriba no hay lluvia que lo lave, así que ese azufre se convirtió en una fina niebla de partículas que los vientos repartieron por todo el planeta. Esa capa reflejó parte de la luz del sol de vuelta al espacio.\n\nEl resultado se notó al año siguiente, a medio mundo de distancia. Mil ochocientos dieciséis se conoce como el año sin verano. Nevó en junio en Nueva Inglaterra, las cosechas se perdieron en Europa y en Norteamérica, el precio del grano se disparó y hubo hambre y disturbios en varios países.\n\nQuedan rastros culturales. Aquel verano frío y lluvioso encerró a un grupo de amigos en una casa junto a un lago suizo, y de aquellas tardes salió Frankenstein. La falta de avena encareció los caballos, y hay quien relaciona ese encarecimiento con los primeros intentos de fabricar un vehículo de dos ruedas a pedales.",
+      "preguntas": [
+        {
+          "q": "¿Qué efecto del Tambora llegó más lejos?",
+          "opciones": [
+            "El dióxido de azufre inyectado en la estratosfera",
+            "La ceniza que cubrió los campos",
+            "El maremoto que siguió a la erupción",
+            "El calor liberado por la lava"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué el azufre permaneció tanto tiempo arriba?",
+          "opciones": [
+            "Porque en la estratosfera no hay lluvia que lo lave",
+            "Porque el gas era más pesado que el aire",
+            "Porque quedó atrapado entre dos nubes",
+            "Porque el volcán siguió emitiéndolo años"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué ocurrió en mil ochocientos dieciséis?",
+          "opciones": [
+            "Nevó en junio y se perdieron las cosechas",
+            "Hubo una segunda erupción mayor",
+            "Subió la temperatura media del planeta",
+            "Se secaron los ríos de Europa"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué obra se escribió aquel verano?",
+          "opciones": [
+            "Frankenstein",
+            "Drácula",
+            "Moby Dick",
+            "Los miserables"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "anestesia",
+      "titulo": "Antes de la anestesia, el mérito era la velocidad",
+      "texto": "Hasta mediados del siglo diecinueve, operar significaba hacerlo con el paciente despierto. Se le sujetaba entre varias personas y se procuraba terminar cuanto antes. Un buen cirujano era, sobre todo, un cirujano rápido: hay amputaciones documentadas de menos de un minuto. La prisa no era presunción, era compasión.\n\nEsa limitación decidía qué se podía operar. Nadie abría el abdomen ni el pecho, porque no existía manera de mantener a una persona quieta el tiempo necesario. La cirugía se quedaba en la superficie y en los miembros, y la mayoría de las dolencias internas no tenían tratamiento posible.\n\nEl éter se conocía desde hacía siglos, y sus efectos también. En algunos ambientes se inhalaba por diversión. Durante décadas nadie unió aquel efecto con la sala de operaciones, pese a tener las dos piezas a la vista. La demostración pública que cambió las cosas fue en Boston, en mil ochocientos cuarenta y seis.\n\nLo que vino después no fue solo alivio. Al desaparecer el límite de tiempo, se pudo operar despacio y con cuidado, y eso abrió el interior del cuerpo. También dejó al descubierto el problema siguiente: ahora los pacientes sobrevivían a la operación y morían de infección días más tarde. La antisepsia llegó poco después, y las dos juntas convirtieron la cirugía en otra cosa.",
+      "preguntas": [
+        {
+          "q": "¿Qué se valoraba en un cirujano antes de la anestesia?",
+          "opciones": [
+            "La velocidad",
+            "La precisión del corte",
+            "La limpieza del instrumental",
+            "La fuerza física"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué consecuencia tenía esa limitación?",
+          "opciones": [
+            "No se podía operar el interior del cuerpo",
+            "Solo se operaba de noche",
+            "Las operaciones se hacían por partes",
+            "Se operaba únicamente a jóvenes"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué se sabía del éter antes de usarlo en cirugía?",
+          "opciones": [
+            "Sus efectos se conocían y se inhalaba por diversión",
+            "Se creía que era venenoso",
+            "Acababa de descubrirse ese mismo año",
+            "Se usaba solo como disolvente"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué problema quedó al descubierto después?",
+          "opciones": [
+            "Las infecciones posteriores a la operación",
+            "La falta de cirujanos formados",
+            "El coste del éter",
+            "La dificultad para dosificarlo"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "frio",
+      "titulo": "La cadena de frío es una red de confianza",
+      "texto": "Enfriar un alimento no mata lo que hay dentro. Solo lo ralentiza. Las bacterias siguen vivas, siguen presentes y siguen capaces de multiplicarse; lo único que hace el frío es bajar el ritmo al que lo hacen. Por eso la refrigeración retrasa el deterioro pero no lo cancela, y por eso un producto que se ha calentado y vuelto a enfriar no vuelve al punto de partida.\n\nEsa es la idea detrás de la cadena de frío. No basta con que un alimento esté frío al salir de la fábrica y frío al llegar a tu casa. Tiene que haber estado frío todo el tiempo intermedio: en el camión, en el almacén, en el expositor del supermercado y en el trayecto de vuelta. Cada tramo en que la temperatura sube añade un avance que ya no se deshace.\n\nLo exigente del asunto es que el fallo no se ve. Un congelado que pasó cuatro horas a temperatura ambiente y luego volvió al congelador tiene el mismo aspecto que uno que nunca se descongeló. A veces quedan pistas, como cristales de hielo grandes o una capa de escarcha dentro del envase, pero no siempre.\n\nLa misma lógica vale para las vacunas, donde el margen es todavía más estrecho. Y explica una recomendación corriente: dejar los congelados para el final de la compra y no romper el trayecto de vuelta.",
+      "preguntas": [
+        {
+          "q": "¿Qué hace el frío con las bacterias?",
+          "opciones": [
+            "Ralentiza su multiplicación sin matarlas",
+            "Las elimina por completo",
+            "Las vuelve inofensivas",
+            "Impide que lleguen al alimento"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué exige la cadena de frío?",
+          "opciones": [
+            "Que el alimento esté frío en todo el trayecto, sin interrupciones",
+            "Que se enfríe al salir de fábrica y al llegar a casa",
+            "Que se congele dos veces",
+            "Que se mantenga siempre por debajo de cero"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué es difícil detectar un fallo?",
+          "opciones": [
+            "Porque el producto conserva el mismo aspecto",
+            "Porque el olor tarda semanas en cambiar",
+            "Porque los envases son opacos",
+            "Porque la etiqueta no indica la temperatura"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué pista puede delatar una descongelación previa?",
+          "opciones": [
+            "Cristales de hielo grandes o escarcha en el envase",
+            "Un envase más ligero",
+            "Un color más intenso",
+            "La fecha de caducidad borrosa"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "euskera",
+      "titulo": "Una lengua sin parientes conocidos",
+      "texto": "Casi todas las lenguas de Europa son primas entre sí. El castellano, el inglés, el ruso, el griego y el persa descienden de una lengua común que nadie llegó a escribir, reconstruida por comparación a partir de sus descendientes. La familia se llama indoeuropea y cubre el continente casi entero.\n\nCasi. En un rincón entre España y Francia se habla el euskera, y no encaja. No es que sea una rama lejana: es que no se le ha encontrado ningún pariente, ni en Europa ni fuera de ella. A una lengua así se la llama aislada, y el euskera es el único caso en Europa occidental.\n\nHubo muchos intentos de emparentarlo. Se propuso el georgiano, las lenguas bereberes, lenguas del Cáucaso y varias más. Ninguna propuesta resistió el examen detallado. Las semejanzas que se encontraban eran pocas, dispersas y compatibles con el azar, que es justo lo que no debe pasar cuando dos lenguas son parientes de verdad.\n\nLa explicación más aceptada es que el euskera estaba allí antes. Sería el superviviente de una capa lingüística anterior a la llegada de las lenguas indoeuropeas, una capa que en el resto del continente quedó sustituida. No es una lengua rara: es la que queda de lo que había.",
+      "preguntas": [
+        {
+          "q": "¿Qué tienen en común el castellano, el inglés y el persa?",
+          "opciones": [
+            "Descienden de una lengua común reconstruida",
+            "Comparten el mismo alfabeto",
+            "Se escribieron por primera vez a la vez",
+            "Nacieron todas en Europa"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué significa que una lengua sea aislada?",
+          "opciones": [
+            "Que no se le conoce ningún pariente",
+            "Que se habla en una zona montañosa",
+            "Que tiene muy pocos hablantes",
+            "Que no se escribe"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué pasó con los intentos de emparentar el euskera?",
+          "opciones": [
+            "Ninguno resistió el examen detallado",
+            "Se confirmó su parentesco con el georgiano",
+            "Se demostró que viene del bereber",
+            "Se dejaron de intentar en el siglo diecinueve"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuál es la explicación más aceptada?",
+          "opciones": [
+            "Que es el superviviente de una capa anterior a las lenguas indoeuropeas",
+            "Que llegó por mar desde el Cáucaso",
+            "Que se formó mezclando varias lenguas vecinas",
+            "Que se inventó para diferenciarse de los vecinos"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "azucar",
+      "titulo": "El azúcar conserva porque deshidrata",
+      "texto": "Una mermelada abierta aguanta semanas fuera de la nevera. No lleva conservantes añadidos y, sin embargo, los microbios no prosperan en ella. El motivo no es que el azúcar los envenene. Es que les quita el agua.\n\nTodo microorganismo necesita agua líquida disponible para vivir. Cuando disuelves mucho azúcar en poca agua, las moléculas de azúcar retienen esas moléculas de agua y dejan muy poca libre. Para una bacteria rodeada de ese jarabe, el resultado es paradójico: está sumergida en líquido y aun así se deshidrata, porque el agua tiende a salir de su interior hacia el medio más concentrado.\n\nLa sal funciona igual, y por eso el bacalao salado, el jamón curado y la mermelada responden al mismo principio con ingredientes distintos. La miel lleva la idea al extremo: es tan concentrada que se conserva prácticamente sin límite, y se han encontrado tarros en tumbas antiguas todavía en buen estado.\n\nHay una condición importante. La protección depende de mantener la concentración alta. Si una mermelada se diluye, si se forma agua condensada en la superficie bajo la tapa o si se guarda húmeda, aparece una zona con agua disponible, y ahí sí crece moho. El conservante no está en el tarro: está en la proporción.",
+      "preguntas": [
+        {
+          "q": "¿Por qué el azúcar conserva los alimentos?",
+          "opciones": [
+            "Porque deja muy poca agua disponible para los microbios",
+            "Porque envenena las bacterias",
+            "Porque forma una capa impermeable",
+            "Porque baja la temperatura del alimento"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué le pasa a una bacteria rodeada de jarabe?",
+          "opciones": [
+            "Se deshidrata aunque esté sumergida en líquido",
+            "Absorbe azúcar y se multiplica",
+            "Se vuelve más resistente al calor",
+            "Deja de moverse pero sigue igual"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué otro ingrediente usa el mismo principio?",
+          "opciones": [
+            "La sal",
+            "El vinagre",
+            "El aceite",
+            "El alcohol"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuándo falla la protección?",
+          "opciones": [
+            "Cuando aparece una zona con agua disponible",
+            "Cuando el tarro se guarda en la nevera",
+            "Cuando pasa más de un año",
+            "Cuando el azúcar cristaliza"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "cuneiforme",
+      "titulo": "La escritura nació para llevar cuentas",
+      "texto": "La imagen romántica sitúa el origen de la escritura en el deseo de contar historias o de honrar a los dioses. Los documentos más antiguos que se conservan dicen otra cosa. Son listas: tantas medidas de cebada, tantas ovejas, tantas jarras de aceite, y el nombre de quien responde por ellas.\n\nAntes de la escritura hubo un sistema de fichas de arcilla. Cada ficha, con su forma, representaba una mercancía y una cantidad. Para cerrar un envío, las fichas se metían dentro de una bola hueca de arcilla que se sellaba, de modo que nadie pudiera cambiarlas por el camino. El problema evidente era que, una vez sellada, no se podía ver el contenido sin romperla.\n\nLa solución fue marcar por fuera la forma de las fichas que iban dentro. Y una vez que las marcas exteriores decían todo lo necesario, las fichas sobraban. Quedó la tablilla, con los signos impresos sobre la arcilla blanda mediante una caña de punta triangular. De ahí el nombre de cuneiforme, que significa en forma de cuña.\n\nLa literatura llegó mucho después, y llegó encima de un sistema que se había construido para inventariar graneros. Las primeras tablillas no las escribieron poetas, sino contables.",
+      "preguntas": [
+        {
+          "q": "¿Qué contienen los documentos escritos más antiguos?",
+          "opciones": [
+            "Listas de mercancías y cantidades",
+            "Himnos a los dioses",
+            "Relatos de batallas",
+            "Leyes y castigos"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Para qué servían las bolas huecas de arcilla?",
+          "opciones": [
+            "Para sellar las fichas de un envío y que nadie las cambiara",
+            "Para transportar grano en pequeñas cantidades",
+            "Para enseñar a contar a los niños",
+            "Para marcar los límites de un campo"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuál era el problema de esas bolas?",
+          "opciones": [
+            "No se podía ver el contenido sin romperlas",
+            "Se rompían con facilidad",
+            "Pesaban demasiado",
+            "No cabían suficientes fichas"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué significa cuneiforme?",
+          "opciones": [
+            "En forma de cuña",
+            "Escrito en arcilla",
+            "Signos de contabilidad",
+            "Escritura sagrada"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "cesar",
+      "titulo": "El cifrado más antiguo y por qué cae enseguida",
+      "texto": "El cifrado del César consiste en desplazar cada letra un número fijo de posiciones en el alfabeto. Con un desplazamiento de tres, la a se escribe d, la b se escribe e y así con todas. Quien conoce el número deshace el proceso restando. Es simple, rápido y, durante un tiempo, fue suficiente.\n\nSu debilidad es doble. Primero, hay muy pocas claves posibles: tantas como letras tiene el alfabeto. Probarlas todas a mano lleva unos minutos, y una de las veintisiete devuelve texto legible.\n\nLa segunda debilidad es más interesante, porque también afecta a cifrados mucho más elaborados. Cada letra siempre se sustituye por la misma, así que las frecuencias se conservan. En castellano, la e y la a son con diferencia las letras más usadas. Si en un texto cifrado la letra más repetida es la h, lo más probable es que la h sea una e, y de ahí sale el desplazamiento entero.\n\nEse análisis de frecuencias se describió en Bagdad en el siglo noveno, y dejó obsoletos de golpe todos los cifrados de sustitución simple. La lección que quedó vale todavía: un cifrado que conserva la estructura estadística del mensaje acaba delatándolo, por complicada que parezca la sustitución.",
+      "preguntas": [
+        {
+          "q": "¿En qué consiste el cifrado del César?",
+          "opciones": [
+            "En desplazar cada letra un número fijo de posiciones",
+            "En cambiar el orden de las palabras",
+            "En sustituir cada letra por un símbolo distinto cada vez",
+            "En escribir el texto al revés"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Cuál es su primera debilidad?",
+          "opciones": [
+            "Hay muy pocas claves posibles",
+            "Es muy lento de aplicar",
+            "Requiere una tabla complicada",
+            "Solo funciona con textos cortos"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Por qué funciona el análisis de frecuencias?",
+          "opciones": [
+            "Porque cada letra se sustituye siempre por la misma",
+            "Porque el alfabeto tiene pocas letras",
+            "Porque los mensajes suelen ser cortos",
+            "Porque las palabras mantienen su longitud"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Dónde se describió el análisis de frecuencias?",
+          "opciones": [
+            "En Bagdad, en el siglo noveno",
+            "En Roma, en tiempos de César",
+            "En Italia, durante el Renacimiento",
+            "En Inglaterra, en el siglo diecinueve"
+          ],
+          "correcta": 0
+        }
+      ]
+    },
+    {
+      "id": "huellas",
+      "titulo": "Las huellas sirven, pero no como en las películas",
+      "texto": "Las crestas de las yemas de los dedos se forman antes de nacer, a partir de la tensión entre capas de piel que crecen a ritmos distintos. El patrón depende de la genética, pero también de la posición exacta del feto y de la presión del líquido que lo rodea. Por eso dos gemelos idénticos, con el mismo ADN, tienen huellas distintas.\n\nEl patrón no cambia con los años. Si te quemas o te cortas superficialmente, la piel se regenera con el mismo dibujo, porque la información está en una capa profunda. Esa estabilidad es lo que hizo de la huella un identificador útil mucho antes de que existiera el análisis de ADN.\n\nLa parte que las películas simplifican es la comparación. En la práctica no se compara un dibujo entero contra otro. Se localizan puntos característicos, llamados minucias, donde una cresta termina o se bifurca, y se comprueba cuántos coinciden y en qué posición relativa. Una huella dejada en una escena suele ser parcial, borrosa y deformada por la presión.\n\nDe ahí que el resultado no sea el acierto instantáneo del cine. Un sistema automático devuelve una lista de candidatos ordenada por parecido, y la decisión final la toma una persona comparando a mano. Es una ayuda muy buena, no un veredicto automático.",
+      "preguntas": [
+        {
+          "q": "¿Por qué dos gemelos idénticos tienen huellas distintas?",
+          "opciones": [
+            "Porque influyen la posición del feto y la presión del líquido",
+            "Porque su ADN no es exactamente igual",
+            "Porque las huellas se forman después de nacer",
+            "Porque cambian durante la infancia"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué pasa si te cortas superficialmente la yema?",
+          "opciones": [
+            "La piel se regenera con el mismo dibujo",
+            "Queda una cicatriz que altera el patrón",
+            "El patrón se invierte",
+            "La zona pierde las crestas para siempre"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué son las minucias?",
+          "opciones": [
+            "Puntos donde una cresta termina o se bifurca",
+            "Las crestas más anchas del dibujo",
+            "Los poros de la piel",
+            "Las zonas borrosas de una huella"
+          ],
+          "correcta": 0
+        },
+        {
+          "q": "¿Qué devuelve un sistema automático?",
+          "opciones": [
+            "Una lista de candidatos que revisa una persona",
+            "Una identificación única e inmediata",
+            "Un porcentaje exacto de coincidencia",
+            "La huella completa reconstruida"
+          ],
+          "correcta": 0
+        }
+      ]
     }
-   ]
-  },
-  {
-   "id": "memoria",
-   "titulo": "La memoria no graba, reconstruye",
-   "texto": "Solemos imaginar la memoria como un archivo: guardas algo y despues lo sacas tal cual. La evidencia apunta a otra cosa. Cada vez que recuerdas un episodio, el cerebro lo vuelve a armar a partir de piezas sueltas, y el resultado queda otra vez guardado, ya modificado por el momento presente.\n\nEso explica un fenomeno incomodo. Los recuerdos que mas repites son tambien los que mas se han deformado, porque cada repeticion es una reescritura. Un recuerdo que no tocas en veinte anos puede conservarse mas fiel que uno que cuentas cada Navidad.\n\nEn los anos setenta se hicieron experimentos que mostraban lo facil que es meter detalles falsos. A unas personas se les enseno un video de un choque de coches. A la mitad se les pregunto a que velocidad iban los coches cuando se tocaron, y a la otra mitad cuando se estrellaron. Una semana despues se les pregunto si habian visto cristales rotos en el video. No habia ningun cristal roto. Los del grupo del verbo estrellarse dijeron que si mucho mas a menudo.\n\nLa palabra de la pregunta se habia colado dentro del recuerdo. Esto no significa que la memoria sea inservible: funciona bastante bien para lo que necesitamos casi siempre. Significa que su trabajo no es conservar, sino dar sentido. Y dar sentido implica rellenar huecos con lo que parece razonable, sin avisar de que se esta rellenando.",
-   "preguntas": [
-    {
-     "q": "Que pasa cada vez que recuerdas algo, segun el texto?",
-     "opciones": [
-      "Se vuelve a armar y se guarda ya modificado",
-      "Se copia identico a un archivo nuevo",
-      "Se borra un poco y se pierde detalle",
-      "Se traslada a otra zona del cerebro"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que recuerdo puede conservarse mas fiel?",
-     "opciones": [
-      "El que no has tocado en veinte anos",
-      "El que cuentas cada Navidad",
-      "El mas emocionante",
-      "El mas reciente"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que cambiaba entre los dos grupos del experimento del video?",
-     "opciones": [
-      "El verbo de la pregunta: tocarse o estrellarse",
-      "La duracion del video",
-      "El tiempo que pasaba antes de preguntar",
-      "El numero de coches que aparecian"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Cual es, segun el texto, el trabajo de la memoria?",
-     "opciones": [
-      "Dar sentido, no conservar",
-      "Conservar con la maxima fidelidad",
-      "Ordenar los hechos por fechas",
-      "Descartar lo que no sirve"
-     ],
-     "correcta": 0
-    }
-   ]
-  },
-  {
-   "id": "cero",
-   "titulo": "El cero tardo en llegar",
-   "texto": "Durante siglos se pudo contar y comerciar sin tener un simbolo para la nada. Los romanos manejaron un imperio entero con un sistema de numeracion que no incluia el cero. Para ellos un numero era una cantidad de cosas, y cero cosas no era una cantidad: era la ausencia de cantidad, que no hacia falta escribir.\n\nEl problema aparece cuando quieres escribir numeros grandes de forma compacta. En un sistema posicional, donde la posicion de cada cifra dice lo que vale, necesitas una marca que diga esta posicion esta vacia. Sin ella no puedes distinguir 105 de 15. Los babilonios usaron un hueco, y despues dos cunas inclinadas, pero solo en medio de un numero, nunca al final.\n\nEl paso decisivo se dio en la India. Hacia el siglo VII, el matematico Brahmagupta no solo uso el cero como marca de posicion, sino que lo trato como un numero con derecho propio y escribio reglas para operar con el: que pasa al sumarle algo, al restarlo, al multiplicarlo. Se equivoco con la division, un problema que seguiria abierto mucho tiempo.\n\nDe la India el cero viajo al mundo arabe y de ahi a Europa, donde tardo en aceptarse. Algunas ciudades italianas llegaron a prohibir las cifras arabes en los libros de contabilidad, con el argumento de que eran faciles de falsificar: un cero se convierte en un seis con un trazo. Los comerciantes las usaron igual, porque calcular con ellas era incomparablemente mas rapido.",
-   "preguntas": [
-    {
-     "q": "Por que los romanos no necesitaban el cero?",
-     "opciones": [
-      "Porque para ellos un numero era una cantidad de cosas",
-      "Porque no sabian multiplicar",
-      "Porque usaban abaco para todo",
-      "Porque su imperio era pequeno"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que limitacion tenia el cero de los babilonios?",
-     "opciones": [
-      "Solo lo usaban en medio de un numero, nunca al final",
-      "Solo lo usaban para numeros pares",
-      "Solo lo usaban los sacerdotes",
-      "Lo escribian con tres cunas"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que aporto Brahmagupta?",
-     "opciones": [
-      "Tratarlo como numero y dar reglas para operar con el",
-      "Inventar el simbolo redondo",
-      "Llevarlo al mundo arabe",
-      "Demostrar que no se puede dividir por cero"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Con que argumento se prohibieron las cifras arabes en algunas ciudades italianas?",
-     "opciones": [
-      "Que eran faciles de falsificar",
-      "Que venian del extranjero",
-      "Que eran mas lentas de escribir",
-      "Que los contables no sabian leerlas"
-     ],
-     "correcta": 0
-    }
-   ]
-  },
-  {
-   "id": "aves",
-   "titulo": "Como encuentran el camino las aves",
-   "texto": "Un charran artico pasa el verano en el Artico y el invierno en la Antartida. Cada ano recorre unos setenta mil kilometros de ida y vuelta, y llega al mismo sitio. No lleva mapa ni ha hecho el viaje con un guia.\n\nLas aves migratorias combinan varias fuentes de informacion. La posicion del sol les da una direccion durante el dia, pero el sol se mueve, asi que necesitan un reloj interno que corrija su posicion segun la hora. De noche usan las estrellas, y en concreto el patron que gira alrededor del polo celeste, que es el unico punto fijo del cielo nocturno.\n\nTambien perciben el campo magnetico terrestre. Aqui el mecanismo es mas discutido. Una hipotesis apunta a unos cristales de magnetita en el pico. Otra, que ha ganado peso, propone que la deteccion ocurre en el ojo: ciertas moleculas de la retina reaccionan a la luz formando pares de electrones cuyo comportamiento depende del campo magnetico. Si es asi, el ave no sentiria el campo: lo veria, como una sombra superpuesta al paisaje.\n\nNinguna de estas senales basta sola. El cielo se nubla, el campo magnetico tiene anomalias locales y el reloj interno se desajusta. Lo que hace fiable la navegacion es que las aves cruzan varias fuentes y descartan la que no cuadra, igual que un marino que compara brujula, estrellas y costa antes de fiarse de un rumbo.",
-   "preguntas": [
-    {
-     "q": "Cuantos kilometros recorre cada ano el charran artico?",
-     "opciones": ["Unos setenta mil", "Unos siete mil", "Unos veinte mil", "Unos doscientos mil"],
-     "correcta": 0
-    },
-    {
-     "q": "Por que no basta con mirar el sol?",
-     "opciones": [
-      "Porque el sol se mueve y hace falta un reloj interno que corrija",
-      "Porque el sol solo se ve en verano",
-      "Porque el sol confunde a las aves jovenes",
-      "Porque el sol no indica el norte en el hemisferio sur"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que propone la hipotesis que ha ganado peso sobre el campo magnetico?",
-     "opciones": [
-      "Que la deteccion ocurre en el ojo y el ave casi lo ve",
-      "Que unos cristales del pico hacen de brujula",
-      "Que lo detectan con las plumas de la cola",
-      "Que lo aprenden de otras aves"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que hace fiable la navegacion, segun el texto?",
-     "opciones": [
-      "Cruzar varias fuentes y descartar la que no cuadra",
-      "Repetir siempre la misma ruta",
-      "Volar siempre en grupo",
-      "Volar solo con buen tiempo"
-     ],
-     "correcta": 0
-    }
-   ]
-  },
-  {
-   "id": "vidrio",
-   "titulo": "El vidrio de las catedrales",
-   "texto": "Circula desde hace decadas una idea bonita y falsa: que el vidrio es un liquido que fluye muy despacio, y que por eso los vitrales de las catedrales son mas gruesos abajo que arriba. La observacion es cierta. La explicacion no.\n\nEl vidrio es un solido amorfo. Sus atomos estan desordenados, como en un liquido, pero quietos, como en un solido. A temperatura ambiente no fluye de forma apreciable. Los calculos dan tiempos muchisimo mas largos que la edad del universo para que una lamina se deforme lo suficiente como para notarlo. Si el vidrio medieval hubiera fluido, el vidrio romano, mil anos mas viejo, estaria hecho un charco, y no lo esta.\n\nLa razon del grosor desigual es mucho mas prosaica. Antes de la fabricacion industrial, una de las tecnicas habituales era soplar una burbuja de vidrio, abrirla y hacerla girar hasta formar un disco plano. El disco salia mas grueso cerca del centro y mas fino en el borde. Al cortarlo en piezas, cada lamina quedaba con un lado algo mas grueso que el otro.\n\nAl montarlas, los vidrieros ponian el lado grueso abajo. Es lo sensato: asienta mejor, pesa donde tiene que pesar y encaja con menos riesgo. No todas las ventanas antiguas cumplen el patron, y se han encontrado vitrales con la parte gruesa arriba. Lo que sobrevive no es una propiedad del material, sino una costumbre de taller.",
-   "preguntas": [
-    {
-     "q": "Que tipo de material es el vidrio?",
-     "opciones": [
-      "Un solido amorfo",
-      "Un liquido muy viscoso",
-      "Un cristal ordenado",
-      "Un gel"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que argumento usa el texto contra la idea de que el vidrio fluye?",
-     "opciones": [
-      "Que el vidrio romano, mil anos mas viejo, no esta deformado",
-      "Que las catedrales son demasiado frias",
-      "Que nadie ha medido nunca un vitral",
-      "Que el vidrio moderno es distinto"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "De donde viene el grosor desigual de las laminas?",
-     "opciones": [
-      "De la tecnica de soplar y girar un disco",
-      "Del peso del plomo que las sujeta",
-      "Del calor del sol sobre la fachada",
-      "De la limpieza repetida"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que se ha encontrado en algunos vitrales antiguos?",
-     "opciones": [
-      "Que tienen la parte gruesa arriba",
-      "Que no tienen diferencia de grosor",
-      "Que fueron sustituidos en el siglo XIX",
-      "Que el plomo fluyo en lugar del vidrio"
-     ],
-     "correcta": 0
-    }
-   ]
-  },
-  {
-   "id": "sal",
-   "titulo": "Por que el mar es salado",
-   "texto": "El agua de lluvia que cae sobre la tierra no es neutra del todo: arrastra algo de dioxido de carbono del aire y se vuelve ligeramente acida. Esa acidez debil, repetida durante millones de anos, va disolviendo los minerales de las rocas por las que pasa.\n\nLos rios llevan esos minerales disueltos al mar. Un rio no sabe salado porque la concentracion es bajisima, pero el aporte no para nunca. En el mar, el agua se evapora y vuelve a la atmosfera; las sales, no. Se quedan. El oceano funciona como una olla que lleva hirviendo sin tapa desde hace mil millones de anos, donde entra agua con sal y solo sale agua.\n\nHay un segundo origen, menos conocido. En las dorsales oceanicas, donde el fondo marino se separa y sale magma, el agua se filtra por las grietas, se calienta hasta varios cientos de grados y reacciona con la roca. Vuelve a salir cargada de minerales por las chimeneas hidrotermales.\n\nQue el mar no sea cada vez mas salado, sin limite, se debe a que tambien hay salidas. Parte de la sal se deposita en el fondo, parte queda atrapada cuando se forman nuevos minerales y parte sale por el aire en forma de aerosol. Entradas y salidas llevan mucho tiempo mas o menos igualadas, asi que la salinidad del oceano es bastante estable: alrededor de treinta y cinco gramos de sales por litro.",
-   "preguntas": [
-    {
-     "q": "Por que el agua de lluvia disuelve los minerales?",
-     "opciones": [
-      "Porque arrastra dioxido de carbono y se vuelve algo acida",
-      "Porque cae con mucha fuerza",
-      "Porque esta muy fria",
-      "Porque lleva sal del mar"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que se evapora del mar y que se queda?",
-     "opciones": [
-      "Se evapora el agua y se quedan las sales",
-      "Se evaporan las sales y se queda el agua",
-      "Se evaporan los dos por igual",
-      "No se evapora nada en mar abierto"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Cual es el segundo origen de la sal que menciona el texto?",
-     "opciones": [
-      "Las chimeneas hidrotermales de las dorsales oceanicas",
-      "Los volcanes de las islas",
-      "El polvo del desierto",
-      "Los glaciares al derretirse"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Cuanta sal tiene aproximadamente un litro de agua de mar?",
-     "opciones": [
-      "Unos treinta y cinco gramos",
-      "Unos cinco gramos",
-      "Unos cien gramos",
-      "Unos trescientos gramos"
-     ],
-     "correcta": 0
-    }
-   ]
-  },
-  {
-   "id": "imprenta",
-   "titulo": "Lo que de verdad invento Gutenberg",
-   "texto": "La imprenta no empezo en Maguncia. En China se imprimia con bloques de madera tallada siglos antes, y alla por el ano mil ya se habian probado los tipos moviles de ceramica. El problema chino no era tecnico, era de alfabeto: con miles de caracteres distintos, componer una pagina suelta con piezas sueltas no compensaba frente a tallar la pagina entera.\n\nEl aporte de Gutenberg, hacia 1450, fue un sistema completo mas que un solo invento. Diseno una aleacion de plomo, estano y antimonio que funde a baja temperatura, llena bien el molde y resiste la presion sin aplastarse. Hizo un molde ajustable que permitia fundir muchas copias identicas de cada letra con la misma altura exacta, requisito sin el cual la pagina no imprime pareja. Adapto una prensa de las que se usaban para el vino. Y preparo una tinta espesa, a base de aceite, porque la tinta al agua de los copistas resbalaba sobre el metal.\n\nCada una de esas piezas existia en alguna forma. Lo que no existia era el conjunto funcionando a la vez, con la precision suficiente para producir cientos de ejemplares legibles.\n\nEl efecto tardo en verse. Los primeros libros impresos imitaban a los manuscritos, con las mismas letras y los mismos adornos, porque un libro de aspecto raro no se vendia. Pasaron decadas antes de que la imprenta dejara de disfrazarse de escritura a mano y empezara a hacer cosas que a mano no tenian sentido: tiradas grandes, ediciones corregidas, paginas numeradas, indices.",
-   "preguntas": [
-    {
-     "q": "Cual era el problema de los tipos moviles en China?",
-     "opciones": [
-      "Que con miles de caracteres no compensaba frente a tallar la pagina",
-      "Que no conocian el papel",
-      "Que la ceramica se rompia siempre",
-      "Que estaba prohibido por el emperador"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "De que era la aleacion que diseno Gutenberg?",
-     "opciones": [
-      "Plomo, estano y antimonio",
-      "Cobre, zinc y plata",
-      "Hierro y carbono",
-      "Plomo y oro"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Por que no servia la tinta de los copistas?",
-     "opciones": [
-      "Porque era al agua y resbalaba sobre el metal",
-      "Porque se secaba demasiado rapido",
-      "Porque era carisima",
-      "Porque manchaba el papel"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Por que los primeros libros impresos imitaban a los manuscritos?",
-     "opciones": [
-      "Porque un libro de aspecto raro no se vendia",
-      "Porque la tecnica no daba para mas",
-      "Porque lo exigia la iglesia",
-      "Porque los tipos solo imitaban una letra"
-     ],
-     "correcta": 0
-    }
-   ]
-  },
-  {
-   "id": "gps",
-   "titulo": "El GPS tiene que corregir el tiempo",
-   "texto": "Un receptor de GPS no mide distancias: mide tiempos. Cada satelite emite una senal que dice en que instante exacto salio. El receptor compara ese instante con su propio reloj, calcula cuanto tardo la senal en llegar y, multiplicando por la velocidad de la luz, obtiene a que distancia esta ese satelite. Con cuatro satelites queda determinada la posicion y tambien la hora.\n\nEl sistema entero depende de que los relojes vayan finisimos. La luz recorre treinta centimetros en mil millonesimas de segundo. Un error de un microsegundo en el reloj se traduce en trescientos metros de error en el suelo.\n\nAhi aparece un detalle que parece rebuscado y no lo es. Los satelites se mueven rapido respecto a nosotros, y segun la relatividad especial eso hace que sus relojes atrasen unos siete microsegundos al dia. Pero ademas estan a veinte mil kilometros de altura, donde la gravedad es mas debil, y segun la relatividad general eso hace que adelanten unos cuarenta y cinco. La suma neta es un adelanto de unos treinta y ocho microsegundos diarios.\n\nSin corregirlo, el error de posicion crecería unos diez kilometros cada dia. El sistema seria inservible en una manana. Por eso los relojes de los satelites se ajustan de fabrica para ir a una frecuencia ligeramente distinta de la nominal: puestos en orbita, con la correccion, marcan el tiempo que nos sirve aqui abajo.",
-   "preguntas": [
-    {
-     "q": "Que mide en realidad un receptor de GPS?",
-     "opciones": ["Tiempos", "Distancias", "Angulos", "Intensidad de senal"],
-     "correcta": 0
-    },
-    {
-     "q": "Cuantos satelites hacen falta para fijar posicion y hora?",
-     "opciones": ["Cuatro", "Dos", "Tres", "Seis"],
-     "correcta": 0
-    },
-    {
-     "q": "Cual es el efecto neto sobre los relojes de los satelites?",
-     "opciones": [
-      "Adelantan unos treinta y ocho microsegundos al dia",
-      "Atrasan unos siete microsegundos al dia",
-      "No hay efecto neto, se cancelan",
-      "Adelantan unos diez kilometros al dia"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Cuanto error de posicion se acumularia al dia sin corregirlo?",
-     "opciones": ["Unos diez kilometros", "Unos trescientos metros", "Unos cien metros", "Unos mil kilometros"],
-     "correcta": 0
-    }
-   ]
-  },
-  {
-   "id": "fuego",
-   "titulo": "Semillas que esperan el incendio",
-   "texto": "En varios ecosistemas del mundo hay plantas cuyas semillas no germinan hasta que pasa un incendio. No es que lo soporten: lo necesitan. Sin fuego, la semilla puede quedarse esperando en el suelo durante decadas.\n\nLos mecanismos son varios. Algunas semillas tienen una cubierta tan dura que el agua no entra; el calor la agrieta y permite la germinacion. Otras responden a sustancias quimicas del humo. Se identifico un grupo de compuestos, presentes en el humo de la vegetacion quemada, que actua como senal: basta con regar el suelo con agua que ha pasado por humo para que germinen.\n\nLa logica ecologica es clara. Despues de un incendio hay dos cosas que escasean el resto del tiempo: luz, porque las plantas altas han desaparecido, y nutrientes, porque la ceniza los deja disponibles de golpe. Una semilla que germina justo entonces se encuentra el terreno despejado. Si germinara antes, competiria con un bosque ya hecho y perderia.\n\nEsto tiene una consecuencia incomoda para la gestion del territorio. Apagar todos los incendios, siempre y cuanto antes, parece lo prudente, y a corto plazo lo es. A largo plazo, en estos ecosistemas, hace dos cosas malas a la vez: impide la regeneracion de especies que dependen del fuego, y deja que se acumule materia seca ano tras ano. Cuando por fin arde, arde con mucho mas combustible del que habria habido con incendios pequenos y frecuentes.",
-   "preguntas": [
-    {
-     "q": "Que le pasa a estas semillas si no hay incendio?",
-     "opciones": [
-      "Pueden quedarse esperando decadas en el suelo",
-      "Germinan igual pero mas debiles",
-      "Se pudren en una temporada",
-      "Las dispersa el viento a otra zona"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Como responden algunas semillas al humo?",
-     "opciones": [
-      "Unos compuestos del humo actuan como senal para germinar",
-      "El humo les quita la cubierta por abrasion",
-      "El humo las deshidrata y eso las activa",
-      "El humo atrae a los insectos que las abren"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que dos recursos abundan justo despues de un incendio?",
-     "opciones": [
-      "Luz y nutrientes de la ceniza",
-      "Agua y sombra",
-      "Insectos y materia organica",
-      "Espacio y humedad"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que problema trae apagar todos los incendios siempre?",
-     "opciones": [
-      "Impide la regeneracion y deja acumular combustible",
-      "Encarece mucho la gestion forestal",
-      "Hace que el suelo se vuelva acido",
-      "Favorece solo a las especies invasoras"
-     ],
-     "correcta": 0
-    }
-   ]
-  },
-  {
-   "id": "atencion",
-   "titulo": "La atencion no se divide, salta",
-   "texto": "Decimos que hacemos dos cosas a la vez, pero para tareas que piden atencion deliberada eso casi nunca ocurre. Lo que hace el cerebro es alternar: deja una tarea, carga la otra, trabaja un rato, y vuelve. El cambio no es gratis. Cada vez que se produce hay que reconstruir el contexto de la tarea que se retoma, y eso cuesta tiempo y precision.\n\nEn estudios de laboratorio, alternar entre dos tareas sencillas puede aumentar el tiempo total de forma notable frente a hacerlas una detras de otra. Con tareas complejas la penalizacion crece, porque el contexto que hay que recuperar es mayor.\n\nHay un efecto peor que el coste del cambio en si. Al dejar una tarea a medias, parte de la atencion se queda enganchada en ella. Al volver a la primera, todavia arrastras residuos de la segunda. Si el salto se repite muchas veces en poco rato, nunca llegas a estar del todo en ninguna de las dos.\n\nLa consecuencia practica no es moral, es de diseno. Si quieres trabajo de calidad, la palanca mas efectiva no es esforzarse mas durante el salto, sino reducir el numero de saltos: agrupar lo parecido, cerrar lo que este a medias antes de cambiar, y quitar de delante lo que invite a cambiar. Un aviso que no llega no cuesta nada resistirlo.",
-   "preguntas": [
-    {
-     "q": "Que hace el cerebro cuando creemos que hacemos dos cosas a la vez?",
-     "opciones": [
-      "Alterna entre ellas, con un coste en cada cambio",
-      "Las reparte entre los dos hemisferios",
-      "Hace una bien y la otra automaticamente",
-      "Las fusiona en una sola tarea"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que pasa con la penalizacion cuando las tareas son complejas?",
-     "opciones": [
-      "Crece, porque hay mas contexto que recuperar",
-      "Baja, porque te concentras mas",
-      "Se mantiene igual",
-      "Desaparece con la practica"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Que es el residuo de atencion que describe el texto?",
-     "opciones": [
-      "Parte de la atencion sigue enganchada en la tarea que dejaste",
-      "El cansancio que queda al final del dia",
-      "El tiempo que tardas en leer de nuevo",
-      "La memoria de lo que ya terminaste"
-     ],
-     "correcta": 0
-    },
-    {
-     "q": "Cual es la palanca mas efectiva, segun el texto?",
-     "opciones": [
-      "Reducir el numero de saltos",
-      "Esforzarse mas durante el salto",
-      "Hacer pausas mas largas",
-      "Empezar por la tarea dificil"
-     ],
-     "correcta": 0
-    }
-   ]
-  }
- ]
+  ]
 }

@@ -480,11 +480,22 @@ y tres preguntas o mas. En el archivo la respuesta correcta va la primera; la
 app baraja las opciones en cada partida, asi que no se puede acertar por la
 posicion.
 
+Hay **40 textos**, de unas 220 palabras cada uno. El numero importa mas de lo
+que parece. Un texto de lectura repetido no solo aburre: lo contestas de
+memoria, asi que el ejercicio deja de medir comprension y no te enteras. Por
+eso la app no repite ninguno hasta que han salido todos los demas
+(`Neuro.sinRepetir`). Con azar puro y diez textos, a la cuarta sesion habia un
+cincuenta por ciento de repetir.
+
+Los textos van con las tildes puestas. Es contenido de una app para recuperar
+seguridad ortografica: leer castellano sin tildes es leer castellano mal
+escrito.
+
 ### Comprobar que todo sigue bien
 
 ```bash
 npm install          # solo la primera vez: instala jsdom para las pruebas
-npm test             # 684 comprobaciones, unos ocho minutos
+npm test             # 688 comprobaciones, unos ocho minutos
 npm run test:layout     # solo la maquetacion, y guarda capturas
 
 # Y lo mismo contra lo que ya esta publicado, que es lo que abre el telefono:
@@ -528,14 +539,19 @@ asi que cazan fallos que leyendo el codigo no se ven.
 
 ### Despues de cambiar archivos
 
-Sube el numero de version en `sw.js`:
+Vuelve a sellar el service worker:
 
-```js
-const CACHE = 'neuronator-v2';
+```sh
+python tools/sellar.py
 ```
 
-Si no lo haces, los telefonos que ya visitaron la pagina siguen viendo la
-version antigua.
+El nombre de la cache no es un numero que se suba a mano, es el resumen del
+contenido de los archivos que la cache guarda. Si cambia un archivo, cambia el
+nombre, y el telefono se baja la version nueva.
+
+Esto era antes un numero manual, y olvidarlo una sola vez dejaba al telefono
+sirviendo la version vieja, que se ve exactamente igual que un arreglo que no
+funciono. Ahora `npm test` falla y te dice el comando.
 
 ## Privacidad
 
