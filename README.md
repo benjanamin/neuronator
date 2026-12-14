@@ -228,6 +228,29 @@ puzzle.
 | Dificil | trio desnudo, X-Wing, XY-Wing |
 | Experto | hace falta ensayo y error |
 
+### Picross 3D juega en cajas, no en cubos
+
+Es lo que hace el juego original, y se ve en sus medidas: Boxer 3x2x4,
+Teckel 7x3x4, Uvas 5x3x7, Tucan 9x4x8, Piano 7x7x6. Muchas llevan un eje muy
+fino a proposito (Camello 5x1x5, Trebol 7x1x7, Planeador 7x7x2): son
+relieves, y se reconocen mejor que un cubo macizo del mismo volumen. El tope
+de diez por eje sale de que mas alla no se acierta a tocar el cubo que
+quieres.
+
+Aqui los tres ejes van por su cuenta y el tamano se mide en celdas: de 60 a
+125 en facil y de 192 a 448 en experto. Antes eran cubos de lado 3 a 6, y un
+cubo de lado 3 son 27 celdas, donde no cabe ninguna figura reconocible.
+
+El limite no fue el motor, que genera una caja de mil celdas en 40 ms. Fue la
+pantalla: con nueve columnas al lado de la vista del solido salian celdas de
+18 px. Por eso con cajas grandes la rejilla se queda el ancho entero, el
+solido baja a una tira, la dificultad vive en el menu y la celda nunca baja
+de 22 px. Si no cabe, se nota en el tamano de la caja, no en el del dedo.
+
+`data/modelos.json` trae 17 modelos con volumen de verdad, por temas como los
+del original. Un relieve extruido se reconoce de frente pero al girarlo sigue
+siendo un dibujo con grosor; estos tienen forma por los tres lados.
+
 En el nonograma los tableros son mas pequenos de lo habitual (hasta 12x12). No
 es por el motor: en una pantalla de 360 px no caben quince columnas mas el
 margen de pistas con celdas que se puedan tocar con el dedo, salian de 19 px.
@@ -404,6 +427,7 @@ vendor/
 data/
   palabras.json            Banco de ortografia              (se edita)
   lecturas.json            Textos de lectura                (se edita)
+  modelos.json             Modelos 3D de Picross        (se edita)
   figuras.json             Dibujos de pixel art             (se edita)
   bundle.js                Lo anterior para el navegador    (generado)
 tools/
@@ -417,6 +441,7 @@ tools/
   test_ortografia.mjs      Ortografia y repaso espaciado
   test_atencion.mjs        Los seis juegos de atencion
   test_app.mjs             Portada, progreso y coherencia del conjunto
+  test_shikaku.mjs         Shikaku: particion, garantia e interfaz
   test_layout.mjs          Maquetacion en Chrome, a tamano de telefono
   medir.mjs                Sonda: imprime la geometria de una pantalla
 sw.js                      Cache offline
@@ -495,7 +520,7 @@ escrito.
 
 ```bash
 npm install          # solo la primera vez: instala jsdom para las pruebas
-npm test             # 688 comprobaciones, unos ocho minutos
+npm test             # 870 comprobaciones, unos diez minutos
 npm run test:layout     # solo la maquetacion, y guarda capturas
 
 # Y lo mismo contra lo que ya esta publicado, que es lo que abre el telefono:
