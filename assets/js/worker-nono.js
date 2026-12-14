@@ -1,5 +1,5 @@
 /* Genera nonogramas y picross 3D fuera del hilo principal. */
-importScripts('rng.js', 'catalogo.js', 'motor.js', 'variantes.js', 'nono.js');
+importScripts('../../data/bundle.js', 'rng.js', 'catalogo.js', 'motor.js', 'variantes.js', 'nono.js');
 
 self.onmessage = function (ev) {
   var m = ev.data || {};
@@ -28,6 +28,8 @@ self.onmessage = function (ev) {
         catalogo: p.catalogo,
         lado: p.lado,
         dims: p.dims,
+        nombre: p.nombre,
+        idFigura: p.idFigura,
       },
     });
   } catch (e) {

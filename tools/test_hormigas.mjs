@@ -46,7 +46,13 @@ seccion('Biblioteca de dibujos');
 {
   const figuras = JSON.parse(read('data/figuras.json'));
   const letras = Object.keys(figuras.letras);
-  check('hay al menos 10 dibujos', figuras.cuadros.length >= 10, String(figuras.cuadros.length));
+  check('hay al menos 20 dibujos', figuras.cuadros.length >= 20, String(figuras.cuadros.length));
+  const grandes = figuras.cuadros.filter((c) => {
+    let n = 0;
+    for (const f of c.filas) for (const ch of f) if (ch !== '.') n++;
+    return n >= 30;
+  });
+  check('y al menos 8 dan para Hormigas', grandes.length >= 8, String(grandes.length));
 
   let malos = 0;
   const ids = new Set();
@@ -66,8 +72,10 @@ seccion('Biblioteca de dibujos');
         } else pintados++;
       }
     }
-    // Un dibujo con cuatro pixeles no da juego.
-    if (pintados < 20) {
+    // Los dibujos pequenos (5x5) existen para el nonograma y para el relieve
+    // del picross 3D. Para Hormigas no dan juego, y el propio generador los
+    // descarta porque no salen suficientes cajas.
+    if (pintados < 12) {
       malos++;
       console.log('   dibujo demasiado pequeno:', c.id, pintados);
     }

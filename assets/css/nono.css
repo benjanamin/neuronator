@@ -369,3 +369,27 @@
 .visor-mandos .boton {
   flex: 1;
 }
+
+/* ------------------------------------------------- el solido en three.js --- */
+
+.zona3d-chica {
+  width: min(42vw, 180px);
+  aspect-ratio: 1 / 1;
+}
+
+.zona3d-grande {
+  width: min(82vw, 360px);
+  aspect-ratio: 1 / 1;
+}
+
+.lienzo3d {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+  cursor: grab;
+}
+
+.lienzo3d:active {
+  cursor: grabbing;
+}

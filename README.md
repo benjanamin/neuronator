@@ -4,6 +4,10 @@ Juegos para recuperar atencion, memoria de trabajo y seguridad ortografica.
 Pensado para el telefono, en tandas cortas. Sin anuncios, sin cuenta, sin
 notificaciones y sin conexion.
 
+Es una aplicacion, no una pagina que se hojea: ocupa la pantalla entera, solo
+se desplaza el panel que toca, y no rebota, no recarga al tirar hacia abajo ni
+hace zoom con dos toques.
+
 Dieciseis juegos repartidos en cuatro bloques:
 
 | Bloque | Juegos |
@@ -12,6 +16,61 @@ Dieciseis juegos repartidos en cuatro bloques:
 | Figuras | Nonograma 2D, Picross 3D, Hormigas |
 | Palabras | Ortografia: letra que falta, par confuso, tildes |
 | Atencion | N-back, Stroop, calculo en cadena, lectura y retencion, ruta alternante, secuencia espacial |
+
+## Que es una app y no una pagina
+
+La diferencia no es estetica. Una pagina rebota al llegar al final, se deja
+seleccionar entera, hace zoom con dos toques y se recarga si tiras hacia abajo.
+Dentro de un juego nada de eso tiene sentido, y todo rompe la concentracion.
+
+- El armazon ocupa la pantalla exacta (`100%` de alto, `overflow: hidden`), y
+  solo se desplaza el panel que corresponde.
+- Barra de abajo con tres secciones: **Hoy**, **Juegos** y **Progreso**. En la
+  zona del pulgar, que es donde se toca.
+- Las pantallas de juego van a pantalla completa, sin barra, con su flecha de
+  volver al catalogo.
+- El manifest pide `fullscreen`, con `standalone` de reserva.
+- Nada de rebote (`overscroll-behavior: none`), nada de zoom por pellizco, y
+  solo se puede seleccionar el texto que de verdad se lee.
+
+## three.js: donde se usa y donde no
+
+Se usa **vendorizado en el propio repositorio** (`assets/vendor/`), nunca desde
+un CDN, porque la app tiene que funcionar sin conexion.
+
+La version es **r148 a proposito**: es la ultima que trae build UMD. Las
+modernas son solo modulos ES, y eso obligaria a `<script type="module">`, que
+el navegador bloquea en `file://` y se cargaria el doble clic. Para dibujar
+cubos y moverlos, r148 tiene todo.
+
+| Juego | Usa three.js | Por que |
+|---|---|---|
+| Picross 3D | Si | El solido se gira con el dedo. No hay forma plana de entender una figura en volumen. |
+| Hormigas | Si | Los cubos se los llevan unas hormigas. Sin eso no se ve que esta sacando cada caja. |
+| Nonograma 2D | No | Es una rejilla plana. El 3D no anade nada y pesa 600 KB. |
+| Rejillas de numeros | No | Lo mismo. |
+| Juegos de atencion | No | Lo mismo. |
+
+En los dos que si lo usan, la camara es **ortografica**, no en perspectiva.
+Con perspectiva los cubos de atras encogen, y fallar el toque se vuelve facil:
+es la queja que arrastran los juegos de cubos en movil. Ortografica, todos los
+cubos miden igual miren donde miren.
+
+**Y si no hay WebGL no pasa nada.** Los dos modulos comprueban antes de
+empezar y devuelven `null`; la interfaz se queda con la rejilla plana de
+siempre y la partida es exactamente la misma. El 3D es como se ve, no como se
+juega.
+
+### Picross 3D: girar si, tocar no
+
+En la DS girabas el solido por dos motivos. Uno era **leer los numeros** de las
+caras ocultas, y ese aqui no existe: la capa plana ya muestra los tres ejes a
+la vez, con el numero de la linea al fondo dentro de cada celda. El otro era
+**entender la forma**, y eso no se sustituye con nada.
+
+Asi que se gira, pero solo para mirar. Se toca en la capa plana, que es donde
+todos los objetivos miden lo mismo. La capa en la que estas trabajando sale
+resaltada en el solido, para saber donde andas sin contar capas.
 
 ## Como abrirla
 
@@ -198,6 +257,27 @@ lineas que corren por la capa: los tres ejes a la vista sin rotar nada.
 La vista isometrica va al lado y es **solo para mirar**. No se toca, no rota
 sola y no hace zoom, asi que ninguno de los dos problemas aparece.
 
+### Los dibujos son dibujos
+
+En Hormigas y en el nonograma, las figuras no son manchas al azar: salen de una
+biblioteca de pixel art (`data/figuras.json`), con su nombre. Limpiar una fresa
+se entiende; limpiar una mancha, no.
+
+En el nonograma se echa a cara o cruz una vez por puzzle: o sale un dibujo de
+la biblioteca, o sale una figura generada.
+
+En Picross 3D no se modelan voxeles a mano: con lado 4 o 5 no hay sitio y no
+se reconoceria nada. Lo que se hace es **poner la silueta en relieve**, dando
+mas grosor a la parte de dentro que al borde. Queda un volumen de verdad, y al
+girarlo se ve que es un gato y no un ladrillo. Con lado 3 y 4 no cabe ningun
+dibujo, asi que ahi todo es generado. Conviene saber la contrapartida
+honesta: **los dibujos de la biblioteca se repiten**, porque son catorce. La
+variedad sin fin vive en las figuras generadas, y en los tamanos pequenos
+(5x5) no cabe ningun dibujo, asi que ahi todo es generado.
+
+Anadir dibujos es editar `data/figuras.json` y correr `build_bundle.py`. Cada
+letra es un color de la paleta y el punto es hueco.
+
 ### Hormigas: planificar con la bandeja llena
 
 Viene de Food Hunt, pero sin el envoltorio. El mecanismo de abajo es bueno: el
@@ -211,6 +291,10 @@ Los estorbos que suben la dificultad: caja doble (ocupa dos ranuras), caja
 congelada (no abre hasta completar unas cuantas), cubos pegados (van juntos en
 la misma caja), zona tapiada (necesita el martillo) y ranuras encadenadas.
 Ademas solo tienes a mano las primeras cajas de la cola.
+
+El cuadro se dibuja en 3D y los cubos **no caen**: sale una hormiga del
+hormiguero por cada cubo, lo carga y se lo lleva. Eso no es adorno, es la unica
+pista visual de que esta sacando cada caja y por donde entra.
 
 Lo que se quedo fuera a proposito: temporizadores, vidas, anuncios y mejoras de
 pago. Y **deshacer es libre e ilimitado**, que en el original es una mejora que
@@ -246,6 +330,7 @@ sirve para volver a uno que te gusto.
 ```
 index.html                 Portada: sesion de hoy, racha y catalogo
 juegos/
+  todos.html               Catalogo de los dieciseis
   rejilla.html             Los siete juegos de rejilla
   picross.html             Nonograma 2D y Picross 3D
   hormigas.html            Hormigas
@@ -271,10 +356,15 @@ assets/
   js/worker-nono.js        Generacion de figuras en segundo plano
   js/hormigas.js           Reglas, estorbos y testigo de Hormigas
   js/hormigas-ui.js        Cuadro, bandeja y estante
+  js/hormigas-3d.js        El cuadro en 3D y las hormigas
+  js/nono-3d.js            El solido de picross 3D
+vendor/
+  three.min.js             three.js r148, build UMD (no es de un CDN)
   icon.svg
 data/
   palabras.json            Banco de ortografia              (se edita)
   lecturas.json            Textos de lectura                (se edita)
+  figuras.json             Dibujos de pixel art             (se edita)
   bundle.js                Lo anterior para el navegador    (generado)
 tools/
   build_palabras.py        Genero el banco inicial (una vez)
@@ -352,7 +442,7 @@ posicion.
 
 ```bash
 npm install          # solo la primera vez: instala jsdom para las pruebas
-npm test             # 459 comprobaciones, unos cinco minutos
+npm test             # 545 comprobaciones, unos seis minutos
 npm run test:garantia   # solo la garantia, en version dura
 npm run test:completo   # genera 30 puzzles por juego y nivel, tarda mas
 ```
@@ -369,8 +459,13 @@ Las pruebas comprueban, entre otras cosas:
   solo con ellas lleva a la figura.
 - Que en Hormigas el testigo gana el 100% de los niveles, incluso forzando
   todos los estorbos muy por encima de lo normal.
-- Que en Hormigas jugando al azar a veces se pierde: si no se pudiera perder,
-  no habria ninguna decision que tomar.
+- Que en Hormigas jugando mal a proposito se pierde, mientras el testigo gana
+  esos mismos niveles: si no se pudiera perder, no habria decision que tomar.
+- Que los dos modulos de three.js comprueban WebGL y devuelven null si no hay,
+  y que la interfaz cae a la version plana sin romperse.
+- Que ninguno de los dos usa camara en perspectiva.
+- Que la app se comporta como app: sin rebote, sin zoom, con barra de abajo y
+  con las pantallas de juego a pantalla completa.
 - Que las jaulas de killer y kenken cubren la rejilla, son conexas y cuadran.
 - Que la interfaz escribe, borra, anota, deshace y detecta el final.
 - Que la caja de Leitner sube, baja y respeta los plazos.

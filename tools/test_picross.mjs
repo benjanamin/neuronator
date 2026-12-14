@@ -16,6 +16,7 @@ const sandbox = { console, Math, Date, JSON, Object, Array, Int8Array, Int32Arra
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const f of [
+  'data/bundle.js',
   'assets/js/rng.js',
   'assets/js/catalogo.js',
   'assets/js/motor.js',
@@ -187,15 +188,47 @@ seccion('Con el reloj en contra');
 
 seccion('Infinitas y repetibles');
 {
+  // Las figuras generadas no se repiten jamas: ahi vive la variedad sin fin.
+  // Los dibujos de la biblioteca si se repiten, porque son un numero fijo, y
+  // eso es a proposito: terminar y ver una fresa vale la repeticion.
   const vistas = new Set();
-  let repes = 0;
+  let repesGeneradas = 0;
+  let conDibujo = 0;
+  let generadas = 0;
   for (let i = 0; i < (duro ? 120 : 40); i++) {
     const p = Nono.crear('nonograma', 'medio', Rng.semillaAleatoria() + ':' + i, 20000);
+    if (p.nombre) {
+      conDibujo++;
+      continue;
+    }
+    generadas++;
     const clave = Array.prototype.join.call(p.solucion, '');
-    if (vistas.has(clave)) repes++;
+    if (vistas.has(clave)) repesGeneradas++;
     vistas.add(clave);
   }
-  check('no se repite ninguna figura', repes === 0, String(repes));
+  check('las figuras generadas nunca se repiten', repesGeneradas === 0, String(repesGeneradas));
+  check('y salen las dos clases', conDibujo > 0 && generadas > 0,
+    `${conDibujo} de biblioteca, ${generadas} generadas`);
+
+  // Tambien en facil: los dibujos pequenos se repiten, las generadas no.
+  const chicas = new Set();
+  let chicasGeneradas = 0;
+  let chicasRepes = 0;
+  for (let i = 0; i < 30; i++) {
+    const p = Nono.crear('nonograma', 'facil', Rng.semillaAleatoria() + ':f' + i, 20000);
+    if (p.nombre) continue;
+    chicasGeneradas++;
+    const clave = Array.prototype.join.call(p.solucion, '');
+    if (chicas.has(clave)) chicasRepes++;
+    chicas.add(clave);
+  }
+  // En 5x5 el espacio de figuras validas e interesantes es pequeno de verdad,
+  // asi que alguna coincidencia es esperable y no es un defecto. Lo que no
+  // puede pasar es que se repitan a menudo.
+  check('en facil casi todas las generadas son distintas',
+    chicasGeneradas === 0 || chicasRepes / chicasGeneradas <= 0.15,
+    `${chicasRepes} repes de ${chicasGeneradas}`);
+  check('y en facil hay figuras generadas', chicasGeneradas > 0, String(chicasGeneradas));
 
   const a = Nono.crear('picross3d', 'medio', 'misma', 20000);
   const b = Nono.crear('picross3d', 'medio', 'misma', 20000);
@@ -206,14 +239,20 @@ seccion('Infinitas y repetibles');
 seccion('Las figuras tienen forma');
 {
   // Un ladrillo macizo cumple las reglas pero no da juego: no debe salir.
+  // El filtro de "ladrillo" es para las figuras generadas. Un dibujo de la
+  // biblioteca puede ser una naranja, que es un circulo macizo, y esta bien.
   let aburridas = 0;
-  for (let i = 0; i < 12; i++) {
+  let miradas = 0;
+  for (let i = 0; i < 20; i++) {
     const p = Nono.crear('nonograma', 'medio', 'forma' + i, 20000);
+    if (p.nombre) continue;
+    miradas++;
     let trozos = 0;
     for (const pista of p.def.pistas) trozos += (pista.runs || []).length;
     if (trozos < p.lado * 2) aburridas++;
   }
-  check('ninguna figura 2D es un ladrillo', aburridas === 0, String(aburridas));
+  check('ninguna figura generada es un ladrillo', aburridas === 0, String(aburridas));
+  check('se miraron figuras generadas de verdad', miradas > 0, String(miradas));
 
   let sinCirculo = 0;
   for (let i = 0; i < 10; i++) {
@@ -390,6 +429,55 @@ seccion('Interfaz: picross 3D');
   check('el visor se cierra', !doc.querySelector('.visor'));
 
   window.close();
+}
+
+seccion('El solido en three.js');
+{
+  const js = read('assets/js/nono-3d.js');
+  check('comprueba WebGL antes de nada', /function hayWebGL/.test(js));
+  check('si no hay, devuelve null', /if \(!hayWebGL\(\)\) return null;/.test(js));
+  check('camara ortografica, no perspectiva',
+    /OrthographicCamera/.test(js) && !/PerspectiveCamera/.test(js));
+  check('se gira arrastrando', /pointermove/.test(js) && /girar\(/.test(js));
+  check('girar no escribe en el tablero', !/est\.celdas\[[^\]]+\]\s*=/.test(js));
+  check('se puede enderezar si uno se pierde', /function enderezar/.test(js));
+  check('resalta la capa en la que trabajas', /resaltadas/.test(js));
+
+  const ui = read('assets/js/nono-ui.js');
+  check('la interfaz cae al SVG si no hay WebGL', /refs.solido = window.Nono3D \? Nono3D.crear/.test(ui));
+  check('y el SVG sigue existiendo como respaldo', /dibujarIso\(refs.iso, 100\)/.test(ui));
+
+  const html = read('juegos/picross.html');
+  check('three.js sale del repositorio, no de un CDN',
+    /assets\/vendor\/three\.min\.js/.test(html) && !/cdn|unpkg|jsdelivr/i.test(html));
+}
+
+seccion('Las figuras son dibujos, no manchas');
+{
+  const vistos = new Set();
+  let conNombre = 0;
+  for (let i = 0; i < 8; i++) {
+    const p = Nono.crear('nonograma', 'medio', 'fig' + i, 20000);
+    if (p.nombre) {
+      conNombre++;
+      vistos.add(p.nombre);
+    }
+    // Y la silueta tiene que cuadrar con el dibujo del que salio.
+    if (p.idFigura) {
+      const fuente = JSON.parse(read('data/figuras.json')).cuadros.find((c) => c.id === p.idFigura);
+      check('la silueta cuadra con su dibujo (' + p.nombre + ')', !!fuente);
+      if (fuente) {
+        let pintados = 0;
+        for (const fila of fuente.filas) for (const ch of fila) if (ch !== '.') pintados++;
+        let llenas = 0;
+        for (let k = 0; k < p.solucion.length; k++) if (p.solucion[k] === 1) llenas++;
+        check('con las mismas celdas llenas', llenas === pintados, `${llenas} vs ${pintados}`);
+      }
+      break;
+    }
+  }
+  check('en medio salen dibujos con nombre', conNombre > 0, String(conNombre));
+  check('y no siempre el mismo', vistos.size > 1 || conNombre < 2, String(vistos.size));
 }
 
 seccion('Ergonomia');

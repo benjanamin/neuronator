@@ -28,6 +28,128 @@ var Nono = (function () {
     return (z * lado + y) * lado + x;
   }
 
+  // ------------------------------------------------------- dibujos reales ---
+
+  /* Un nonograma de ruido es un nonograma valido y una figura que no dice
+     nada. Lo que da gusto es que al terminar aparezca algo reconocible, asi
+     que primero se tira de la misma biblioteca de pixeles que usa Hormigas:
+     aqui solo importa la silueta, no el color. */
+  function siluetas(lado) {
+    var lista = (window.Datos && Datos.figuras && Datos.figuras.cuadros) || [];
+    var out = [];
+    for (var i = 0; i < lista.length; i++) {
+      var filas = lista[i].filas;
+      var alto = filas.length;
+      var ancho = 0;
+      var y, x;
+      for (y = 0; y < alto; y++) ancho = Math.max(ancho, filas[y].length);
+      if (ancho > lado || alto > lado) continue;
+
+      // Centrada dentro de la rejilla del nivel.
+      var dx = Math.floor((lado - ancho) / 2);
+      var dy = Math.floor((lado - alto) / 2);
+      var figura = new Uint8Array(lado * lado);
+      var llenas = 0;
+      for (y = 0; y < alto; y++) {
+        for (x = 0; x < filas[y].length; x++) {
+          var ch = filas[y].charAt(x);
+          if (ch === '.' || ch === ' ') continue;
+          figura[(y + dy) * lado + (x + dx)] = 1;
+          llenas++;
+        }
+      }
+      if (llenas < lado * 2) continue;
+      out.push({ figura: figura, nombre: lista[i].nombre, id: lista[i].id });
+    }
+    return out;
+  }
+
+  /* Un dibujo plano, puesto en relieve dentro del cubo.
+
+     Modelar voxeles a mano con lado 4 o 5 da figuras que no se reconocen: no
+     hay sitio. Extruir una silueta si: la parte de dentro sobresale mas que
+     el borde, asi que queda un relieve con volumen de verdad, y al girarlo se
+     ve que es una fresa y no un ladrillo. */
+  function relieve(cuadro, lado) {
+    var filas = cuadro.filas;
+    var alto = filas.length;
+    var ancho = 0;
+    var x, y, z;
+    for (y = 0; y < alto; y++) ancho = Math.max(ancho, filas[y].length);
+    if (ancho > lado || alto > lado) return null;
+
+    var dx = Math.floor((lado - ancho) / 2);
+    var dy = Math.floor((lado - alto) / 2);
+    var plano = new Uint8Array(lado * lado);
+    for (y = 0; y < alto; y++) {
+      for (x = 0; x < filas[y].length; x++) {
+        var ch = filas[y].charAt(x);
+        if (ch !== '.' && ch !== ' ') plano[(y + dy) * lado + (x + dx)] = 1;
+      }
+    }
+
+    // Cuanto se aleja cada celda del borde de la silueta: eso marca el grosor.
+    var hondura = new Int16Array(lado * lado).fill(-1);
+    var cola = [];
+    for (var i = 0; i < plano.length; i++) {
+      if (plano[i]) continue;
+      hondura[i] = 0;
+      cola.push(i);
+    }
+    // Si la silueta llena la rejilla entera, el borde es el borde del cubo.
+    for (i = 0; i < lado; i++) {
+      var bordes = [i, (lado - 1) * lado + i, i * lado, i * lado + lado - 1];
+      for (var b = 0; b < bordes.length; b++) {
+        if (hondura[bordes[b]] === -1) {
+          hondura[bordes[b]] = 0;
+          cola.push(bordes[b]);
+        }
+      }
+    }
+    for (var c = 0; c < cola.length; c++) {
+      var idx = cola[c];
+      var px = idx % lado;
+      var py = Math.floor(idx / lado);
+      var vec = [];
+      if (px > 0) vec.push(idx - 1);
+      if (px < lado - 1) vec.push(idx + 1);
+      if (py > 0) vec.push(idx - lado);
+      if (py < lado - 1) vec.push(idx + lado);
+      for (var v = 0; v < vec.length; v++) {
+        if (hondura[vec[v]] !== -1) continue;
+        hondura[vec[v]] = hondura[idx] + 1;
+        cola.push(vec[v]);
+      }
+    }
+
+    var figura = new Uint8Array(lado * lado * lado);
+    var llenas = 0;
+    for (y = 0; y < lado; y++) {
+      for (x = 0; x < lado; x++) {
+        var celda = y * lado + x;
+        if (!plano[celda]) continue;
+        var grosor = Math.min(lado, Math.max(2, 2 * hondura[celda] + 1));
+        var desde = Math.floor((lado - grosor) / 2);
+        for (z = desde; z < desde + grosor && z < lado; z++) {
+          figura[idx3(x, y, z, lado)] = 1;
+          llenas++;
+        }
+      }
+    }
+    if (llenas < figura.length * 0.12 || llenas > figura.length * 0.82) return null;
+    return { figura: figura, nombre: cuadro.nombre, id: cuadro.id };
+  }
+
+  function relieves(lado) {
+    var lista = (window.Datos && Datos.figuras && Datos.figuras.cuadros) || [];
+    var out = [];
+    for (var i = 0; i < lista.length; i++) {
+      var r = relieve(lista[i], lado);
+      if (r) out.push(r);
+    }
+    return out;
+  }
+
   // ------------------------------------------------------------- figura ---
 
   /* Ruido suavizado. El ruido puro da figuras feas y nonogramas que obligan a
@@ -250,6 +372,7 @@ var Nono = (function () {
      en experto se busca uno que obligue a probar, en el resto uno que no. */
   function puntua(cand, objetivo) {
     var castigo = cand.reveladas * 10;
+
     if (objetivo === 4) castigo += cand.necesitaSuponer ? 0 : 5;
     else castigo += cand.necesitaSuponer ? 50 : 0;
     return castigo;
@@ -263,14 +386,33 @@ var Nono = (function () {
     var mejorPuntos = Infinity;
 
     var maxIntentos = dims === 2 ? 30 : 60;
+    // En 2D se prueban primero las siluetas de la biblioteca: terminar un
+    // nonograma y que aparezca una fresa es la mitad de la gracia.
+    var dibujos = dims === 2 ? siluetas(lado) : relieves(lado);
+    rng.mezclar(dibujos);
+    // Cara o cruz una sola vez: o este puzzle es un dibujo de la biblioteca,
+    // o es una figura generada. Asi salen las dos clases de verdad.
+    var deBiblioteca = dibujos.length > 0 && rng.real() < 0.5;
+
     for (var intento = 0; intento < maxIntentos; intento++) {
       if (mejor && limite && limite.vencido()) break;
       var sub = rng.rama('n' + intento);
-      var densidad = 0.42 + sub.real() * 0.2;
-      var figura = dims === 2 ? dibujar2D(lado, sub, densidad) : dibujar3D(lado, sub, densidad);
-      if (!figura) continue;
-      // Un ladrillo macizo cumple las reglas pero no da juego.
-      if (!tieneForma(figura, lineas, dims, lado)) continue;
+      var figura;
+      var nombre = null;
+      var idFigura = null;
+
+      if (deBiblioteca && intento >= dibujos.length) break;
+      if (deBiblioteca) {
+        figura = dibujos[intento].figura;
+        nombre = dibujos[intento].nombre;
+        idFigura = dibujos[intento].id;
+      } else {
+        var densidad = 0.42 + sub.real() * 0.2;
+        figura = dims === 2 ? dibujar2D(lado, sub, densidad) : dibujar3D(lado, sub, densidad);
+        if (!figura) continue;
+        // Un ladrillo macizo cumple las reglas pero no da juego.
+        if (!tieneForma(figura, lineas, dims, lado)) continue;
+      }
 
       var def = montar(figura, lineas, dims, lado);
       var solucion = comoCeldas(figura);
@@ -305,6 +447,8 @@ var Nono = (function () {
         semilla: rng.semilla,
         lado: lado,
         dims: dims,
+        nombre: nombre,
+        idFigura: idFigura,
       };
 
       var puntos = puntua(cand, objetivo);
@@ -352,6 +496,9 @@ var Nono = (function () {
     dibujar3D: dibujar3D,
     montar: montar,
     comoCeldas: comoCeldas,
+    siluetas: siluetas,
+    relieve: relieve,
+    relieves: relieves,
     tieneForma: tieneForma,
     TAMANOS_2D: TAMANOS_2D,
     TAMANOS_3D: TAMANOS_3D,

@@ -204,6 +204,96 @@
     "..BBBBB..",
     "...BBB..."
    ]
+  },
+  {
+   "id": "corazon",
+   "nombre": "Corazon",
+   "filas": [
+    ".R.R.",
+    "RRRRR",
+    "RRRRR",
+    ".RRR.",
+    "..R.."
+   ]
+  },
+  {
+   "id": "estrella",
+   "nombre": "Estrella",
+   "filas": [
+    "..M..",
+    ".MMM.",
+    "MMMMM",
+    ".M.M.",
+    "M...M"
+   ]
+  },
+  {
+   "id": "cara",
+   "nombre": "Cara",
+   "filas": [
+    "MMMMM",
+    "M.M.M",
+    "MMMMM",
+    "M.M.M",
+    "MMMMM"
+   ]
+  },
+  {
+   "id": "casa",
+   "nombre": "Casa",
+   "filas": [
+    "..R..",
+    ".RRR.",
+    "RRRRR",
+    "RVVVR",
+    "RVVVR"
+   ]
+  },
+  {
+   "id": "seta",
+   "nombre": "Seta",
+   "filas": [
+    ".RRR.",
+    "RRRRR",
+    "RRRRR",
+    ".BBB.",
+    ".BBB."
+   ]
+  },
+  {
+   "id": "copa",
+   "nombre": "Copa",
+   "filas": [
+    "C...C",
+    "CCCCC",
+    ".CCC.",
+    "..C..",
+    ".CCC."
+   ]
+  },
+  {
+   "id": "llave",
+   "nombre": "Llave",
+   "filas": [
+    "MMM...",
+    "M.M...",
+    "MMMMMM",
+    "......",
+    "....M.",
+    "....MM"
+   ]
+  },
+  {
+   "id": "gato",
+   "nombre": "Gato",
+   "filas": [
+    "V...V.",
+    "VVVVV.",
+    "V.V.V.",
+    "VVVVV.",
+    ".V.V..",
+    "......"
+   ]
   }
  ]
 }

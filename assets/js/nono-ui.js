@@ -6,7 +6,8 @@
    los tres ejes sin rotar nada, y todos los objetivos tactiles son iguales de
    grandes.
 
-   La vista isometrica se puede girar, pero solo se mira: ahi no se juega.
+   La vista del solido se puede girar con el dedo, pero solo se mira: ahi no
+   se juega.
    Esa es la linea que no se cruza. El problema de los toques fallidos del
    Picross 3D original venia de TOCAR en 3D, no de MIRAR en 3D, asi que girar
    para ver la figura no cuesta nada y devuelve la sensacion espacial. */
@@ -381,6 +382,10 @@ var NonoUI = (function () {
     function construirRejilla() {
       var p = est.p;
       var lado = p.lado;
+      if (refs.solido) {
+        refs.solido.destruir();
+        refs.solido = null;
+      }
       refs.zona.innerHTML = '';
 
       var rej = Neuro.el('div', {
@@ -491,21 +496,35 @@ var NonoUI = (function () {
           },
         }),
       ]);
-      var caja = Neuro.el('div', { clase: 'iso-caja' }, [refs.iso, mandos]);
-      arrastrarParaGirar(refs.iso);
+      // Con WebGL se dibuja el solido de verdad y se gira con el dedo. Sin
+      // WebGL queda el dibujo isometrico en SVG, que gira en cuartos de vuelta.
+      var lienzo = Neuro.el('div', { clase: 'zona3d-chica' });
+      refs.solido = window.Nono3D ? Nono3D.crear(lienzo, est.p.lado) : null;
+      var caja;
+      if (refs.solido) {
+        caja = Neuro.el('div', { clase: 'iso-caja' }, [lienzo, mandos]);
+      } else {
+        caja = Neuro.el('div', { clase: 'iso-caja' }, [refs.iso, mandos]);
+        arrastrarParaGirar(refs.iso);
+      }
       return caja;
     }
 
     function girar(d) {
-      est.giro = (est.giro + d + 4) % 4;
+      if (refs.solido) {
+        refs.solido.girar((d * Math.PI) / 2, 0);
+      } else {
+        est.giro = (est.giro + d + 4) % 4;
+      }
+      if (refs.solidoGrande) refs.solidoGrande.girar((d * Math.PI) / 2, 0);
       pintarIso();
-      if (refs.isoGrande) dibujarIso(refs.isoGrande, 160);
     }
 
     function voltear() {
-      est.desdeAbajo = !est.desdeAbajo;
+      if (refs.solido) refs.solido.girar(0, Math.PI * 0.45);
+      else est.desdeAbajo = !est.desdeAbajo;
+      if (refs.solidoGrande) refs.solidoGrande.girar(0, Math.PI * 0.45);
       pintarIso();
-      if (refs.isoGrande) dibujarIso(refs.isoGrande, 160);
     }
 
     /* Arrastrar sobre la vista la gira. Nunca escribe en el tablero: mirar no
@@ -553,9 +572,15 @@ var NonoUI = (function () {
 
     /* Pantalla completa para darle vueltas a la figura sin jugar. */
     function abrirVisor() {
-      var grande = svg('svg', { class: 'iso grande', viewBox: '0 0 100 100' });
-      refs.isoGrande = grande;
-      arrastrarParaGirar(grande);
+      var grande = null;
+      var lienzoGrande = null;
+      if (window.Nono3D && Nono3D.hayWebGL()) {
+        lienzoGrande = Neuro.el('div', { clase: 'zona3d-grande' });
+      } else {
+        grande = svg('svg', { class: 'iso grande', viewBox: '0 0 100 100' });
+        refs.isoGrande = grande;
+        arrastrarParaGirar(grande);
+      }
 
       var mandos = Neuro.el('div', { clase: 'visor-mandos' }, [
         Neuro.el('button', {
@@ -586,7 +611,7 @@ var NonoUI = (function () {
 
       var fondo = Neuro.el('div', { clase: 'visor' }, [
         Neuro.el('div', { clase: 'visor-caja' }, [
-          grande,
+          lienzoGrande || grande,
           Neuro.el('p', {
             clase: 'nota',
             texto: 'Arrastra para girar, o desliza arriba y abajo para dar la vuelta. Aqui solo se mira: la figura no se toca.',
@@ -603,6 +628,10 @@ var NonoUI = (function () {
 
       function cerrarVisor() {
         if (fondo.parentNode) fondo.parentNode.removeChild(fondo);
+        if (refs.solidoGrande) {
+          refs.solidoGrande.destruir();
+          refs.solidoGrande = null;
+        }
         refs.isoGrande = null;
         document.removeEventListener('keydown', alTeclado);
       }
@@ -616,7 +645,12 @@ var NonoUI = (function () {
       });
       document.addEventListener('keydown', alTeclado);
       document.body.appendChild(fondo);
-      dibujarIso(grande, 160);
+      if (lienzoGrande) {
+        refs.solidoGrande = Nono3D.crear(lienzoGrande, est.p.lado);
+        if (refs.solidoGrande) refs.solidoGrande.pintar(est.celdas, null);
+      } else {
+        dibujarIso(grande, 160);
+      }
     }
 
     function cajaPista(pista, clase) {
@@ -792,8 +826,18 @@ var NonoUI = (function () {
     }
 
     function pintarIso() {
-      dibujarIso(refs.iso, 100);
-      if (refs.isoGrande) dibujarIso(refs.isoGrande, 160);
+      // La capa en la que se trabaja se resalta en el solido: es la unica
+      // forma de saber donde estas sin contar capas a mano.
+      var capaViva = [];
+      if (est.p && est.p.dims === 3) {
+        for (var c = 0; c < est.p.lado; c++) {
+          for (var f = 0; f < est.p.lado; f++) capaViva.push(celdaDeCapa(c, f));
+        }
+      }
+      if (refs.solido) refs.solido.pintar(est.celdas, capaViva);
+      else dibujarIso(refs.iso, 100);
+      if (refs.solidoGrande) refs.solidoGrande.pintar(est.celdas, null);
+      else if (refs.isoGrande) dibujarIso(refs.isoGrande, 160);
     }
 
     function dibujarIso(destino, escala) {
@@ -1132,9 +1176,16 @@ var NonoUI = (function () {
         ]),
       ]);
 
+      var cuerpo = Neuro.el('div', {}, [cifras]);
+      if (est.p.nombre) {
+        cuerpo.appendChild(
+          Neuro.el('p', { clase: 'nota', texto: 'La figura era: ' + est.p.nombre + '.' })
+        );
+      }
+
       Neuro.panel({
         titulo: 'Resuelto',
-        cuerpo: cifras,
+        cuerpo: cuerpo,
         cerrarFuera: false,
         botones: [
           {

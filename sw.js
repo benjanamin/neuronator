@@ -1,7 +1,7 @@
 /* Cache offline. Despues de cambiar cualquier archivo hay que subir el numero
    de CACHE, o los telefonos que ya visitaron la pagina siguen viendo la
    version vieja. */
-const CACHE = 'neuronator-v4';
+const CACHE = 'neuronator-v5';
 
 const SHELL = [
   'index.html',
@@ -24,6 +24,7 @@ const SHELL = [
   'assets/js/ortografia.js',
   'assets/js/entrenamiento.js',
   'assets/js/nono.js',
+  'assets/js/nono-3d.js',
   'assets/js/nono-ui.js',
   'assets/js/worker-nono.js',
   'assets/js/hormigas.js',
