@@ -58,6 +58,11 @@ var RejillaUI = (function () {
           }, 25000);
           pendientes[id] = function (err, p) {
             clearTimeout(guardia);
+            if (err) {
+              roto = true;
+              worker = null;
+              return enElSitio(juego, nivel, semilla, cb);
+            }
             cb(err, p);
           };
           worker.postMessage({ tipo: 'generar', id: id, juego: juego, nivel: nivel, semilla: semilla });
@@ -386,6 +391,14 @@ var RejillaUI = (function () {
       rejilla.appendChild(capaDibujo(def));
       refs.rejilla = rejilla;
       refs.zona.appendChild(rejilla);
+      ajustar();
+    }
+
+    /* El tamano de celda sale del hueco real que queda entre la barra de
+       arriba y los mandos de abajo, no de un calculo con vw. */
+    function ajustar() {
+      if (!refs.rejilla || !est.def) return;
+      Neuro.encajar(refs.rejilla, est.def.lado, est.def.lado, refs.zona, 52);
     }
 
     /* Jaulas, termometros y signos. Se dibujan en unidades de celda, asi que
@@ -884,6 +897,7 @@ var RejillaUI = (function () {
       }
     });
 
+    Neuro.alRedimensionar(ajustar);
     window.addEventListener('beforeunload', guardarPartida);
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {

@@ -64,6 +64,7 @@ var NonoUI = (function () {
     }
 
     return {
+      aqui: aqui,
       generar: function (juego, nivel, semilla, cb) {
         arrancar();
         if (worker && !roto) {
@@ -75,6 +76,12 @@ var NonoUI = (function () {
           }, 25000);
           pendientes[id] = function (err, p) {
             clearTimeout(guardia);
+            // Si el worker se queja, se rehace aqui en vez de insistir con el.
+            if (err) {
+              roto = true;
+              worker = null;
+              return aqui(juego, nivel, semilla, cb);
+            }
             cb(err, p);
           };
           worker.postMessage({ tipo: 'generar', id: id, juego: juego, nivel: nivel, semilla: semilla });
@@ -126,7 +133,7 @@ var NonoUI = (function () {
     barra.appendChild(refs.semilla);
     barra.appendChild(refs.reloj);
 
-    refs.capas = Neuro.el('div', { clase: 'capas oculto' });
+    refs.capas = Neuro.el('div', { clase: 'capas-caja oculto' });
     refs.zona = Neuro.el('div', { clase: 'nono-zona' });
     refs.leyenda = Neuro.el('p', { clase: 'leyenda' });
     refs.controles = Neuro.el('div', { clase: 'controles' });
@@ -409,12 +416,9 @@ var NonoUI = (function () {
       }
       var columnasExtra = maxFila * 0.75 + 0.6;
       var filasExtra = maxCol * 0.75 + 0.6;
-      var anchoDisponible = 'min(100vw - 24px, 440px)';
-      rej.style.setProperty(
-        '--celda',
-        'min(calc((' + anchoDisponible + ') / ' + (lado + columnasExtra).toFixed(2) + '), 34px)'
-      );
-      rej.style.setProperty('--pista-tam', p.dims === 2 ? 'calc(var(--celda) * 0.42)' : '11px');
+      refs.columnasTotales = lado + columnasExtra;
+      refs.filasTotales = lado + filasExtra;
+      rej.style.setProperty('--pista-tam', p.dims === 2 ? 'calc(var(--celda) * 0.44)' : '11px');
       rej.style.gridTemplateColumns =
         'calc(var(--celda) * ' + columnasExtra.toFixed(2) + ') repeat(' + lado + ', var(--celda))';
       rej.style.gridTemplateRows =
@@ -463,6 +467,7 @@ var NonoUI = (function () {
       } else {
         refs.zona.appendChild(rej);
       }
+      ajustar();
     }
 
     /* La vista isometrica con sus mandos. Gira en cuartos de vuelta, que es
@@ -651,6 +656,27 @@ var NonoUI = (function () {
       } else {
         dibujarIso(grande, 160);
       }
+    }
+
+    /* El tamano de celda sale del hueco que queda de verdad. En 3D la vista
+       isometrica va al lado, asi que la rejilla se queda con menos ancho. */
+    function ajustar() {
+      if (!refs.rejilla || !refs.columnasTotales) return;
+      var hueco = refs.zona;
+      var anchoUtil = hueco.clientWidth;
+      if (est.p && est.p.dims === 3) {
+        var vista = hueco.querySelector('.iso-caja');
+        if (vista) anchoUtil -= vista.getBoundingClientRect().width + 12;
+      }
+      var celda = Math.floor(
+        Math.min(
+          (anchoUtil - 8) / refs.columnasTotales,
+          (hueco.clientHeight - 8) / refs.filasTotales
+        )
+      );
+      celda = Math.max(13, Math.min(celda, 34));
+      refs.rejilla.style.setProperty('--celda', celda + 'px');
+      if (refs.solido) refs.solido.medir();
     }
 
     function cajaPista(pista, clase) {
@@ -1209,6 +1235,7 @@ var NonoUI = (function () {
       }
     });
 
+    Neuro.alRedimensionar(ajustar);
     window.addEventListener('beforeunload', guardar);
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {

@@ -172,12 +172,35 @@
   border-radius: 3px;
 }
 
+/* El contenedor va en columna: dentro hay dos filas, los ejes y el paso de
+   capa. Si es fila, la segunda se va fuera de la pantalla. */
+.capas-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
 .capas {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
-  max-width: 420px;
+}
+
+.capas .segmentos {
+  margin-top: 0;
+}
+
+.capas .segmentos button {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+.capas button {
+  min-height: 42px;
 }
 
 .capas button {
@@ -373,8 +396,9 @@
 /* ------------------------------------------------- el solido en three.js --- */
 
 .zona3d-chica {
-  width: min(42vw, 180px);
+  width: min(38vw, 150px);
   aspect-ratio: 1 / 1;
+  flex: 0 0 auto;
 }
 
 .zona3d-grande {

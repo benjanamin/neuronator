@@ -129,7 +129,9 @@ var Hormigas = (function () {
   // ----------------------------------------------------------- dibujos ---
 
   function biblioteca() {
-    return (window.Datos && Datos.figuras && Datos.figuras.cuadros) || [];
+    // Sin nombrar window: asi tambien vale dentro de un worker.
+    if (typeof Datos === 'undefined' || !Datos.figuras) return [];
+    return Datos.figuras.cuadros || [];
   }
 
   /* Pasa un dibujo de la biblioteca a tablero. Devuelve tambien su nombre,

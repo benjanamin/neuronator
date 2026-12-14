@@ -376,6 +376,40 @@ var Neuro = (function () {
     document.title = titulo + ' - Neuronator';
   }
 
+  /* Ajusta el tamano de celda de un tablero al hueco que de verdad queda.
+
+     Medir con vw y vh no sirve: hay barra de arriba, selectores, marcador,
+     leyenda y mandos, y entre todos se comen un trozo distinto en cada juego
+     y en cada telefono. Lo unico fiable es preguntarle al navegador cuanto
+     espacio hay AHORA y repartirlo.
+
+     Devuelve el tamano de celda en pixeles. */
+  function encajar(rejilla, columnas, filas, hueco, maxCelda, margen) {
+    if (!rejilla || !hueco) return 0;
+    var m = margen === undefined ? 8 : margen;
+    var ancho = hueco.clientWidth - m;
+    var alto = hueco.clientHeight - m;
+    if (alto <= 0) alto = ancho; // todavia sin medir: algo razonable
+    var celda = Math.floor(Math.min(ancho / columnas, alto / filas));
+    celda = Math.max(14, Math.min(celda, maxCelda || 52));
+    rejilla.style.setProperty('--celda', celda + 'px');
+    return celda;
+  }
+
+  /* Vuelve a medir cuando cambia el tamano o gira el telefono. Se agrupa para
+     no recalcular treinta veces por segundo. */
+  function alRedimensionar(fn) {
+    var pendiente = null;
+    function lanzar() {
+      if (pendiente) clearTimeout(pendiente);
+      pendiente = setTimeout(fn, 80);
+    }
+    window.addEventListener('resize', lanzar);
+    window.addEventListener('orientationchange', lanzar);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', lanzar);
+    return lanzar;
+  }
+
   /* Barra de abajo, en las tres pantallas de siempre. En las de juego no se
      pone: alli manda el tablero y ya hay flecha de volver. */
   function nav(activa, raiz) {
@@ -439,6 +473,8 @@ var Neuro = (function () {
     urlEstado: urlEstado,
     barra: barra,
     nav: nav,
+    encajar: encajar,
+    alRedimensionar: alRedimensionar,
     mezclar: mezclar,
     porcentaje: porcentaje,
   };

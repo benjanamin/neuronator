@@ -93,8 +93,8 @@ check('se pinta la rejilla', !!doc.querySelector('.rejilla'));
 check('tiene 81 celdas', celdas(doc).length === 81, String(celdas(doc).length));
 check('hay teclado numerico', doc.querySelectorAll('.teclado button').length === 10);
 check('hay 4 acciones', doc.querySelectorAll('.acciones .boton').length === 4);
-check('el selector de juego lista los 7', doc.querySelectorAll('#juegos button').length === 7);
 check('el selector de nivel lista los 4', doc.querySelectorAll('#niveles button').length === 4);
+check('el selector de juego ya no ocupa una fila fija', !doc.getElementById('juegos'));
 check('el titulo nombra el juego', /Sudoku/i.test(doc.querySelector('#topbar h1').textContent));
 
 seccion('Tamanos tactiles');
@@ -107,7 +107,12 @@ seccion('Tamanos tactiles');
   check('el boton usa min-height var(--tap)', /\.boton\s*\{[^}]*min-height:\s*var\(--tap\)/s.test(css));
   const tecla = rejillaCss.match(/\.teclado button \{[^}]*min-height:\s*(\d+)px/s);
   check('las teclas miden 48px o mas', tecla && Number(tecla[1]) >= 48, tecla ? tecla[1] + 'px' : 'sin regla');
-  check('los controles van pegados abajo', /\.controles\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0/s.test(rejillaCss));
+  // Los mandos ya no van pegados con sticky: el armazon flexible los deja al
+  // final de la columna y nunca los encoge. Sticky dentro de un contenedor
+  // que no se desplaza los solapaba con el tablero.
+  const appCss = readFileSync(join(root, 'assets/css/app.css'), 'utf-8');
+  check('los mandos nunca se encogen', /\.controles,[\s\S]{0,200}flex:\s*0 0 auto/.test(appCss));
+  check('y la zona del tablero si', /\.zona-rejilla,[\s\S]{0,200}flex:\s*1 1 auto/.test(appCss));
 }
 
 seccion('Escribir en la rejilla');
@@ -264,37 +269,50 @@ seccion('Resolver entero');
   await esperar(() => doc.querySelector('.rejilla'), 40000, window);
 }
 
-seccion('Cambio de juego');
+seccion('Cambio de juego por el menu');
 {
-  const botonKakuro = Array.from(doc.querySelectorAll('#juegos button')).find(
-    (b) => b.textContent === 'Kakuro'
-  );
-  botonKakuro.click();
+  /* El selector de juego vivia en una fila permanente y se llevaba 56px de
+     alto del tablero. Ahora esta en el menu: la prueba sigue ese camino. */
+  function abrirMenu() {
+    doc.querySelectorAll('#topbar .volver')[1].click();
+    return doc.querySelector('.panel');
+  }
+  function elegir(nombre) {
+    const menu = abrirMenu();
+    const entrada = [...menu.querySelectorAll('.boton')].find((b) =>
+      /Cambiar de juego/.test(b.textContent)
+    );
+    check('el menu ofrece cambiar de juego', !!entrada);
+    entrada.click();
+    const lista = doc.querySelector('.panel');
+    check('la lista trae los siete juegos', lista.querySelectorAll('.boton').length >= 7,
+      String(lista.querySelectorAll('.boton').length));
+    const cual = [...lista.querySelectorAll('.boton')].find((b) => b.textContent.indexOf(nombre) === 0);
+    check('esta ' + nombre + ' en la lista', !!cual);
+    cual.click();
+  }
+
+  elegir('Kakuro');
   await esperar(() => doc.querySelector('.celda.cabecera'), 40000, window);
   check('kakuro pinta cabeceras con suma', doc.querySelectorAll('.celda.cabecera').length > 0);
   check('kakuro tiene celdas negras', doc.querySelectorAll('.celda.bloqueada').length > 0);
   const sumas = Array.from(doc.querySelectorAll('.celda.cabecera .sh, .celda.cabecera .sv'));
   check('las cabeceras muestran numeros', sumas.length > 0 && sumas.every((s) => /^\d+$/.test(s.textContent)));
 
-  const botonBinairo = Array.from(doc.querySelectorAll('#juegos button')).find(
-    (b) => b.textContent === 'Binairo'
-  );
-  botonBinairo.click();
+  elegir('Binairo');
   await esperar(() => doc.querySelector('.rejilla.binairo'), 40000, window);
   check('binairo usa su propia rejilla', !!doc.querySelector('.rejilla.binairo'));
   check('binairo tiene teclado de 3 teclas', doc.querySelectorAll('.teclado button').length === 3);
 
-  const botonKiller = Array.from(doc.querySelectorAll('#juegos button')).find(
-    (b) => b.textContent === 'Killer'
-  );
-  botonKiller.click();
+  elegir('Killer');
   await esperar(() => doc.querySelector('.capa .jaula'), 60000, window);
   check('killer dibuja las jaulas', doc.querySelectorAll('.capa .jaula').length > 0);
   check('killer pone la suma de cada jaula', doc.querySelectorAll('.capa .etiqueta').length > 0);
 }
 
 seccion('Resumen');
-console.log(`\n${pruebas - fallos}/${pruebas} comprobaciones correctas.`);
+console.log(`
+${pruebas - fallos}/${pruebas} comprobaciones correctas.`);
 if (fallos) {
   console.log(`${fallos} FALLAN.`);
   process.exit(1);

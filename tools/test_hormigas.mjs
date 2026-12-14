@@ -372,13 +372,13 @@ seccion('Interfaz');
   doc.querySelector('.estante .caja').click();
   check('abrir una caja se lleva cubos', cifra('cubos') < cubosAntes,
     `${cubosAntes} -> ${cifra('cubos')}`);
-  check('cuenta el movimiento', cifra('movimientos') === 1, String(cifra('movimientos')));
+  check('cuenta la jugada', cifra('jugadas') === 1, String(cifra('jugadas')));
 
   // Deshacer lo devuelve todo.
   doc.querySelectorAll('.acciones .boton')[0].click();
   check('deshacer devuelve los cubos', cifra('cubos') === cubosAntes,
     `${cifra('cubos')} vs ${cubosAntes}`);
-  check('y el contador de movimientos', cifra('movimientos') === 0);
+  check('y el contador de jugadas', cifra('jugadas') === 0);
 
   // La pista propone una jugada y la puede aplicar.
   doc.querySelectorAll('.acciones .boton')[1].click();
@@ -401,7 +401,7 @@ seccion('Interfaz');
       b.click();
       if (cifra('cubos') < antes) { movio = true; break; }
       // Si no avanzo, se deshace para no trabar la bandeja.
-      if (cifra('movimientos') > 0) doc.querySelectorAll('.acciones .boton')[0].click();
+      if (cifra('jugadas') > 0) doc.querySelectorAll('.acciones .boton')[0].click();
     }
     if (!movio) break;
   }

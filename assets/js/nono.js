@@ -21,11 +21,18 @@ var Nono = (function () {
 
   // Tamano por nivel. Aqui la dificultad la marcan el tamano y si basta con
   // la tecnica mas simple, no una escalera de tecnicas como en sudoku.
-  var TAMANOS_2D = { 1: 5, 2: 10, 3: 15, 4: 15 };
+  var TAMANOS_2D = { 1: 5, 2: 8, 3: 10, 4: 12 };
   var TAMANOS_3D = { 1: 3, 2: 4, 3: 5, 4: 6 };
 
   function idx3(x, y, z, lado) {
     return (z * lado + y) * lado + x;
+  }
+
+  /* Este modulo corre en la pagina y tambien dentro de un worker, donde no
+     existe window. Pedir los datos asi funciona en los dos sitios. */
+  function cuadros() {
+    if (typeof Datos === 'undefined' || !Datos.figuras) return [];
+    return Datos.figuras.cuadros || [];
   }
 
   // ------------------------------------------------------- dibujos reales ---
@@ -35,7 +42,7 @@ var Nono = (function () {
      que primero se tira de la misma biblioteca de pixeles que usa Hormigas:
      aqui solo importa la silueta, no el color. */
   function siluetas(lado) {
-    var lista = (window.Datos && Datos.figuras && Datos.figuras.cuadros) || [];
+    var lista = cuadros();
     var out = [];
     for (var i = 0; i < lista.length; i++) {
       var filas = lista[i].filas;
@@ -141,7 +148,7 @@ var Nono = (function () {
   }
 
   function relieves(lado) {
-    var lista = (window.Datos && Datos.figuras && Datos.figuras.cuadros) || [];
+    var lista = cuadros();
     var out = [];
     for (var i = 0; i < lista.length; i++) {
       var r = relieve(lista[i], lado);

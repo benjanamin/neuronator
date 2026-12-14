@@ -3,12 +3,7 @@
    La rejilla se mide sola para caber a lo ancho sin scroll horizontal.
    El teclado va pegado abajo, en la zona del pulgar. */
 
-.juego {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100vh - 60px);
-  min-height: calc(100dvh - 60px);
-}
+/* El reparto de alto lo hace app.css. */
 
 .zona-rejilla {
   flex: 1;
@@ -18,14 +13,12 @@
   padding: 10px 0;
 }
 
-/* --lado lo pone el JS. El resto se calcula a partir de ahi. */
+/* --lado y --celda los pone el JS, midiendo el hueco que queda de verdad.
+   Calcularlo solo con vw daba rejillas mas altas que la pantalla y el teclado
+   terminaba fuera. */
 .rejilla {
   --borde: 2px;
-  --celda: min(
-    calc((100vw - 28px - var(--borde) * 2) / var(--lado)),
-    calc((min(640px, 100vw) - 32px) / var(--lado)),
-    52px
-  );
+  --celda: 32px;
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--lado), var(--celda));
@@ -36,6 +29,7 @@
   gap: 0;
   touch-action: manipulation;
   user-select: none;
+  flex: 0 0 auto;
 }
 
 .celda {
@@ -273,8 +267,6 @@
 /* ------------------------------------------------------------ controles --- */
 
 .controles {
-  position: sticky;
-  bottom: 0;
   background: var(--bg);
   border-top: 1px solid var(--line);
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));

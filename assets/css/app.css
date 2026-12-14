@@ -92,6 +92,7 @@ h3 {
 }
 
 .wrap {
+  width: 100%;
   max-width: var(--ancho);
   margin: 0 auto;
   padding: 0 16px calc(32px + env(safe-area-inset-bottom));
@@ -151,6 +152,13 @@ h3 {
   text-decoration: none;
   font-size: 22px;
   border-radius: var(--radio-chico);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .volver:active {
@@ -319,7 +327,8 @@ h3 {
   background: var(--bg-soft);
   border: 1px solid var(--line);
   border-radius: var(--radio-chico);
-  padding: 4px;
+  padding: 3px;
+  margin-top: 6px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -330,7 +339,7 @@ h3 {
 
 .segmentos button {
   flex: 1 0 auto;
-  min-height: 40px;
+  min-height: 42px;
   padding: 0 14px;
   border: 0;
   border-radius: 6px;
@@ -544,9 +553,75 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Las pantallas de juego ocupan todo y no se desplazan. */
+/* Las pantallas de juego ocupan todo y no se desplazan: se reparten.
+   Los mandos nunca se encogen; la zona del tablero se queda con el resto.
+   min-height: 0 es imprescindible, o un hijo flexible se niega a encoger por
+   debajo de su contenido y empuja los mandos fuera de la pantalla. */
 body.pantalla-juego .wrap {
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+/* Todo lo que va arriba (selectores, marcador) conserva su alto... */
+body.pantalla-juego .wrap > * {
+  flex: 0 0 auto;
+}
+
+/* ...menos el contenedor del juego, que se queda con lo que sobre. La regla
+   tiene que ser mas concreta que la de arriba o no gana, y entonces el
+   teclado se va por debajo de la pantalla. */
+body.pantalla-juego .wrap > .pantalla,
+body.pantalla-juego .wrap > .ronda,
+body.pantalla-juego .wrap > .pista-juego {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.juego,
+.ronda,
+.pista-juego,
+.hormiguero {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.zona-rejilla,
+.nono-zona,
+.cuadro-zona,
+.zona-juego,
+.pregunta {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.controles,
+.opciones,
+.acciones-juego,
+.barra-juego,
+.marcador,
+.capas,
+.leyenda,
+.aviso-corto {
+  flex: 0 0 auto;
+}
+
+/* En pantalla de juego el texto de apoyo estorba si aprieta. */
+body.pantalla-juego .leyenda {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 /* ------------------------------------------------------ barra de abajo --- */

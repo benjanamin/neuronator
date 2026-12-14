@@ -128,9 +128,7 @@ var HormigasUI = (function () {
           refs.zona.appendChild(
             Neuro.el('div', {
               clase: 'hormiguero-borde',
-              texto: est.nombreCuadro
-                ? est.nombreCuadro + ' - las hormigas entran por abajo'
-                : 'las hormigas entran por abajo',
+              texto: est.nombreCuadro || 'las hormigas entran por abajo',
             })
           );
           return;
@@ -139,9 +137,6 @@ var HormigasUI = (function () {
       }
 
       var cuadro = Neuro.el('div', { clase: 'cuadro' });
-      var lado = 'min(calc((100vw - 32px) / ' + est.ancho + '), calc((100vh - 420px) / ' + est.alto + '), 30px)';
-      cuadro.style.gridTemplateColumns = 'repeat(' + est.ancho + ', ' + lado + ')';
-      cuadro.style.gridAutoRows = lado;
       refs.cubos = [];
       for (var i = 0; i < est.tablero.length; i++) {
         var c = Neuro.el('div', { clase: 'cubo', 'data-i': String(i) });
@@ -159,6 +154,24 @@ var HormigasUI = (function () {
         }),
       ]);
       refs.zona.appendChild(columna);
+      ajustarCuadro();
+    }
+
+    /* El cuadro plano se mide contra el hueco real. Antes salia de un
+       calculo con 100vh menos un numero fijo, y en pantallas cortas dejaba
+       casillas de catorce pixeles. */
+    function ajustarCuadro() {
+      if (!refs.cuadro || !est) return;
+      var hueco = refs.zona;
+      var celda = Math.floor(
+        Math.min(
+          (hueco.clientWidth - 10) / est.ancho,
+          (hueco.clientHeight - 28) / est.alto
+        )
+      );
+      celda = Math.max(10, Math.min(celda, 30));
+      refs.cuadro.style.gridTemplateColumns = 'repeat(' + est.ancho + ', ' + celda + 'px)';
+      refs.cuadro.style.gridAutoRows = celda + 'px';
     }
 
     function pintar() {
@@ -209,8 +222,8 @@ var HormigasUI = (function () {
       [
         { v: quedan, p: 'cubos' },
         { v: pendientes, p: 'cajas' },
-        { v: Hormigas.ranurasLibres(est), p: 'ranuras libres' },
-        { v: est.movimientos, p: 'movimientos' },
+        { v: Hormigas.ranurasLibres(est), p: 'ranuras' },
+        { v: est.movimientos, p: 'jugadas' },
       ].forEach(function (x) {
         refs.marcador.appendChild(
           Neuro.el('div', {}, [
@@ -287,15 +300,15 @@ var HormigasUI = (function () {
             })
           );
         }
-        if (caja.tipo === 'doble') b.appendChild(Neuro.el('span', { clase: 'sello', texto: '2 ranuras' }));
+        if (caja.tipo === 'doble') b.appendChild(Neuro.el('span', { clase: 'sello', texto: 'x2' }));
         if (!aMano && !caja.tomada) {
-          b.appendChild(Neuro.el('span', { clase: 'sello', texto: 'en cola' }));
+          b.appendChild(Neuro.el('span', { clase: 'sello', texto: 'cola' }));
         }
         if (congelada) {
           b.appendChild(
             Neuro.el('span', {
               clase: 'sello',
-              html: '&#10052; ' + (caja.congelada - est.completadas),
+              html: '&#10052;' + (caja.congelada - est.completadas),
             })
           );
         }
@@ -513,6 +526,10 @@ var HormigasUI = (function () {
       });
     }
 
+    Neuro.alRedimensionar(function () {
+      ajustarCuadro();
+      if (refs.vista3d) refs.vista3d.medir();
+    });
     window.addEventListener('beforeunload', guardar);
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {

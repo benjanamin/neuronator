@@ -19,9 +19,8 @@
 <header class="topbar" id="topbar" data-volver="todos.html"></header>
 
 <main class="wrap">
-  <div class="segmentos" id="juegos" role="group" aria-label="Juego"></div>
-  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad" style="margin-top:6px"></div>
-  <div id="tablero"></div>
+  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad"></div>
+  <div id="tablero" class="pantalla"></div>
 </main>
 
 <script src="../assets/js/rng.js"></script>
@@ -88,17 +87,6 @@
 
   function pintarSelectores() {
     segmentos(
-      document.getElementById('juegos'),
-      ORDEN.map(function (j) {
-        return { valor: j, texto: CORTOS[j] };
-      }),
-      juego,
-      function (v) {
-        juego = v;
-        aplicar();
-      }
-    );
-    segmentos(
       document.getElementById('niveles'),
       Variantes.NIVELES.map(function (n) {
         return { valor: n, texto: n.charAt(0).toUpperCase() + n.slice(1) };
@@ -126,6 +114,11 @@
   function abrirMenu() {
     var cuerpo = Neuro.el('div');
     var acciones = [
+      {
+        texto: 'Cambiar de juego',
+        nota: 'Ahora: ' + CORTOS[juego] + '. Hay siete.',
+        fn: elegirJuego,
+      },
       {
         texto: 'Puzzle nuevo',
         nota: 'Otro al azar, del mismo juego y nivel.',
@@ -165,6 +158,34 @@
       cuerpo.appendChild(b);
     });
     var p = Neuro.panel({ titulo: 'Opciones', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+    function cerrar() {
+      p.cerrar();
+    }
+  }
+
+  /* Elegir juego. Vive en el menu porque se cambia pocas veces y la fila
+     permanente le quitaba al tablero mas de medio centimetro de alto. */
+  function elegirJuego() {
+    var cuerpo = Neuro.el('div');
+    ORDEN.forEach(function (j) {
+      var b = Neuro.el('button', {
+        clase: 'boton ancho' + (j === juego ? ' activo' : ''),
+        type: 'button',
+        style: 'justify-content:flex-start;flex-direction:column;align-items:flex-start;padding:10px 14px;margin-bottom:8px;height:auto;min-height:56px',
+        onclick: function () {
+          cerrar();
+          juego = j;
+          aplicar();
+        },
+      });
+      b.appendChild(Neuro.el('span', { texto: Catalogo.rejillas[j].nombre, style: 'font-weight:600' }));
+      b.appendChild(Neuro.el('small', {
+        texto: Catalogo.rejillas[j].resumen,
+        style: 'color:var(--fg-dim);font-weight:400',
+      }));
+      cuerpo.appendChild(b);
+    });
+    var p = Neuro.panel({ titulo: 'Juegos de rejilla', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
     function cerrar() {
       p.cerrar();
     }

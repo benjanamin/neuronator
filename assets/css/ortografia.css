@@ -2,12 +2,7 @@
    Las opciones van abajo, en la zona del pulgar, y ocupan media pantalla de
    ancho cada una: son el objetivo mas tocado de toda la app. */
 
-.ronda {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100vh - 60px);
-  min-height: calc(100dvh - 60px);
-}
+/* El reparto de alto lo hace app.css. */
 
 .avance {
   display: flex;
@@ -140,8 +135,6 @@
 /* ------------------------------------------------------------- opciones --- */
 
 .opciones {
-  position: sticky;
-  bottom: 0;
   background: var(--bg);
   border-top: 1px solid var(--line);
   margin: 0 -16px;

@@ -2,19 +2,16 @@
    pulgar. Sin temporizador, sin vidas y sin mejoras de pago: el juego es
    elegir el orden, y eso no mejora por comprar nada. */
 
-.hormiguero {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100vh - 60px);
-  min-height: calc(100dvh - 60px);
-}
+/* El reparto de alto lo hace app.css. */
 
 .cuadro-zona {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 10px 0;
+  gap: 4px;
+  padding: 6px 0;
 }
 
 .cuadro {
@@ -126,11 +123,13 @@
   overflow-x: auto;
   padding: 2px 0 6px;
   scrollbar-width: thin;
+  flex: 0 0 auto;
 }
 
 .caja {
   flex: 0 0 auto;
-  min-width: 56px;
+  min-width: 58px;
+  padding-top: 12px;
   min-height: 60px;
   border-radius: var(--radio-chico);
   border: 1px solid var(--line-fuerte);
@@ -166,10 +165,18 @@
 
 .caja .sello {
   position: absolute;
-  top: 2px;
-  right: 4px;
-  font-size: 11px;
+  top: 1px;
+  right: 3px;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0;
   color: var(--fg-dim);
+  background: var(--bg);
+  border-radius: 3px;
+  padding: 1px 3px;
+  max-width: 90%;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .caja.doble {
@@ -252,7 +259,8 @@
   width: 100%;
   max-width: 460px;
   aspect-ratio: 1 / 1;
-  max-height: 52vh;
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .lienzo3d {

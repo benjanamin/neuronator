@@ -1,7 +1,7 @@
 /* Cache offline. Despues de cambiar cualquier archivo hay que subir el numero
    de CACHE, o los telefonos que ya visitaron la pagina siguen viendo la
    version vieja. */
-const CACHE = 'neuronator-v5';
+const CACHE = 'neuronator-v6';
 
 const SHELL = [
   'index.html',

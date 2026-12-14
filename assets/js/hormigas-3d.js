@@ -111,8 +111,8 @@ var Hormigas3D = (function () {
       if (h < 80) h = Math.round(w * 0.95);
       renderizador.setSize(w, h, false);
       // El cuadro entero tiene que caber, con aire para el hormiguero.
-      var mundoAncho = ancho + 2;
-      var mundoAlto = alto + 3.2;
+      var mundoAncho = ancho + 1;
+      var mundoAlto = alto + 1.8;
       var escala = Math.max(mundoAncho / w, mundoAlto / h);
       camara.left = (-w * escala) / 2;
       camara.right = (w * escala) / 2;

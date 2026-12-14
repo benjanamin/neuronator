@@ -77,7 +77,11 @@ seccion('Tamanos tactiles');
   const css = readFileSync(join(root, 'assets/css/ortografia.css'), 'utf-8');
   const m = css.match(/\.opciones button \{[^}]*min-height:\s*(\d+)px/s);
   check('los botones de respuesta son grandes', m && Number(m[1]) >= 48, m ? m[1] + 'px' : 'sin regla');
-  check('las opciones van pegadas abajo', /\.opciones\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0/s.test(css));
+  // Ya no van pegadas con sticky: el armazon flexible las deja al final y
+  // nunca las encoge. Que ademas quepan lo comprueba tools/test_layout.mjs.
+  const appCss = readFileSync(join(root, 'assets/css/app.css'), 'utf-8');
+  check('las opciones nunca se encogen', /\.opciones,[\s\S]{0,200}flex:\s*0 0 auto/.test(appCss));
+  check('y la zona de la pregunta si', /\.pregunta\s*\{[\s\S]{0,120}flex:\s*1 1 auto/.test(appCss) || /\.pregunta[,\s][\s\S]{0,200}flex:\s*1 1 auto/.test(appCss));
 }
 
 seccion('Armar preguntas');

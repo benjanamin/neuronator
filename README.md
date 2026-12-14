@@ -72,6 +72,38 @@ Asi que se gira, pero solo para mirar. Se toca en la capa plana, que es donde
 todos los objetivos miden lo mismo. La capa en la que estas trabajando sale
 resaltada en el solido, para saber donde andas sin contar capas.
 
+## La maquetacion se comprueba en un navegador de verdad
+
+Esta es la leccion mas cara del proyecto. Durante mucho tiempo las pruebas de
+interfaz corrian en jsdom, que **no calcula CSS**: comprueba que los elementos
+existan, no que quepan. Todo lo que tiene que ver con tamanos (que el teclado
+se vea, que no haya scroll lateral, que los botones se puedan tocar) estaba
+sin verificar, y en el telefono se notaba.
+
+`tools/test_layout.mjs` abre Chrome de verdad a 360x640 y a 390x844, carga las
+doce pantallas y mide: scroll lateral, mandos cortados, elementos fuera de la
+pantalla, tamano de los objetivos tactiles y si el juego llego a arrancar. Con
+`--fotos` guarda capturas en `tools/capturas/` para poder mirarlas.
+
+Usa el Chrome que ya este instalado en la maquina; no baja otro.
+
+Lo que encontro la primera vez que se ejecuto:
+
+- **`.wrap` medía 602 px en una pantalla de 360.** Es un hijo flex de `body`, y
+  un margen automatico en el eje transversal anula el estirado: sin estirar, el
+  ancho pasa a ser el del contenido. Todo lo de dentro se iba a la derecha y se
+  cortaba. Se arregla con `width: 100%`.
+- **Los mandos se salian por abajo.** Los contenedores de juego pedian
+  `100dvh` dentro de un panel con `overflow: hidden`, asi que no aparecia barra
+  de desplazamiento: se recortaba, y al teclado no habia forma de llegar.
+- **La pagina de Picross no arrancaba.** El modulo nombraba `window` y dentro
+  de un worker no existe. jsdom no tiene workers, asi que siempre tomaba el
+  camino alternativo y el fallo nunca aparecia.
+- **El navegador de capas de Picross 3D estaba fuera de la pantalla**, por un
+  contenedor flex en fila dentro de otro.
+- **El boton de menu salia con el fondo gris del navegador**, porque su estilo
+  se habia escrito pensando en un enlace.
+
 ## Como abrirla
 
 ### En el PC
@@ -196,6 +228,11 @@ puzzle.
 | Dificil | trio desnudo, X-Wing, XY-Wing |
 | Experto | hace falta ensayo y error |
 
+En el nonograma los tableros son mas pequenos de lo habitual (hasta 12x12). No
+es por el motor: en una pantalla de 360 px no caben quince columnas mas el
+margen de pistas con celdas que se puedan tocar con el dedo, salian de 19 px.
+La dificultad la pone la logica, no el numero de casillas.
+
 En KenKen, Kakuro y Binairo la dificultad la marcan el tamano de la rejilla y
 la estructura, no esa escalera: la app lo dice asi en vez de fingir lo
 contrario.
@@ -262,6 +299,9 @@ sola y no hace zoom, asi que ninguno de los dos problemas aparece.
 En Hormigas y en el nonograma, las figuras no son manchas al azar: salen de una
 biblioteca de pixel art (`data/figuras.json`), con su nombre. Limpiar una fresa
 se entiende; limpiar una mancha, no.
+
+Hay **55 dibujos**, 27 de ellos pequenos para que tambien haya figura en los
+tableros de 5x5 y en los cubos chicos.
 
 En el nonograma se echa a cara o cruz una vez por puzzle: o sale un dibujo de
 la biblioteca, o sale una figura generada.
@@ -377,6 +417,8 @@ tools/
   test_ortografia.mjs      Ortografia y repaso espaciado
   test_atencion.mjs        Los seis juegos de atencion
   test_app.mjs             Portada, progreso y coherencia del conjunto
+  test_layout.mjs          Maquetacion en Chrome, a tamano de telefono
+  medir.mjs                Sonda: imprime la geometria de una pantalla
 sw.js                      Cache offline
 ```
 
@@ -442,7 +484,8 @@ posicion.
 
 ```bash
 npm install          # solo la primera vez: instala jsdom para las pruebas
-npm test             # 545 comprobaciones, unos seis minutos
+npm test             # 684 comprobaciones, unos ocho minutos
+npm run test:layout     # solo la maquetacion, y guarda capturas
 npm run test:garantia   # solo la garantia, en version dura
 npm run test:completo   # genera 30 puzzles por juego y nivel, tarda mas
 ```
@@ -466,6 +509,9 @@ Las pruebas comprueban, entre otras cosas:
 - Que ninguno de los dos usa camara en perspectiva.
 - Que la app se comporta como app: sin rebote, sin zoom, con barra de abajo y
   con las pantallas de juego a pantalla completa.
+- Que en un telefono de 360x640 **nada se sale de la pantalla**, los mandos
+  caben enteros, el tablero no obliga a desplazar y ningun objetivo tactil
+  baja del minimo.
 - Que las jaulas de killer y kenken cubren la rejilla, son conexas y cuadran.
 - Que la interfaz escribe, borra, anota, deshace y detecta el final.
 - Que la caja de Leitner sube, baja y respeta los plazos.

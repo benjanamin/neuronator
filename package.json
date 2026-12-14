@@ -3,16 +3,18 @@
   "version": "1.0.0",
   "description": "Juegos para recuperar atencion, memoria y ortografia. PWA sin build.",
   "scripts": {
-    "test": "node tools/test_engine.mjs --rapido && node tools/test_garantia.mjs && node tools/test_picross.mjs && node tools/test_hormigas.mjs && node tools/test_ui.mjs && node tools/test_ortografia.mjs && node tools/test_atencion.mjs && node tools/test_app.mjs",
-    "test:completo": "node tools/test_engine.mjs  && node tools/test_garantia.mjs --duro && node tools/test_picross.mjs --duro && node tools/test_hormigas.mjs --duro && node tools/test_ui.mjs && node tools/test_ortografia.mjs && node tools/test_atencion.mjs && node tools/test_app.mjs",
+    "test": "node tools/test_engine.mjs --rapido && node tools/test_garantia.mjs && node tools/test_picross.mjs && node tools/test_hormigas.mjs && node tools/test_ui.mjs && node tools/test_ortografia.mjs && node tools/test_atencion.mjs && node tools/test_app.mjs && node tools/test_layout.mjs",
+    "test:completo": "node tools/test_engine.mjs  && node tools/test_garantia.mjs --duro && node tools/test_picross.mjs --duro && node tools/test_hormigas.mjs --duro && node tools/test_ui.mjs && node tools/test_ortografia.mjs && node tools/test_atencion.mjs && node tools/test_app.mjs && node tools/test_layout.mjs",
     "datos": "python tools/build_bundle.py",
     "servir": "python -m http.server 8777",
-    "test:garantia": "node tools/test_garantia.mjs --duro"
+    "test:garantia": "node tools/test_garantia.mjs --duro",
+    "test:layout": "node tools/test_layout.mjs --fotos"
   },
   "license": "MIT",
   "type": "commonjs",
   "private": true,
   "devDependencies": {
-    "jsdom": "^31.3.0"
+    "jsdom": "^31.3.0",
+    "puppeteer": "^26.1.0"
   }
 }

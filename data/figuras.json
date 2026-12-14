@@ -294,6 +294,411 @@
     ".V.V..",
     "......"
    ]
+  },
+  {
+   "id": "diamante",
+   "nombre": "Diamante",
+   "filas": [
+    "..A..",
+    ".AAA.",
+    "AAAAA",
+    ".AAA.",
+    "..A.."
+   ]
+  },
+  {
+   "id": "luna",
+   "nombre": "Luna",
+   "filas": [
+    ".MMM.",
+    "MM...",
+    "MM...",
+    "MM...",
+    ".MMM."
+   ]
+  },
+  {
+   "id": "hoja",
+   "nombre": "Hoja",
+   "filas": [
+    "....V",
+    ".VVVV",
+    "VVVVV",
+    "VVVV.",
+    "BB..."
+   ]
+  },
+  {
+   "id": "dado",
+   "nombre": "Dado",
+   "filas": [
+    "CCCCC",
+    "CRCRC",
+    "CCCCC",
+    "CRCRC",
+    "CCCCC"
+   ]
+  },
+  {
+   "id": "paraguas",
+   "nombre": "Paraguas",
+   "filas": [
+    ".PPP.",
+    "PPPPP",
+    "P.P.P",
+    "..P..",
+    "..P..",
+    "..PP."
+   ]
+  },
+  {
+   "id": "gota",
+   "nombre": "Gota",
+   "filas": [
+    "..A..",
+    "..A..",
+    ".AAA.",
+    "AAAAA",
+    "AAAAA",
+    ".AAA."
+   ]
+  },
+  {
+   "id": "rayo",
+   "nombre": "Rayo",
+   "filas": [
+    "..MM.",
+    ".MM..",
+    "MMMM.",
+    "..MM.",
+    ".MM..",
+    ".M..."
+   ]
+  },
+  {
+   "id": "pino",
+   "nombre": "Pino",
+   "filas": [
+    "..V..",
+    ".VVV.",
+    "VVVVV",
+    ".VVV.",
+    "VVVVV",
+    "..B..",
+    "..B.."
+   ]
+  },
+  {
+   "id": "globo",
+   "nombre": "Globo",
+   "filas": [
+    ".RRR.",
+    "RRRRR",
+    "RRRRR",
+    ".RRR.",
+    "..R..",
+    "..M..",
+    "..M.."
+   ]
+  },
+  {
+   "id": "nota",
+   "nombre": "Nota",
+   "filas": [
+    "..MMM",
+    "..M.M",
+    "..M..",
+    "..M..",
+    "MMM..",
+    "MMM.."
+   ]
+  },
+  {
+   "id": "libro",
+   "nombre": "Libro",
+   "filas": [
+    "BBBBBB",
+    "BCCCCB",
+    "BCCCCB",
+    "BCCCCB",
+    "BBBBBB"
+   ]
+  },
+  {
+   "id": "barco",
+   "nombre": "Barco",
+   "filas": [
+    "..M...",
+    "..MM..",
+    "..MMM.",
+    "BBBBBB",
+    ".BBBB."
+   ]
+  },
+  {
+   "id": "ancla",
+   "nombre": "Ancla",
+   "filas": [
+    "..B..",
+    ".BBB.",
+    "..B..",
+    "B.B.B",
+    "BBBBB",
+    ".BBB."
+   ]
+  },
+  {
+   "id": "pajaro",
+   "nombre": "Pajaro",
+   "filas": [
+    ".AAA..",
+    "AAAAA.",
+    "AAAAAM",
+    ".AAA..",
+    "..A.A."
+   ]
+  },
+  {
+   "id": "abeja",
+   "nombre": "Abeja",
+   "filas": [
+    ".MMMM.",
+    "MBMBM.",
+    "MMMMM.",
+    ".MBM..",
+    "..MM.."
+   ]
+  },
+  {
+   "id": "reloj",
+   "nombre": "Reloj",
+   "filas": [
+    ".BBBB.",
+    "B.M..B",
+    "B.MM.B",
+    "B..M.B",
+    "B....B",
+    ".BBBB."
+   ]
+  },
+  {
+   "id": "flecha",
+   "nombre": "Flecha",
+   "filas": [
+    "..C..",
+    ".CCC.",
+    "CCCCC",
+    "..C..",
+    "..C..",
+    "..C.."
+   ]
+  },
+  {
+   "id": "sobre",
+   "nombre": "Sobre",
+   "filas": [
+    "CCCCCC",
+    "CMCCMC",
+    "C.MM.C",
+    "C....C",
+    "CCCCCC"
+   ]
+  },
+  {
+   "id": "pila",
+   "nombre": "Pila",
+   "filas": [
+    ".VV..",
+    "VVVVV",
+    "VVVVV",
+    "VVVVV",
+    "VVVVV"
+   ]
+  },
+  {
+   "id": "donut",
+   "nombre": "Donut",
+   "filas": [
+    "..NNNN..",
+    ".NNNNNN.",
+    "NNN..NNN",
+    "NN....NN",
+    "NN....NN",
+    "NNN..NNN",
+    ".NNNNNN.",
+    "..NNNN.."
+   ]
+  },
+  {
+   "id": "queso",
+   "nombre": "Queso",
+   "filas": [
+    ".MMMMMMM.",
+    "MMMMMMMMM",
+    "MM.MMMM.M",
+    "MMMM.MMMM",
+    "MM.MMMMMM",
+    "MMMM.MM.M",
+    "MMMMMMMMM"
+   ]
+  },
+  {
+   "id": "limon",
+   "nombre": "Limon",
+   "filas": [
+    "...VV...",
+    "..MMMM..",
+    ".MMMMMM.",
+    "MMMMMMMM",
+    ".MMMMMM.",
+    "..MMMM.."
+   ]
+  },
+  {
+   "id": "mariposa",
+   "nombre": "Mariposa",
+   "filas": [
+    "PP.....PP",
+    "PPPP.PPPP",
+    "PPPPBPPPP",
+    ".PPPBPPP.",
+    ".PPPBPPP.",
+    "..PPBPP..",
+    "...B.B..."
+   ]
+  },
+  {
+   "id": "perro",
+   "nombre": "Perro",
+   "filas": [
+    "B......B",
+    "BB....BB",
+    "BBBBBBBB",
+    "BBABBABB",
+    "BBBBBBBB",
+    "BBBBBBBB",
+    ".BBBBBB.",
+    "..B..B.."
+   ]
+  },
+  {
+   "id": "cactus",
+   "nombre": "Cactus",
+   "filas": [
+    "..V....",
+    "V.V....",
+    "V.V.V..",
+    "VVVVV..",
+    "..V....",
+    "..V....",
+    "..VVV..",
+    "..NNN..",
+    "..NNN.."
+   ]
+  },
+  {
+   "id": "cupcake",
+   "nombre": "Cupcake",
+   "filas": [
+    "...R....",
+    "..PPP...",
+    ".PPPPP..",
+    "PPPPPPP.",
+    "MMMMMMMM",
+    ".MMMMMM.",
+    ".MMMMMM.",
+    "..MMMM.."
+   ]
+  },
+  {
+   "id": "sandwich",
+   "nombre": "Sandwich",
+   "filas": [
+    "BBBBBBBBB",
+    ".VVVVVVV.",
+    ".RRRRRRR.",
+    ".MMMMMMM.",
+    "BBBBBBBBB"
+   ]
+  },
+  {
+   "id": "pulpo",
+   "nombre": "Pulpo",
+   "filas": [
+    "..PPPPP..",
+    ".PPPPPPP.",
+    "PPMPPPMPP",
+    "PPPPPPPPP",
+    ".PPPPPPP.",
+    "P.P.P.P.P",
+    "P.P.P.P.P"
+   ]
+  },
+  {
+   "id": "arbol",
+   "nombre": "Arbol",
+   "filas": [
+    "..VVV..",
+    ".VVVVV.",
+    "VVVVVVV",
+    ".VVVVV.",
+    "VVVVVVV",
+    "..BBB..",
+    "..BBB..",
+    "..BBB.."
+   ]
+  },
+  {
+   "id": "taco",
+   "nombre": "Taco",
+   "filas": [
+    ".MMMMMM.",
+    "MMMMMMMM",
+    "MVVRRVVM",
+    "MVRRRRVM",
+    "MMMMMMMM"
+   ]
+  },
+  {
+   "id": "pimiento",
+   "nombre": "Pimiento",
+   "filas": [
+    "...VV...",
+    "..VVVV..",
+    ".RRRRRR.",
+    "RRRRRRRR",
+    "RRRRRRRR",
+    "RRRRRRRR",
+    ".RRRRRR.",
+    "..RRRR.."
+   ]
+  },
+  {
+   "id": "galleta",
+   "nombre": "Galleta",
+   "filas": [
+    "..NNNN..",
+    ".NNBNNN.",
+    "NNNNNNBN",
+    "NBNNNNNN",
+    "NNNNBNNN",
+    ".NNNNNN.",
+    "..NNNN.."
+   ]
+  },
+  {
+   "id": "piruleta",
+   "nombre": "Piruleta",
+   "filas": [
+    "..RRR..",
+    ".RCCCR.",
+    "RCRRRCR",
+    ".RCCCR.",
+    "..RRR..",
+    "...B...",
+    "...B...",
+    "...B..."
+   ]
   }
  ]
 }

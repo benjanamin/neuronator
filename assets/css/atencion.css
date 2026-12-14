@@ -1,12 +1,7 @@
 /* Los seis juegos de atencion. Misma estructura: marcador arriba, zona de
    juego en el medio, botones grandes abajo al alcance del pulgar. */
 
-.pista-juego {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100vh - 60px);
-  min-height: calc(100dvh - 60px);
-}
+/* El reparto de alto lo hace app.css. */
 
 .marcador {
   display: grid;
@@ -25,10 +20,14 @@
 }
 
 .marcador div small {
+  display: block;
   color: var(--fg-dim);
-  font-size: 11px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .zona-juego {
@@ -50,8 +49,6 @@
 }
 
 .acciones-juego {
-  position: sticky;
-  bottom: 0;
   background: var(--bg);
   border-top: 1px solid var(--line);
   margin: 0 -16px;
@@ -165,9 +162,22 @@
 
 .lectura {
   text-align: left;
+  width: 100%;
   max-width: 34rem;
   font-size: 17px;
   line-height: 1.65;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+/* Con texto dentro, la zona deja de centrar: el texto empieza arriba, que es
+   por donde se lee. */
+.zona-juego:has(.lectura) {
+  justify-content: flex-start;
+  align-items: stretch;
 }
 
 .lectura h2 {

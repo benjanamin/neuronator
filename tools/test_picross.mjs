@@ -279,7 +279,7 @@ seccion('Interfaz: nonograma 2D');
   check('el modo llenar viene activo',
     doc.querySelectorAll('.modo-pintar button')[0].getAttribute('aria-pressed') === 'true');
   check('hay cuatro acciones', doc.querySelectorAll('.acciones .boton').length === 4);
-  check('no muestra el selector de capas', doc.querySelector('.capas').classList.contains('oculto'));
+  check('no muestra el selector de capas', doc.querySelector('.capas-caja').classList.contains('oculto'));
 
   // Llenar una celda y vaciarla.
   const celdas = [...doc.querySelectorAll('.nono .celda')];
@@ -344,10 +344,10 @@ seccion('Interfaz: picross 3D');
   check('pinta la capa como rejilla plana', !!doc.querySelector('.nono.cubo'));
   check('una capa de 3x3 son 9 celdas', doc.querySelectorAll('.nono .celda').length === 9,
     String(doc.querySelectorAll('.nono .celda').length));
-  check('muestra el selector de capas', !doc.querySelector('.capas').classList.contains('oculto'));
-  check('ofrece los tres ejes', doc.querySelectorAll('.capas .segmentos button').length === 3);
-  check('dice en que capa va', /1 \/ 3/.test(doc.querySelector('.capas .donde').textContent),
-    doc.querySelector('.capas .donde').textContent);
+  check('muestra el selector de capas', !doc.querySelector('.capas-caja').classList.contains('oculto'));
+  check('ofrece los tres ejes', doc.querySelectorAll('.capas-caja .segmentos button').length === 3);
+  check('dice en que capa va', /1 \/ 3/.test(doc.querySelector('.capas-caja .donde').textContent),
+    doc.querySelector('.capas-caja .donde').textContent);
   check('hay vista isometrica', !!doc.querySelector('svg.iso'));
   check('la isometrica dibuja cubos', doc.querySelectorAll('svg.iso g').length > 0,
     String(doc.querySelectorAll('svg.iso g').length));
@@ -358,15 +358,15 @@ seccion('Interfaz: picross 3D');
 
   // Cambiar de capa.
   const antes = [...doc.querySelectorAll('.nono .celda')].map((c) => c.getAttribute('data-i')).join(',');
-  doc.querySelectorAll('.capas button')[doc.querySelectorAll('.capas button').length - 1].click();
+  doc.querySelectorAll('.capas-caja button')[doc.querySelectorAll('.capas-caja button').length - 1].click();
   const despues = [...doc.querySelectorAll('.nono .celda')].map((c) => c.getAttribute('data-i')).join(',');
   check('pasar de capa cambia las celdas', antes !== despues);
   check('sigue habiendo 9 celdas', doc.querySelectorAll('.nono .celda').length === 9);
 
   // Cambiar de eje.
-  doc.querySelectorAll('.capas .segmentos button')[1].click();
+  doc.querySelectorAll('.capas-caja .segmentos button')[1].click();
   await esperar(() => doc.querySelector('.nono.cubo .celda'), 10000);
-  check('cambiar de eje vuelve a la capa 1', /1 \/ 3/.test(doc.querySelector('.capas .donde').textContent));
+  check('cambiar de eje vuelve a la capa 1', /1 \/ 3/.test(doc.querySelector('.capas-caja .donde').textContent));
   check('y sigue siendo una rejilla plana de 9', doc.querySelectorAll('.nono .celda').length === 9);
 
   // Romper un cubo lo quita de la vista isometrica.
@@ -395,7 +395,7 @@ seccion('Interfaz: picross 3D');
   mandos[2].click();
   check('girar cambia el dibujo', puntos() !== antesGiro);
   check('pero no toca el tablero', tableroAhora() === tableroAntes);
-  check('ni cambia la capa', /1 \/ 3|2 \/ 3|3 \/ 3/.test(doc.querySelector('.capas .donde').textContent));
+  check('ni cambia la capa', /1 \/ 3|2 \/ 3|3 \/ 3/.test(doc.querySelector('.capas-caja .donde').textContent));
 
   // Cuatro giros vuelven al punto de partida.
   mandos[2].click();
@@ -483,8 +483,12 @@ seccion('Las figuras son dibujos, no manchas');
 seccion('Ergonomia');
 {
   const css = readFileSync(join(root, 'assets/css/nono.css'), 'utf-8');
-  check('la rejilla no hace scroll horizontal', /min\(100vw - 24px, 440px\)/.test(
-    readFileSync(join(root, 'assets/js/nono-ui.js'), 'utf-8')));
+  // El tamano de celda ya no sale de un calculo con vw: se mide el hueco
+  // real. Que ademas quepa lo comprueba tools/test_layout.mjs en Chrome.
+  const uiNono = readFileSync(join(root, 'assets/js/nono-ui.js'), 'utf-8');
+  check('la celda se mide contra el hueco real, no con vw',
+    /clientWidth/.test(uiNono) && /clientHeight/.test(uiNono));
+  check('y se recalcula al girar el telefono', /alRedimensionar/.test(uiNono));
   const modo = css.match(/\.modo-pintar button \{[^}]*min-height:\s*(\d+)px/s);
   check('los botones de modo son grandes', modo && Number(modo[1]) >= 48, modo ? modo[1] : 'sin regla');
   const capas = css.match(/\.capas button \{[^}]*min-height:\s*var\(--tap\)/s);

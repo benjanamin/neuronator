@@ -20,9 +20,8 @@
 <header class="topbar" id="topbar" data-volver="todos.html"></header>
 
 <main class="wrap">
-  <div class="segmentos" id="juegos" role="group" aria-label="Juego"></div>
-  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad" style="margin-top:6px"></div>
-  <div id="tablero"></div>
+  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad"></div>
+  <div id="tablero" class="pantalla"></div>
 </main>
 
 <script src="../assets/vendor/three.min.js"></script>
@@ -80,9 +79,6 @@
   }
 
   function aplicar(forzarNuevo) {
-    segmentos(document.getElementById('juegos'),
-      ORDEN.map(function (j) { return { valor: j, texto: CORTOS[j] }; }),
-      juego, function (v) { juego = v; aplicar(); });
     segmentos(document.getElementById('niveles'),
       Variantes.NIVELES.map(function (n) {
         return { valor: n, texto: n.charAt(0).toUpperCase() + n.slice(1) };
@@ -103,8 +99,25 @@
       'Es lo mismo, pero en un cubo. Cada linea del cubo tiene un numero: cuantas celdas suyas forman parte de la figura. Si el numero lleva un circulo, esas celdas estan en dos trozos separados; si lleva un cuadrado, en tres o mas; si no lleva nada, van todas seguidas. Hay que romper las que sobran hasta dejar la figura. Se juega capa por capa: el numero que ves dentro de cada celda es el de su linea hacia el fondo, y los de los margenes son los de las dos lineas que van por la capa.',
   };
 
+  /* El cambio entre nonograma y picross 3D vive en el mismo panel de reglas:
+     son dos juegos, no hacia falta una fila fija para ellos. */
   function abrirReglas() {
     var cuerpo = Neuro.el('div');
+    var fila = Neuro.el('div', { clase: 'segmentos', style: 'margin-bottom:14px' });
+    ORDEN.forEach(function (j) {
+      fila.appendChild(Neuro.el('button', {
+        type: 'button',
+        texto: CORTOS[j],
+        'aria-pressed': j === juego ? 'true' : 'false',
+        onclick: function () {
+          juego = j;
+          aplicar();
+          var abierto = document.querySelector('.panel');
+          if (abierto && abierto.parentNode) abierto.parentNode.removeChild(abierto);
+        },
+      }));
+    });
+    cuerpo.appendChild(fila);
     cuerpo.appendChild(Neuro.el('p', { texto: REGLAS[juego] }));
     cuerpo.appendChild(Neuro.el('p', {
       clase: 'nota',
