@@ -5,7 +5,7 @@
    falla si se queda atras. Antes se subia un numero a mano, y olvidarlo una
    vez dejaba al telefono sirviendo la version vieja, que se ve exactamente
    igual que un arreglo que no funciono. */
-const CACHE = 'neuronator-d8ddcb3d3106';
+const CACHE = 'neuronator-530481564330';
 
 const SHELL = [
   'index.html',
@@ -33,6 +33,7 @@ const SHELL = [
   'assets/js/shikaku.js',
   'assets/js/shikaku-ui.js',
   'assets/js/nono-3d.js',
+  'assets/js/nono-bloque.js',
   'assets/js/nono-ui.js',
   'assets/js/worker-nono.js',
   'assets/js/hormigas.js',
