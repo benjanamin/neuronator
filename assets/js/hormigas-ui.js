@@ -387,7 +387,12 @@ var HormigasUI = (function () {
       // Se puede seguir jugando mientras las hormigas caminan: el modelo ya
       // esta al dia y la vista va detras. Esperar a cada fila aburria.
       var antes = Hormigas.copiar(est);
-      var motivo = Hormigas.abrir(est, id);
+      // Las ranuras que todavia sueltan hormigas se ven ocupadas: la caja
+      // nueva va a otra. Antes caia siempre en la primera y tapaba la que
+      // estaba saliendo, y parecia que solo cabia una caja.
+      var ocupadas = [];
+      for (var cid in enCurso) ocupadas = ocupadas.concat(enCurso[cid].ranuras);
+      var motivo = Hormigas.abrir(est, id, ocupadas);
       if (motivo) {
         refs.aviso.textContent = motivo.charAt(0).toUpperCase() + motivo.slice(1) + '.';
         return;

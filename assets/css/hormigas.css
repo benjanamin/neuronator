@@ -356,13 +356,11 @@
     linear-gradient(var(--line), var(--line)) top left / 100% 3px no-repeat;
 }
 
-/* Las cajas que todavia no estan a mano se ven, pero no se tocan. Sin
-   transparencia: sobre el fondo oscuro los colores se volvian grises y no
-   se distinguia que venia detras, que es justo lo que hace falta para
-   planificar. */
+/* Las cajas que todavia no estan a mano se ven, pero no se tocan. Se
+   distinguen por el tamano, no por el color: con un filtro oscuro la crema
+   parecia marron y el blanco gris, y no calzaban con el cuadro. */
 .caja.lejana {
   cursor: default;
-  filter: brightness(0.82);
   box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.25);
 }
 

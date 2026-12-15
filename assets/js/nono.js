@@ -109,9 +109,9 @@ var Nono = (function () {
   /* Paleta de las letras de los dibujos. Es la misma de Hormigas y de las
      laminas: al resolver, cada celda llena toma el color de su letra. */
   var PALETA = {
-    R: '#e2615b', V: '#6bbf7a', A: '#5b8fd9', M: '#f2c94c', P: '#a57fd8',
-    C: '#4fc4b6', N: '#e8873f', B: '#8f6243', K: '#f4ead2', T: '#3d3346',
-    W: '#ffffff', O: '#f4a3bd', G: '#3e8a50', S: '#a9dcf2', Y: '#9aa1ab',
+    R: '#d42f3c', V: '#46cc3a', A: '#1a6ff0', M: '#ffe21a', P: '#7a2bc8',
+    C: '#16c2a8', N: '#f26b00', B: '#714416', K: '#ebb781', T: '#1d1423',
+    W: '#ffffff', O: '#f28db6', G: '#14612f', S: '#7ccafc', Y: '#5f636b',
   };
 
   /* Que lado le toca a cada nivel, medido por el lado mayor del dibujo ya

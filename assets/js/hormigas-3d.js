@@ -75,8 +75,11 @@ var Hormigas3D = (function () {
     camara.lookAt(new THREE.Vector3(0, 0, 0));
 
     /* Luz casi plana: interesa el color limpio del pixel art. El poco de
-       direccional que queda solo marca el canto de cada cubo. */
-    escena.add(new THREE.AmbientLight(0xffffff, 1));
+       direccional que queda solo marca el canto de cada cubo. Las dos luces
+       suman 1 en la cara de delante, asi el cubo tiene el mismo color que su
+       caja. Con ambiente 1 la cara salia un 20 % mas clara, y la crema se
+       confundia con el blanco. */
+    escena.add(new THREE.AmbientLight(0xffffff, 0.8));
     var sol = new THREE.DirectionalLight(0xffffff, 0.22);
     sol.position.set(-ancho * 0.4, alto * 0.6, alto * 2);
     escena.add(sol);

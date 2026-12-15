@@ -28,21 +28,21 @@ var Hormigas = (function () {
   /* Tienen que coincidir con LETRAS de tools/build_laminas.py, que es de
      donde salen las laminas. */
   var COLORES = [
-    { nombre: 'rojo', css: '#e2615b' },
-    { nombre: 'verde', css: '#6bbf7a' },
-    { nombre: 'azul', css: '#5b8fd9' },
-    { nombre: 'amarillo', css: '#f2c94c' },
-    { nombre: 'morado', css: '#a57fd8' },
-    { nombre: 'cian', css: '#4fc4b6' },
-    { nombre: 'naranja', css: '#e8873f' },
-    { nombre: 'marron', css: '#8f6243' },
-    { nombre: 'crema', css: '#f4ead2' },
-    { nombre: 'tinta', css: '#3d3346' },
+    { nombre: 'rojo', css: '#d42f3c' },
+    { nombre: 'verde', css: '#46cc3a' },
+    { nombre: 'azul', css: '#1a6ff0' },
+    { nombre: 'amarillo', css: '#ffe21a' },
+    { nombre: 'morado', css: '#7a2bc8' },
+    { nombre: 'cian', css: '#16c2a8' },
+    { nombre: 'naranja', css: '#f26b00' },
+    { nombre: 'marron', css: '#714416' },
+    { nombre: 'crema', css: '#ebb781' },
+    { nombre: 'tinta', css: '#1d1423' },
     { nombre: 'blanco', css: '#ffffff' },
-    { nombre: 'rosa', css: '#f4a3bd' },
-    { nombre: 'verde oscuro', css: '#3e8a50' },
-    { nombre: 'celeste', css: '#a9dcf2' },
-    { nombre: 'gris', css: '#9aa1ab' },
+    { nombre: 'rosa', css: '#f28db6' },
+    { nombre: 'verde oscuro', css: '#14612f' },
+    { nombre: 'celeste', css: '#7ccafc' },
+    { nombre: 'gris', css: '#5f636b' },
   ];
 
   var LETRAS = {
@@ -863,7 +863,11 @@ var Hormigas = (function () {
   }
 
   /* Abre una caja. Devuelve por que no se pudo, o null si todo bien. */
-  function abrir(est, cajaId) {
+  /* evitar: ranuras que la vista todavia ensena ocupadas, porque sus
+     hormigas no han terminado de salir. La caja nueva va a otra ranura
+     libre si la hay. Cual ranura toca no cambia la partida: solo cuenta
+     cuantas hay libres. */
+  function abrir(est, cajaId, evitar) {
     if (est.terminado) return 'ya termino';
     var caja = est.cajas[cajaId];
     if (!caja) return 'esa caja no existe';
@@ -892,13 +896,16 @@ var Hormigas = (function () {
     }
 
     var puestas = 0;
-    for (var r = 0; r < est.ranuras.length && puestas < caja.ranurasQueOcupa; r++) {
-      if (est.ranuras[r].abreEn <= est.completadas && est.ranuras[r].caja === null) {
-        est.ranuras[r].caja = caja.id;
-        // Se recuerda en que ranuras quedo: si se completa al momento, la
-        // vista la sigue mostrando ahi mientras salen sus hormigas.
-        caja.ranurasUsadas = (caja.ranurasUsadas || []).concat([r]);
-        puestas++;
+    for (var vuelta = 0; vuelta < 2; vuelta++) {
+      for (var r = 0; r < est.ranuras.length && puestas < caja.ranurasQueOcupa; r++) {
+        if (vuelta === 0 && evitar && evitar.indexOf(r) >= 0) continue;
+        if (est.ranuras[r].abreEn <= est.completadas && est.ranuras[r].caja === null) {
+          est.ranuras[r].caja = caja.id;
+          // Se recuerda en que ranuras quedo: si se completa al momento, la
+          // vista la sigue mostrando ahi mientras salen sus hormigas.
+          caja.ranurasUsadas = (caja.ranurasUsadas || []).concat([r]);
+          puestas++;
+        }
       }
     }
     servir(est);

@@ -55,21 +55,21 @@ NONO_FUERA = {
 
 # Las letras tienen que coincidir con Hormigas.COLORES (assets/js/hormigas.js).
 LETRAS = {
-    "R": ("rojo", "#e2615b"),
-    "V": ("verde", "#6bbf7a"),
-    "A": ("azul", "#5b8fd9"),
-    "M": ("amarillo", "#f2c94c"),
-    "P": ("morado", "#a57fd8"),
-    "C": ("cian", "#4fc4b6"),
-    "N": ("naranja", "#e8873f"),
-    "B": ("marron", "#8f6243"),
-    "K": ("crema", "#f4ead2"),
-    "T": ("tinta", "#3d3346"),
+    "R": ("rojo", "#d42f3c"),
+    "V": ("verde", "#46cc3a"),
+    "A": ("azul", "#1a6ff0"),
+    "M": ("amarillo", "#ffe21a"),
+    "P": ("morado", "#7a2bc8"),
+    "C": ("cian", "#16c2a8"),
+    "N": ("naranja", "#f26b00"),
+    "B": ("marron", "#714416"),
+    "K": ("crema", "#ebb781"),
+    "T": ("tinta", "#1d1423"),
     "W": ("blanco", "#ffffff"),
-    "O": ("rosa", "#f4a3bd"),
-    "G": ("verde oscuro", "#3e8a50"),
-    "S": ("celeste", "#a9dcf2"),
-    "Y": ("gris", "#9aa1ab"),
+    "O": ("rosa", "#f28db6"),
+    "G": ("verde oscuro", "#14612f"),
+    "S": ("celeste", "#7ccafc"),
+    "Y": ("gris", "#5f636b"),
 }
 
 
