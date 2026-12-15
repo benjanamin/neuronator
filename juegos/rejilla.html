@@ -18,8 +18,7 @@
 
 <header class="topbar" id="topbar" data-volver="todos.html"></header>
 
-<main class="wrap">
-  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad"></div>
+<main class="wrap wrap-rejilla">
   <div id="tablero" class="pantalla"></div>
 </main>
 
@@ -35,14 +34,17 @@
 
   var ORDEN = ['clasico', 'killer', 'kenken', 'termo', 'desigualdad', 'kakuro', 'binairo'];
   var CORTOS = {
-    clasico: 'Clasico',
+    clasico: 'Clásico',
     killer: 'Killer',
     kenken: 'KenKen',
-    termo: 'Termos',
+    termo: 'Termómetros',
     desigualdad: 'Mayor que',
     kakuro: 'Kakuro',
     binairo: 'Binairo',
   };
+
+  // Marca la pagina para que, en pantalla ancha, la barra crezca con la rejilla.
+  document.body.classList.add('pagina-rejilla');
 
   var params = new URLSearchParams(location.search);
   var guardado = Neuro.cargar().ultimaRejilla || {};
@@ -55,7 +57,16 @@
   if (ORDEN.indexOf(juego) < 0) juego = 'clasico';
   if (Variantes.NIVELES.indexOf(nivel) < 0) nivel = 'medio';
 
-  // Boton de menu en la barra, a la derecha y con 48 px de alto.
+  /* La barra de arriba lleva lo justo: el juego, la dificultad como chip,
+     el reloj y el menu. La dificultad se cambia pocas veces, asi que su
+     selector vive en la hoja de "Puzzle nuevo" y no ocupa una fila fija. */
+  var chipNivel = Neuro.el('button', {
+    clase: 'chip-nivel',
+    type: 'button',
+    'aria-label': 'Cambiar de juego o de dificultad',
+    onclick: abrirNuevo,
+  });
+  var reloj = Neuro.el('span', { clase: 'marca reloj-barra', texto: '' });
   var btnMenu = Neuro.el('button', {
     clase: 'volver',
     type: 'button',
@@ -63,48 +74,38 @@
     html: '&#8943;',
     onclick: abrirMenu,
   });
-  Neuro.barra(Variantes.CATALOGO[juego].nombre, btnMenu);
+  Neuro.barra(
+    Variantes.CATALOGO[juego].nombre,
+    Neuro.el('span', { clase: 'barra-derecha' }, [chipNivel, reloj, btnMenu])
+  );
   Neuro.registrarSW('../sw.js');
 
   var tablero = RejillaUI.crear({
     raiz: document.getElementById('tablero'),
+    reloj: reloj,
     alCargar: function (p) {
       Neuro.$('#topbar h1').textContent = p.catalogo ? p.catalogo.nombre : CORTOS[juego];
     },
   });
 
-  function segmentos(contenedor, opciones, actual, alElegir) {
-    contenedor.innerHTML = '';
-    opciones.forEach(function (op) {
-      contenedor.appendChild(
-        Neuro.el('button', {
-          type: 'button',
-          texto: op.texto,
-          'aria-pressed': op.valor === actual ? 'true' : 'false',
-          onclick: function () {
-            alElegir(op.valor);
-          },
-        })
-      );
-    });
-  }
-
-  function pintarSelectores() {
-    segmentos(
-      document.getElementById('niveles'),
-      Variantes.NIVELES.map(function (n) {
-        return { valor: n, texto: n.charAt(0).toUpperCase() + n.slice(1) };
-      }),
-      nivel,
-      function (v) {
-        nivel = v;
-        aplicar();
-      }
-    );
+  function nombreNivel(n) {
+    return { facil: 'Fácil', medio: 'Medio', dificil: 'Difícil', experto: 'Experto' }[n] || n;
   }
 
   function aplicar(forzarNuevo) {
-    pintarSelectores();
+    chipNivel.innerHTML = '';
+    var pildora = Neuro.el('span', { clase: 'pildora' });
+    chipNivel.appendChild(pildora);
+    pildora.appendChild(Neuro.el('span', { texto: nombreNivel(nivel) }));
+    pildora.appendChild(
+      Neuro.el('span', {
+        clase: 'chip-flecha',
+        'aria-hidden': 'true',
+        html:
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+          'stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+      })
+    );
     var e = Neuro.cargar();
     e.ultimaRejilla = { juego: juego, nivel: nivel };
     Neuro.guardar();
@@ -113,21 +114,98 @@
     tablero.cargar(juego, nivel, semillaFija, { forzarNuevo: !!forzarNuevo });
   }
 
+  // -------------------------------------------------------- puzzle nuevo ---
+
+  /* Una sola hoja para elegir juego y dificultad. Si no cambia nada, sale
+     otro puzzle del mismo juego y nivel. Si cambia, se retoma la partida a
+     medias de ese juego, si la hay. */
+  function abrirNuevo() {
+    var elegidoJuego = juego;
+    var elegidoNivel = nivel;
+    var cuerpo = Neuro.el('div', { clase: 'hoja-nuevo' });
+
+    var chips = Neuro.el('div', { clase: 'chips', role: 'group', 'aria-label': 'Juego' });
+    ORDEN.forEach(function (j) {
+      chips.appendChild(
+        Neuro.el('button', {
+          type: 'button',
+          'data-juego': j,
+          texto: CORTOS[j],
+          onclick: function () {
+            elegidoJuego = j;
+            marcar();
+          },
+        })
+      );
+    });
+
+    var niveles = Neuro.el('div', { clase: 'niveles', role: 'group', 'aria-label': 'Dificultad' });
+    Variantes.NIVELES.forEach(function (n, k) {
+      var puntos = '';
+      for (var x = 0; x < 4; x++) puntos += '<i' + (x <= k ? ' class="lleno"' : '') + '></i>';
+      var b = Neuro.el('button', {
+        type: 'button',
+        'data-nivel': n,
+        onclick: function () {
+          elegidoNivel = n;
+          marcar();
+        },
+      });
+      b.appendChild(Neuro.el('span', { texto: nombreNivel(n) }));
+      b.appendChild(Neuro.el('span', { clase: 'puntos', 'aria-hidden': 'true', html: puntos }));
+      niveles.appendChild(b);
+    });
+
+    cuerpo.appendChild(Neuro.el('p', { clase: 'rotulo', texto: 'Juego' }));
+    cuerpo.appendChild(chips);
+    cuerpo.appendChild(Neuro.el('p', { clase: 'rotulo', texto: 'Dificultad' }));
+    cuerpo.appendChild(niveles);
+
+    function marcar() {
+      chips.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-juego') === elegidoJuego ? 'true' : 'false');
+      });
+      niveles.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-nivel') === elegidoNivel ? 'true' : 'false');
+      });
+    }
+    marcar();
+
+    Neuro.panel({
+      titulo: 'Puzzle nuevo',
+      cuerpo: cuerpo,
+      botones: [
+        {
+          texto: 'Empezar',
+          principal: true,
+          ancho: true,
+          accion: function () {
+            var igual = elegidoJuego === juego && elegidoNivel === nivel;
+            juego = elegidoJuego;
+            nivel = elegidoNivel;
+            aplicar(igual);
+          },
+        },
+        { texto: 'Seguir con el de ahora', ancho: true },
+      ],
+    });
+  }
+
   // --------------------------------------------------------------- menu ---
 
   function abrirMenu() {
     var cuerpo = Neuro.el('div');
     var acciones = [
       {
-        texto: 'Cambiar de juego',
-        nota: 'Ahora: ' + CORTOS[juego] + '. Hay siete.',
-        fn: elegirJuego,
+        texto: 'Puzzle nuevo',
+        nota: 'Otro juego, otra dificultad u otro al azar.',
+        fn: abrirNuevo,
       },
       {
-        texto: 'Puzzle nuevo',
-        nota: 'Otro al azar, del mismo juego y nivel.',
+        texto: 'Comprobar lo que llevo',
+        nota: 'Marca en rojo lo que no cuadra. Al terminar se comprueba solo.',
         fn: function () {
-          aplicar(true);
+          tablero.comprobar();
         },
       },
       {
@@ -162,34 +240,6 @@
       cuerpo.appendChild(b);
     });
     var p = Neuro.panel({ titulo: 'Opciones', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
-    function cerrar() {
-      p.cerrar();
-    }
-  }
-
-  /* Elegir juego. Vive en el menu porque se cambia pocas veces y la fila
-     permanente le quitaba al tablero mas de medio centimetro de alto. */
-  function elegirJuego() {
-    var cuerpo = Neuro.el('div');
-    ORDEN.forEach(function (j) {
-      var b = Neuro.el('button', {
-        clase: 'boton ancho' + (j === juego ? ' activo' : ''),
-        type: 'button',
-        style: 'justify-content:flex-start;flex-direction:column;align-items:flex-start;padding:10px 14px;margin-bottom:8px;height:auto;min-height:56px',
-        onclick: function () {
-          cerrar();
-          juego = j;
-          aplicar();
-        },
-      });
-      b.appendChild(Neuro.el('span', { texto: Catalogo.rejillas[j].nombre, style: 'font-weight:600' }));
-      b.appendChild(Neuro.el('small', {
-        texto: Catalogo.rejillas[j].resumen,
-        style: 'color:var(--fg-dim);font-weight:400',
-      }));
-      cuerpo.appendChild(b);
-    });
-    var p = Neuro.panel({ titulo: 'Juegos de rejilla', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
     function cerrar() {
       p.cerrar();
     }
@@ -254,13 +304,16 @@
   function abrirReglas() {
     var cuerpo = Neuro.el('div');
     cuerpo.appendChild(Neuro.el('p', { texto: REGLAS[juego] }));
+    var extra = tablero.notasDelPuzzle();
+    if (extra) cuerpo.appendChild(Neuro.el('p', { texto: extra }));
     cuerpo.appendChild(
       Neuro.el('p', {
         clase: 'nota',
         texto:
           'Entrena: ' +
           Variantes.CATALOGO[juego].entrena.toLowerCase() +
-          '. Ningun puzzle aparece sin que el motor haya comprobado que tiene una sola solucion.',
+          '. Ningun puzzle aparece sin que el motor haya comprobado que tiene una sola solucion.' +
+          (tablero.semilla() ? ' Este es el #' + tablero.semilla() + '.' : ''),
       })
     );
     Neuro.panel({

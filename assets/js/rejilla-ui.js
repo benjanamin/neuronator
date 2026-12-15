@@ -13,6 +13,25 @@ var RejillaUI = (function () {
   var VACIA = -1;
   var SVG = 'http://www.w3.org/2000/svg';
 
+  /* Iconos de trazo. Los emoji cambian de dibujo en cada sistema y no
+     toman el color del tema. */
+  function icono(trazos) {
+    return (
+      '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + trazos + '</svg>'
+    );
+  }
+  var ICONOS = {
+    notas: icono('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+    deshacer: icono('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+    borrar: icono(
+      '<path d="M7 20h13"/><path d="M4.6 14.6l8.8-8.8a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8L10 19H8.4z"/><path d="M9 10l5 5"/>'
+    ),
+    pista: icono(
+      '<path d="M9.5 18h5"/><path d="M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'
+    ),
+  };
+
   // ------------------------------------------------------------ generador ---
 
   /* Intenta generar en un worker. Si no se puede (por ejemplo al abrir con
@@ -112,6 +131,11 @@ var RejillaUI = (function () {
     return out;
   }
 
+  function esKakuro(def) {
+    for (var q = 0; q < def.jaulas.length; q++) if (def.jaulas[q].cabecera !== undefined) return true;
+    return false;
+  }
+
   function nuevoSVG(etiqueta, props) {
     var n = document.createElementNS(SVG, etiqueta);
     for (var k in props) n.setAttribute(k, props[k]);
@@ -150,17 +174,12 @@ var RejillaUI = (function () {
 
     // ---------------------------------------------------------- armazon ---
 
+    /* Armazon. El reloj vive en la barra de arriba, que lo pasa la pagina.
+       Nada de texto de reglas bajo la rejilla: las reglas se ven en el dibujo
+       y, por escrito, en el menu. */
     raiz.innerHTML = '';
-    var barra = Neuro.el('div', { clase: 'barra-juego' });
-    refs.nivel = Neuro.el('span', { clase: 'etiqueta-nivel', texto: '' });
-    refs.semilla = Neuro.el('span', { clase: 'marca', texto: '' });
-    refs.reloj = Neuro.el('span', { clase: 'reloj', texto: '' });
-    barra.appendChild(refs.nivel);
-    barra.appendChild(refs.semilla);
-    barra.appendChild(refs.reloj);
-
+    refs.reloj = config.reloj || null;
     refs.zona = Neuro.el('div', { clase: 'zona-rejilla' });
-    refs.leyenda = Neuro.el('p', { clase: 'leyenda' });
     refs.controles = Neuro.el('div', { clase: 'controles' });
     var dentro = Neuro.el('div', { clase: 'controles-inner' });
     refs.acciones = Neuro.el('div', { clase: 'acciones' });
@@ -169,7 +188,7 @@ var RejillaUI = (function () {
     dentro.appendChild(refs.teclado);
     refs.controles.appendChild(dentro);
 
-    var caja = Neuro.el('div', { clase: 'juego' }, [barra, refs.zona, refs.leyenda, refs.controles]);
+    var caja = Neuro.el('div', { clase: 'juego' }, [refs.zona, refs.controles]);
     raiz.appendChild(caja);
 
     construirAcciones();
@@ -227,7 +246,6 @@ var RejillaUI = (function () {
         ])
       );
       refs.teclado.innerHTML = '';
-      refs.leyenda.textContent = '';
     }
 
     /* El generador tiene la salida garantizada, asi que aqui no deberia
@@ -299,9 +317,7 @@ var RejillaUI = (function () {
 
     function actualizarCabecera() {
       var p = est.p;
-      refs.nivel.textContent = p.nivel || est.nivel;
-      refs.semilla.textContent = '#' + p.semilla;
-      refs.reloj.textContent = Neuro.ajuste('mostrarReloj') ? Neuro.reloj(crono.ms()) : '';
+      if (refs.reloj) refs.reloj.textContent = Neuro.ajuste('mostrarReloj') ? Neuro.reloj(crono.ms()) : '';
 
       var partes = [];
       if (p.catalogo) partes.push(p.catalogo.resumen);
@@ -324,7 +340,8 @@ var RejillaUI = (function () {
       if (p.nivelReal === 4 && !p.porTamano) {
         partes.push('En experto llega un punto sin deduccion directa: toca probar.');
       }
-      refs.leyenda.textContent = partes.join(' ');
+      // Va al panel de reglas del menu, no debajo de la rejilla.
+      est.notasPuzzle = partes.slice(1).join(' ');
     }
 
     // --------------------------------------------------------- rejilla ---
@@ -335,7 +352,13 @@ var RejillaUI = (function () {
       refs.zona.innerHTML = '';
 
       var rejilla = Neuro.el('div', {
-        clase: 'rejilla' + (def.caja ? ' con-cajas' : '') + (def.lineas.length ? ' binairo' : ''),
+        clase:
+          'rejilla' +
+          (def.caja ? ' con-cajas' : '') +
+          (def.lineas.length ? ' binairo' : '') +
+          (esKakuro(def) ? ' kakuro' : '') +
+          (def.termos.length ? ' termo' : '') +
+          (def.jaulas.length && !def.caja && !esKakuro(def) ? ' jaulas-solidas' : ''),
         role: 'grid',
         'aria-label': est.p.catalogo ? est.p.catalogo.nombre : 'Rejilla',
       });
@@ -385,9 +408,25 @@ var RejillaUI = (function () {
       rejilla.addEventListener('click', function (ev) {
         var b = ev.target.closest ? ev.target.closest('.celda') : null;
         if (!b || b.disabled) return;
-        elegir(Number(b.getAttribute('data-i')));
+        var i = Number(b.getAttribute('data-i'));
+        // Binairo no necesita teclado: cada toque pasa de vacia a 0, a 1 y
+        // vuelve a vacia.
+        if (est.def.k === 2 && !Neuro.ajuste('numeroPrimero')) {
+          est.elegida = i;
+          if (est.p.dadas[i] === VACIA) {
+            var v = est.celdas[i];
+            escribir(i, v === VACIA ? 0 : v === 0 ? 1 : VACIA);
+          } else {
+            pintar();
+          }
+          return;
+        }
+        elegir(i);
       });
 
+      // Los termometros van debajo de los numeros; todo lo demas, encima.
+      var fondo = capaFondo(def);
+      if (fondo) rejilla.insertBefore(fondo, rejilla.firstChild);
       rejilla.appendChild(capaDibujo(def));
       refs.rejilla = rejilla;
       refs.zona.appendChild(rejilla);
@@ -398,7 +437,13 @@ var RejillaUI = (function () {
        arriba y los mandos de abajo, no de un calculo con vw. */
     function ajustar() {
       if (!refs.rejilla || !est.def) return;
-      Neuro.encajar(refs.rejilla, est.def.lado, est.def.lado, refs.zona, 52);
+      var lado = est.def.lado;
+      // En kakuro las celdas van separadas por 3 px: se descuentan del hueco.
+      var margen = 8 + (esKakuro(est.def) ? 3 * (lado - 1) : 0);
+      // En un monitor el tope sube: si no, la rejilla queda chica en el centro.
+      // Y las rejillas chicas (kenken de 4 a 6) pueden tener celdas mas grandes.
+      var tope = window.innerWidth >= 900 ? 72 : lado <= 6 ? 72 : 52;
+      Neuro.encajar(refs.rejilla, lado, lado, refs.zona, tope, margen);
     }
 
     /* Jaulas, termometros y signos. Se dibujan en unidades de celda, asi que
@@ -413,7 +458,12 @@ var RejillaUI = (function () {
       });
 
       // --- jaulas con borde punteado y etiqueta ---
+      // Killer: punteado metido hacia dentro, para no confundirse con los
+      // bloques. KenKen no tiene bloques: alli la jaula va sobre el borde.
       var dentroDe = Object.create(null);
+      refs.jaulas = [];
+      refs.etiquetas = [];
+      refs.jaulaDe = dentroDe;
       for (var q = 0; q < def.jaulas.length; q++) {
         var ja = def.jaulas[q];
         if (ja.cabecera !== undefined) continue; // kakuro usa cabeceras, no jaulas
@@ -422,7 +472,7 @@ var RejillaUI = (function () {
       for (q = 0; q < def.jaulas.length; q++) {
         var jaula = def.jaulas[q];
         if (jaula.cabecera !== undefined) continue;
-        var d = 0.09;
+        var d = def.caja ? 0.085 : 0;
         var trozos = [];
         var minimo = Math.min.apply(null, jaula.celdas);
         for (z = 0; z < jaula.celdas.length; z++) {
@@ -442,68 +492,96 @@ var RejillaUI = (function () {
           if (!izq) trozos.push('M' + (c + d) + ' ' + y0 + 'L' + (c + d) + ' ' + y1);
           if (!der) trozos.push('M' + (c + 1 - d) + ' ' + y0 + 'L' + (c + 1 - d) + ' ' + y1);
         }
-        svg.appendChild(nuevoSVG('path', { class: 'jaula', d: trozos.join(' ') }));
+        refs.jaulas[q] = svg.appendChild(nuevoSVG('path', { class: 'jaula', d: trozos.join(' ') }));
 
         var etiqueta = String(jaula.valor);
         if (jaula.op && jaula.op !== '+' && jaula.op !== '=') etiqueta += jaula.op;
         else if (jaula.op === '+' && def.lado !== 9) etiqueta += '+';
-        svg.appendChild(
+        refs.etiquetas[q] = svg.appendChild(
           nuevoSVG('text', {
             class: 'etiqueta',
-            x: col(minimo, lado) + 0.14,
-            y: fila(minimo, lado) + 0.33,
-          })
-        ).textContent = etiqueta;
-      }
-
-      // --- termometros ---
-      for (var t = 0; t < def.termos.length; t++) {
-        var tm = def.termos[t];
-        var puntos = tm.map(function (i) {
-          return col(i, lado) + 0.5 + ' ' + (fila(i, lado) + 0.5);
-        });
-        svg.appendChild(
-          nuevoSVG('path', { class: 'termo', d: 'M' + puntos.join('L') })
-        );
-        svg.appendChild(
-          nuevoSVG('circle', {
-            class: 'bulbo',
-            cx: col(tm[0], lado) + 0.5,
-            cy: fila(tm[0], lado) + 0.5,
-            r: 0.3,
+            x: col(minimo, lado) + (def.caja ? 0.12 : 0.08),
+            y: fila(minimo, lado) + (def.caja ? 0.3 : 0.26),
           })
         );
+        refs.etiquetas[q].textContent = etiqueta;
       }
 
       // --- signos mayor/menor, siempre apuntando al menor ---
+      // Un angulo de trazo sobre una pastilla del color de la celda: se lee
+      // mejor que un caracter tipografico y no se pega a las lineas.
       for (var m = 0; m < def.menores.length; m++) {
         var a = def.menores[m][0];
         var b = def.menores[m][1];
         var horizontal = Math.abs(a - b) === 1;
         var primero = Math.min(a, b);
-        var aEsPrimero = a === primero;
+        var aEsPrimero = a === primero; // el menor queda a la izquierda o arriba
         var rr = fila(primero, lado);
         var cc = col(primero, lado);
-        var glifo = horizontal ? (aEsPrimero ? '‹' : '›') : aEsPrimero ? '∧' : '∨';
-        var texto = nuevoSVG('text', {
-          class: 'signo',
-          x: horizontal ? cc + 1 : cc + 0.5,
-          y: horizontal ? rr + 0.5 : rr + 1,
-        });
-        texto.textContent = glifo;
-        svg.appendChild(texto);
+        var x, y, dd;
+        var e = 0.075;
+        var f = 0.13;
+        if (horizontal) {
+          x = cc + 1;
+          y = rr + 0.5;
+          svg.appendChild(nuevoSVG('rect', { class: 'fondo-signo', x: x - 0.12, y: y - 0.2, width: 0.24, height: 0.4, rx: 0.08 }));
+          dd = aEsPrimero
+            ? 'M' + (x + e) + ' ' + (y - f) + 'L' + (x - e) + ' ' + y + 'L' + (x + e) + ' ' + (y + f)
+            : 'M' + (x - e) + ' ' + (y - f) + 'L' + (x + e) + ' ' + y + 'L' + (x - e) + ' ' + (y + f);
+        } else {
+          x = cc + 0.5;
+          y = rr + 1;
+          svg.appendChild(nuevoSVG('rect', { class: 'fondo-signo', x: x - 0.2, y: y - 0.12, width: 0.4, height: 0.24, rx: 0.08 }));
+          dd = aEsPrimero
+            ? 'M' + (x - f) + ' ' + (y + e) + 'L' + x + ' ' + (y - e) + 'L' + (x + f) + ' ' + (y + e)
+            : 'M' + (x - f) + ' ' + (y - e) + 'L' + x + ' ' + (y + e) + 'L' + (x + f) + ' ' + (y - e);
+        }
+        svg.appendChild(nuevoSVG('path', { class: 'signo', d: dd }));
       }
 
       return svg;
     }
 
+    /* Termometros: un tubo ancho y el bulbo, por DEBAJO de los numeros. Antes
+       iban encima y tapaban las pistas de salida. */
+    function capaFondo(def) {
+      if (!def.termos.length) return null;
+      var lado = def.lado;
+      var svg = nuevoSVG('svg', {
+        class: 'capa capa-fondo',
+        viewBox: '0 0 ' + lado + ' ' + lado,
+        preserveAspectRatio: 'none',
+        'aria-hidden': 'true',
+      });
+      for (var t = 0; t < def.termos.length; t++) {
+        var tm = def.termos[t];
+        var puntos = tm.map(function (i) {
+          return col(i, lado) + 0.5 + ' ' + (fila(i, lado) + 0.5);
+        });
+        svg.appendChild(nuevoSVG('path', { class: 'termo', d: 'M' + puntos.join('L') }));
+        svg.appendChild(
+          nuevoSVG('circle', {
+            class: 'bulbo',
+            cx: col(tm[0], lado) + 0.5,
+            cy: fila(tm[0], lado) + 0.5,
+            r: 0.36,
+          })
+        );
+      }
+      return svg;
+    }
+
     // --------------------------------------------------------- teclado ---
 
+    /* Teclado de digitos en rejilla, como un bloque del sudoku: 3x3 para los
+       nueve, 2x2 para cuatro, 2 para binairo. Borrar vive con las
+       herramientas, no entre los numeros. */
     function construirTeclado() {
       var def = est.def;
       refs.teclado.innerHTML = '';
-      var teclas = def.k + 1;
-      refs.teclado.style.setProperty('--teclas', String(def.k <= 5 ? teclas : Math.ceil(teclas / 2)));
+      refs.teclado.style.setProperty('--teclas', String(def.k === 2 || def.k === 4 ? 2 : 3));
+      refs.teclado.style.setProperty('--filas', String(Math.ceil(def.k / (def.k === 2 || def.k === 4 ? 2 : 3))));
+      refs.controles.classList.toggle('sin-notas', def.k === 2);
 
       refs.botonesDigito = [];
       for (var v = 0; v < def.k; v++) {
@@ -523,36 +601,30 @@ var RejillaUI = (function () {
         })(v);
       }
 
-      var borrar = Neuro.el('button', {
-        clase: 'borrar',
-        type: 'button',
-        'aria-label': 'Borrar',
-        html: '&#9003;',
-        onclick: function () {
-          pulsarDigito(VACIA);
-        },
-      });
-      refs.teclado.appendChild(borrar);
     }
 
     function construirAcciones() {
       refs.acciones.innerHTML = '';
-      refs.btnNotas = boton('Notas', '&#9998;', function () {
+      refs.btnNotas = boton('Notas', ICONOS.notas, function () {
         est.modoNotas = !est.modoNotas;
         refs.btnNotas.classList.toggle('activo', est.modoNotas);
         refs.btnNotas.setAttribute('aria-pressed', est.modoNotas ? 'true' : 'false');
+        refs.controles.classList.toggle('anotando', est.modoNotas);
       });
       refs.btnNotas.setAttribute('aria-pressed', 'false');
-      refs.btnDeshacer = boton('Deshacer', '&#8630;', deshacer);
-      refs.btnPista = boton('Pista', '&#128161;', pedirPista);
-      refs.btnComprobar = boton('Comprobar', '&#10003;', comprobar);
-      [refs.btnNotas, refs.btnDeshacer, refs.btnPista, refs.btnComprobar].forEach(function (b) {
+      refs.btnNotas.classList.add('btn-notas');
+      refs.btnDeshacer = boton('Deshacer', ICONOS.deshacer, deshacer);
+      refs.btnBorrar = boton('Borrar', ICONOS.borrar, function () {
+        pulsarDigito(VACIA);
+      });
+      refs.btnPista = boton('Pista', ICONOS.pista, pedirPista);
+      [refs.btnNotas, refs.btnDeshacer, refs.btnBorrar, refs.btnPista].forEach(function (b) {
         refs.acciones.appendChild(b);
       });
     }
 
     function boton(texto, icono, accion) {
-      return Neuro.el('button', { clase: 'boton', type: 'button', onclick: accion }, [
+      return Neuro.el('button', { clase: 'boton', type: 'button', 'aria-label': texto, onclick: accion }, [
         Neuro.el('span', { clase: 'icono', html: icono, 'aria-hidden': 'true' }),
         Neuro.el('span', { texto: texto }),
       ]);
@@ -721,8 +793,50 @@ var RejillaUI = (function () {
         );
       }
 
+      pintarGuias(sel);
       pintarTeclado();
       refs.btnDeshacer.disabled = !est.pila.length;
+    }
+
+    /* La jaula de la celda elegida se dibuja entera y en color. En kakuro se
+       iluminan sus dos series y las sumas que mandan en ellas. */
+    function pintarGuias(sel) {
+      var def = est.def;
+      if (refs.jaulas && refs.jaulas.length) {
+        var q = sel >= 0 && refs.jaulaDe ? refs.jaulaDe[sel] : undefined;
+        for (var j = 0; j < refs.jaulas.length; j++) {
+          if (!refs.jaulas[j]) continue;
+          var on = j === q;
+          refs.jaulas[j].classList.toggle('activa', on);
+          if (refs.etiquetas[j]) refs.etiquetas[j].classList.toggle('activa', on);
+        }
+      }
+      if (!esKakuro(def)) return;
+      var serie = Object.create(null);
+      var cabs = [];
+      if (sel >= 0) {
+        for (var k = 0; k < def.jaulas.length; k++) {
+          var ja = def.jaulas[k];
+          if (ja.celdas.indexOf(sel) < 0) continue;
+          for (var z = 0; z < ja.celdas.length; z++) serie[ja.celdas[z]] = 1;
+          cabs.push(ja);
+        }
+      }
+      for (var i = 0; i < def.total; i++) {
+        var c = refs.celdas[i];
+        if (def.bloqueadas[i]) {
+          var sh = c.querySelector('.sh');
+          var sv = c.querySelector('.sv');
+          if (sh) sh.classList.remove('activa');
+          if (sv) sv.classList.remove('activa');
+        } else {
+          c.classList.toggle('en-serie', !!serie[i] && i !== sel);
+        }
+      }
+      cabs.forEach(function (ja) {
+        var marca = refs.celdas[ja.cabecera].querySelector(ja.orientacion === 'h' ? '.sh' : '.sv');
+        if (marca) marca.classList.add('activa');
+      });
     }
 
     /* Cada tecla dice cuantos faltan de ese digito. Ahorra contar a mano. */
@@ -941,6 +1055,15 @@ var RejillaUI = (function () {
       },
       estado: function () {
         return est;
+      },
+      comprobar: function () {
+        if (est.p) comprobar();
+      },
+      notasDelPuzzle: function () {
+        return est.notasPuzzle || '';
+      },
+      semilla: function () {
+        return est.p ? est.p.semilla : '';
       },
       repintar: pintar,
     };

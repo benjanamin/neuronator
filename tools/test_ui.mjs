@@ -95,10 +95,20 @@ const { Motor, Neuro } = window;
 
 check('se pinta la rejilla', !!doc.querySelector('.rejilla'));
 check('tiene 81 celdas', celdas(doc).length === 81, String(celdas(doc).length));
-check('hay teclado numerico', doc.querySelectorAll('.teclado button').length === 10);
-check('hay 4 acciones', doc.querySelectorAll('.acciones .boton').length === 4);
-check('el selector de nivel lista los 4', doc.querySelectorAll('#niveles button').length === 4);
-check('el selector de juego ya no ocupa una fila fija', !doc.getElementById('juegos'));
+check('hay teclado numerico de nueve', doc.querySelectorAll('.teclado button').length === 9);
+check('hay 4 herramientas', doc.querySelectorAll('.acciones .boton').length === 4);
+check('la dificultad ya no ocupa una fila fija', !doc.getElementById('niveles'));
+check('la barra lleva el chip de dificultad', !!doc.querySelector('#topbar .chip-nivel'));
+check('no hay texto de reglas bajo la rejilla', !doc.querySelector('.juego .leyenda'));
+{
+  doc.querySelector('#topbar .chip-nivel').click();
+  const hoja = doc.querySelector('.panel .hoja-nuevo');
+  check('el chip abre la hoja de puzzle nuevo', !!hoja);
+  check('la hoja lista los 4 niveles', !!hoja && hoja.querySelectorAll('.niveles button').length === 4);
+  check('la hoja lista los 7 juegos', !!hoja && hoja.querySelectorAll('.chips button').length === 7);
+  Array.from(doc.querySelectorAll('.panel .botonera .boton')).pop().click();
+  check('la hoja se cierra sin cambiar nada', !doc.querySelector('.panel'));
+}
 check('el titulo nombra el juego', /Sudoku/i.test(doc.querySelector('#topbar h1').textContent));
 
 seccion('Tamanos tactiles');
@@ -180,6 +190,16 @@ seccion('Deshacer');
   check('deshacer lo devuelve a vacia', vacia.textContent.trim() === '');
 }
 
+seccion('Borrar');
+{
+  const vacia = celdas(doc).find((c) => !c.classList.contains('dada') && !c.textContent.trim());
+  vacia.click();
+  Array.from(doc.querySelectorAll('.teclado button'))[3].click();
+  check('escribio el 4', vacia.textContent.trim() === '4');
+  Array.from(doc.querySelectorAll('.acciones .boton'))[2].click();
+  check('la herramienta borrar la vacia', vacia.textContent.trim() === '');
+}
+
 seccion('Teclado fisico');
 {
   const vacia = celdas(doc).find((c) => !c.classList.contains('dada') && !c.textContent.trim());
@@ -192,7 +212,7 @@ seccion('Teclado fisico');
 
 seccion('Pista');
 {
-  const btnPista = Array.from(doc.querySelectorAll('.acciones .boton'))[2];
+  const btnPista = Array.from(doc.querySelectorAll('.acciones .boton'))[3];
   btnPista.click();
   const panel = doc.querySelector('.panel');
   check('se abre el panel de pista', !!panel);
@@ -227,8 +247,11 @@ seccion('Comprobar');
     if (vacia.textContent.trim()) break;
     valor++;
   }
-  const btnComprobar = Array.from(doc.querySelectorAll('.acciones .boton'))[3];
-  btnComprobar.click();
+  // Comprobar vive en el menu: al completar se comprueba solo.
+  doc.querySelectorAll('#topbar .volver')[1].click();
+  const entrada = [...doc.querySelectorAll('.panel .boton')].find((b) => /Comprobar/.test(b.textContent));
+  check('el menu ofrece comprobar', !!entrada);
+  entrada.click();
   const panel = doc.querySelector('.panel');
   check('comprobar abre un resumen', !!panel);
   const titulo = panel ? panel.querySelector('h2').textContent : '';
@@ -273,27 +296,20 @@ seccion('Resolver entero');
   await esperar(() => doc.querySelector('.rejilla'), 40000, window);
 }
 
-seccion('Cambio de juego por el menu');
+seccion('Cambio de juego por la hoja de puzzle nuevo');
 {
-  /* El selector de juego vivia en una fila permanente y se llevaba 56px de
-     alto del tablero. Ahora esta en el menu: la prueba sigue ese camino. */
-  function abrirMenu() {
-    doc.querySelectorAll('#topbar .volver')[1].click();
-    return doc.querySelector('.panel');
-  }
+  /* Juego y dificultad se eligen en una hoja que abre el chip de la barra.
+     Antes la dificultad ocupaba una fila fija sobre el tablero. */
   function elegir(nombre) {
-    const menu = abrirMenu();
-    const entrada = [...menu.querySelectorAll('.boton')].find((b) =>
-      /Cambiar de juego/.test(b.textContent)
-    );
-    check('el menu ofrece cambiar de juego', !!entrada);
-    entrada.click();
-    const lista = doc.querySelector('.panel');
-    check('la lista trae los siete juegos', lista.querySelectorAll('.boton').length >= 7,
-      String(lista.querySelectorAll('.boton').length));
-    const cual = [...lista.querySelectorAll('.boton')].find((b) => b.textContent.indexOf(nombre) === 0);
-    check('esta ' + nombre + ' en la lista', !!cual);
+    doc.querySelector('#topbar .chip-nivel').click();
+    const hoja = doc.querySelector('.panel .hoja-nuevo');
+    check('se abre la hoja', !!hoja);
+    const cual = [...hoja.querySelectorAll('.chips button')].find((b) => b.textContent === nombre);
+    check('esta ' + nombre + ' en la hoja', !!cual);
     cual.click();
+    check(nombre + ' queda marcado', cual.getAttribute('aria-pressed') === 'true');
+    const empezar = [...doc.querySelectorAll('.panel .botonera .boton')].find((b) => /Empezar/.test(b.textContent));
+    empezar.click();
   }
 
   elegir('Kakuro');
@@ -306,7 +322,16 @@ seccion('Cambio de juego por el menu');
   elegir('Binairo');
   await esperar(() => doc.querySelector('.rejilla.binairo'), 40000, window);
   check('binairo usa su propia rejilla', !!doc.querySelector('.rejilla.binairo'));
-  check('binairo tiene teclado de 3 teclas', doc.querySelectorAll('.teclado button').length === 3);
+  check('binairo tiene teclado de 2 teclas', doc.querySelectorAll('.teclado button').length === 2);
+  {
+    const libre = [...doc.querySelectorAll('.celda')].find((c) => !c.classList.contains('dada') && !c.textContent.trim());
+    libre.click();
+    check('binairo: un toque pone 0', libre.textContent.trim() === '0', libre.textContent);
+    libre.click();
+    check('binairo: otro toque pone 1', libre.textContent.trim() === '1', libre.textContent);
+    libre.click();
+    check('binairo: el tercero la vacia', libre.textContent.trim() === '');
+  }
 
   elegir('Killer');
   await esperar(() => doc.querySelector('.capa .jaula'), 60000, window);
