@@ -1165,7 +1165,13 @@ var NonoUI = (function () {
         b.classList.toggle('revelada', !!(est.terminado && p.colores));
         b.style.background = color || '';
       }
-      if (refs.rejilla) refs.rejilla.classList.toggle('a-color', !!(est.terminado && p.colores));
+      if (refs.rejilla) {
+        refs.rejilla.classList.toggle('a-color', !!(est.terminado && p.colores));
+        /* En el plano, "Marcar vacia" es el modo que no se espera: el marco
+           de la rejilla lo dice, cerca de donde se toca. Sin esto, un toque
+           ponia una X donde se queria llenar. */
+        refs.rejilla.classList.toggle('modo-marcar', p.dims === 2 && est.modo === 0);
+      }
 
       pintarEstadoPistas();
       if (p.dims === 3) pintarIso();
@@ -1341,6 +1347,7 @@ var NonoUI = (function () {
             refs.botonesModo.forEach(function (x) {
               x.setAttribute('aria-pressed', Number(x.getAttribute('data-v')) === est.modo ? 'true' : 'false');
             });
+            pintar();
           },
         });
         b.appendChild(Neuro.el('span', { clase: 'muestra' + (o.solida ? ' solida' : '') }));
@@ -1653,6 +1660,7 @@ var NonoUI = (function () {
           ev.preventDefault();
           est.modo = 1 - est.modo;
           construirModos();
+          pintar();
         }
       } else if (est.p && est.p.dims === 3) {
         if (ev.key === 'ArrowLeft') moverCapa(-1);

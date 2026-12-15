@@ -801,9 +801,12 @@ var Hormigas = (function () {
             est.tablero[cubo] = VACIO;
             est.tablero[pareja] = VACIO;
             caja.hechas += 2;
+            anotar(est, cubo, caja);
+            anotar(est, pareja, caja);
           } else {
             est.tablero[cubo] = VACIO;
             caja.hechas++;
+            anotar(est, cubo, caja);
           }
           hubo = true;
         }
@@ -811,6 +814,12 @@ var Hormigas = (function () {
       }
     }
     revisarFinal(est);
+  }
+
+  /* Que caja se llevo cada cubo en la ultima jugada. La vista lo usa para
+     que cada hormiga salga de su caja y el numero de esa caja baje. */
+  function anotar(est, cubo, caja) {
+    if (est.reparto) est.reparto.push({ cubo: cubo, caja: caja.id });
   }
 
   function cerrar(est, r, caja) {
@@ -869,6 +878,7 @@ var Hormigas = (function () {
 
     caja.tomada = true;
     est.movimientos++;
+    est.reparto = [];
 
     if (caja.tipo === 'martillo') {
       // El martillo no ocupa bandeja: rompe la zona tapiada y se gasta.
@@ -885,6 +895,9 @@ var Hormigas = (function () {
     for (var r = 0; r < est.ranuras.length && puestas < caja.ranurasQueOcupa; r++) {
       if (est.ranuras[r].abreEn <= est.completadas && est.ranuras[r].caja === null) {
         est.ranuras[r].caja = caja.id;
+        // Se recuerda en que ranuras quedo: si se completa al momento, la
+        // vista la sigue mostrando ahi mientras salen sus hormigas.
+        caja.ranurasUsadas = (caja.ranurasUsadas || []).concat([r]);
         puestas++;
       }
     }

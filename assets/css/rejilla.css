@@ -7,6 +7,8 @@
 
 :root {
   --elegida: rgba(94, 200, 192, 0.28);
+  --dada: #283043;
+  --dada-pariente: #303a51;
   --termo: #2f3749;
   --libre: #222939;
   --cabecera: #12161e;
@@ -16,6 +18,8 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-tema='oscuro']) {
     --elegida: rgba(15, 141, 132, 0.2);
+    --dada: #e2e7ef;
+    --dada-pariente: #d5dce7;
     --termo: #d6dce7;
     --libre: #ffffff;
     --cabecera: #e3e8f0;
@@ -71,17 +75,19 @@
 }
 
 /* Las pistas de salida no se pueden cambiar: se marcan con peso, no con color
-   solamente, para que se distingan sin depender de la vista del color. */
+   solamente, para que se distingan sin depender de la vista del color. Lo
+   que pone el jugador va fino y en color. Antes la base usaba el mismo gris
+   que el resaltado de fila, y en la fila elegida no se sabia cual era cual. */
 .celda.dada {
-  font-weight: 700;
+  font-weight: 800;
   color: var(--fg);
-  background: var(--bg-alto);
+  background: var(--dada);
   cursor: default;
 }
 
 .celda.puesta {
   color: var(--accent);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .celda.bloqueada {
@@ -96,6 +102,11 @@
 
 .celda.mismo-valor {
   background: var(--accent-suave);
+}
+
+/* La base conserva su fondo dentro de la fila resaltada. */
+.celda.dada.pariente {
+  background: var(--dada-pariente);
 }
 
 /* La elegida se tine y lleva un anillo. Rellenarla entera tapaba las notas
@@ -120,6 +131,26 @@
   outline: 3px solid var(--aviso);
   outline-offset: -3px;
   z-index: 2;
+}
+
+/* Modos que se quedan puestos: el marco lo dice. Con notas, el marco y la
+   casilla elegida van punteados. Con un digito activo, el marco se ilumina. */
+.rejilla.modo-notas {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+
+.rejilla.modo-notas .celda.elegida,
+.rejilla.modo-notas .celda.elegida[data-borde-der],
+.rejilla.modo-notas .celda.elegida[data-borde-abajo] {
+  box-shadow: none;
+  outline: 2px dashed var(--accent);
+  outline-offset: -3px;
+}
+
+.rejilla.modo-digito {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-suave);
 }
 
 /* Lineas gruesas entre bloques de 3x3, con la misma sombra interior. */
@@ -498,6 +529,12 @@
 .teclado button[aria-pressed='true'] .restan {
   color: var(--accent-fg);
   opacity: 0.8;
+}
+
+/* Sin casilla elegida donde escribir, el teclado se apaga: tocarlo no hace
+   nada, y asi se ve. */
+.teclado.sin-destino button {
+  opacity: 0.45;
 }
 
 /* Con notas activas el teclado lo dice: los digitos se achican. */

@@ -27,6 +27,11 @@ var HormigasUI = (function () {
       if (refs.reloj) refs.reloj.textContent = Neuro.ajuste('mostrarReloj') ? Neuro.reloj(ms) : '';
     });
     var refs = {};
+    /* Lo que la bandeja ensena mientras las hormigas salen. El modelo
+       resuelve la jugada de golpe; la bandeja va detras: cada caja sigue en
+       su ranura y su numero baja con cada hormiga que sale. Clave: id de
+       la caja. */
+    var enCurso = Object.create(null);
 
     raiz.innerHTML = '';
     var barra = Neuro.el('div', { clase: 'barra-juego' });
@@ -132,6 +137,7 @@ var HormigasUI = (function () {
     // ----------------------------------------------------------- cuadro ---
 
     function construirCuadro() {
+      enCurso = Object.create(null);
       if (refs.vista3d) {
         refs.vista3d.destruir();
         refs.vista3d = null;
@@ -255,11 +261,29 @@ var HormigasUI = (function () {
       });
     }
 
-    function pintarBandeja() {
+    /* La caja que la bandeja ensena en la ranura r: primero la que todavia
+       esta soltando hormigas, despues la que dice el modelo. */
+    function cajaEnRanura(r) {
+      for (var id in enCurso) {
+        if (enCurso[id].ranuras.indexOf(r) >= 0) return { caja: est.cajas[id], resto: enCurso[id].resto, viva: enCurso[id] };
+      }
+      var cid = est.ranuras[r].caja;
+      if (cid === null) return null;
+      var caja = est.cajas[cid];
+      return { caja: caja, resto: caja.cuantas - caja.hechas, viva: null };
+    }
+
+    function pintarBandeja(latido) {
       refs.bandeja.innerHTML = '';
-      est.ranuras.forEach(function (r) {
-        var caja = r.caja === null ? null : est.cajas[r.caja];
-        var cerrada = r.abreEn > est.completadas;
+      /* Las cajas que ya se completaron en el modelo pero siguen soltando
+         hormigas todavia no cuentan para abrir candados. */
+      var completadas = est.completadas;
+      for (var id in enCurso) if (est.cajas[id].lista) completadas--;
+
+      est.ranuras.forEach(function (r, n) {
+        var hay = cajaEnRanura(n);
+        var caja = hay && hay.caja;
+        var cerrada = !caja && r.abreEn > completadas;
         var d = Neuro.el('div', {
           clase: 'ranura' + (cerrada ? ' cerrada' : '') + (caja ? ' llena' : ''),
         });
@@ -267,15 +291,14 @@ var HormigasUI = (function () {
           d.appendChild(Neuro.el('span', { html: '&#128274;' }));
           d.appendChild(Neuro.el('small', { texto: 'con ' + r.abreEn }));
         } else if (caja) {
-          // La ranura llena toma el color de su caja, con lo que le queda
-          // encima: asi se lee de un vistazo que esta cargando cada una.
-          d.style.setProperty('--color', Hormigas.COLORES[caja.color].css);
-          d.classList.add('de-color');
-          if (esClaro(caja.color)) d.classList.add('clara');
-          d.appendChild(
-            Neuro.el('span', { clase: 'resto', texto: String(caja.cuantas - caja.hechas) })
-          );
-          if (!Hormigas.puedeAvanzar(est, caja)) d.classList.add('parada');
+          // La ranura llena lleva la misma caja que se toco en el estante,
+          // con lo que le falta encima.
+          var b = Neuro.el('div', { clase: 'caja de-color en-ranura' + (esClaro(caja.color) ? ' clara' : '') });
+          b.style.setProperty('--color', Hormigas.COLORES[caja.color].css);
+          b.appendChild(Neuro.el('span', { clase: 'cuantas', texto: String(hay.resto) }));
+          if (latido && hay.viva === latido) b.classList.add('latido');
+          d.appendChild(b);
+          if (!hay.viva && !Hormigas.puedeAvanzar(est, caja)) d.classList.add('parada');
         } else {
           d.appendChild(Neuro.el('small', { texto: 'libre' }));
         }
@@ -374,22 +397,35 @@ var HormigasUI = (function () {
       if (pila.length > 120) pila.shift();
       est.abiertas.push(id);
 
-      // El modelo ya esta al dia. La vista 3D va detras: manda una hormiga por
-      // cada cubo y los va quitando segun llegan.
-      var retirados = porColor(antes.tablero, est.tablero);
+      // El modelo ya esta al dia. La vista 3D va detras: cada caja suelta una
+      // hormiga por cubo, y la bandeja descuenta segun salen.
+      var grupos = porCaja(est.reparto || []);
+      if (refs.vista3d) seguirEnBandeja(antes, id, grupos);
       pintarPaneles();
       guardar();
 
-      if (refs.vista3d && retirados.total) {
-        var tandas = retirados.grupos.length;
+      if (refs.vista3d && grupos.length) {
+        var tandas = grupos.length;
         var mismo = est;
-        retirados.grupos.forEach(function (g) {
-          refs.vista3d.llevarse(g.indices, g.color, function () {
-            tandas--;
-            if (tandas > 0 || est !== mismo) return;
-            pintarTablero();
-            if (est.terminado) terminar();
-          });
+        grupos.forEach(function (g) {
+          var viva = enCurso[g.caja];
+          refs.vista3d.llevarse(
+            g.indices,
+            est.cajas[g.caja].color,
+            function () {
+              tandas--;
+              if (tandas > 0 || est !== mismo) return;
+              pintarTablero();
+              if (est.terminado) terminar();
+            },
+            function () {
+              if (enCurso[g.caja] !== viva) return;
+              viva.resto--;
+              viva.faltan--;
+              if (viva.faltan <= 0) delete enCurso[g.caja];
+              pintarBandeja(viva);
+            }
+          );
         });
         pintarTablero();
       } else {
@@ -398,26 +434,50 @@ var HormigasUI = (function () {
       }
     }
 
-    /* Que cubos se llevo la jugada, agrupados por color. Puede haber mas de
-       un color: abrir una caja destraba a las que ya estaban en la bandeja. */
-    function porColor(antes, ahora) {
+    /* Que cubos se llevo cada caja en la jugada. Puede haber mas de una
+       caja: abrir una destraba a las que ya estaban en la bandeja. */
+    function porCaja(reparto) {
       var mapa = Object.create(null);
-      var total = 0;
-      for (var i = 0; i < antes.length; i++) {
-        if (antes[i] === VACIO || ahora[i] !== VACIO) continue;
-        if (!mapa[antes[i]]) mapa[antes[i]] = [];
-        mapa[antes[i]].push(i);
-        total++;
-      }
       var grupos = [];
-      for (var c in mapa) grupos.push({ color: Number(c), indices: mapa[c] });
-      return { grupos: grupos, total: total };
+      reparto.forEach(function (x) {
+        if (!mapa[x.caja]) {
+          mapa[x.caja] = { caja: x.caja, indices: [] };
+          grupos.push(mapa[x.caja]);
+        }
+        mapa[x.caja].indices.push(x.cubo);
+      });
+      return grupos;
+    }
+
+    /* Deja en la bandeja cada caja que suelta hormigas, con el numero que
+       tenia antes de la jugada. Si la caja ya estaba soltando, sigue desde
+       donde iba. */
+    function seguirEnBandeja(antes, abierta, grupos) {
+      var nueva = est.cajas[abierta];
+      // La caja nueva entra en ranuras que el modelo ya libero: lo que
+      // todavia se ensenaba ahi se quita.
+      (nueva.ranurasUsadas || []).forEach(function (r) {
+        for (var id in enCurso) if (enCurso[id].ranuras.indexOf(r) >= 0) delete enCurso[id];
+      });
+      grupos.forEach(function (g) {
+        var viva = enCurso[g.caja];
+        if (!viva) {
+          var previa = antes.cajas[g.caja];
+          viva = enCurso[g.caja] = {
+            resto: previa.cuantas - previa.hechas,
+            faltan: 0,
+            ranuras: (est.cajas[g.caja].ranurasUsadas || []).slice(),
+          };
+        }
+        viva.faltan += g.indices.length;
+      });
     }
 
     function deshacer() {
       if (!pila.length) return;
       var abiertas = est.abiertas.slice(0, -1);
       if (refs.vista3d) refs.vista3d.cancelar();
+      enCurso = Object.create(null);
       est = pila.pop();
       est.abiertas = abiertas;
       refs.aviso.textContent = '';

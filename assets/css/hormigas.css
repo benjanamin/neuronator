@@ -64,16 +64,28 @@
 
 /* ------------------------------------------------------------- bandeja --- */
 
+/* Cajas y ranuras son cuadradas y del mismo tamano: la caja que se toca en
+   el estante es la misma que aparece en la ranura. Con botones anchos de
+   pantalla completa el estante parecia un teclado, no un monton de cajas. */
+.bandeja,
+.estante {
+  /* El lado sigue al alto de pantalla: en un telefono chico tres filas de
+     cajas de 84 px empujaban los botones fuera. */
+  --lado-caja: clamp(52px, 10.5vh, 84px);
+}
+
 .bandeja {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, var(--lado-caja)));
+  justify-content: center;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
 .ranura {
-  min-height: 58px;
-  border-radius: var(--radio-chico);
+  aspect-ratio: 1 / 1;
+  min-height: 48px;
+  border-radius: 12px;
   border: 2px dashed var(--line-fuerte);
   background: var(--bg-soft);
   display: flex;
@@ -83,6 +95,7 @@
   gap: 2px;
   font-size: 12px;
   color: var(--fg-tenue);
+  min-width: 0;
 }
 
 .ranura.cerrada {
@@ -92,57 +105,52 @@
 }
 
 .ranura.llena {
-  border-style: solid;
-  border-color: transparent;
+  border: 0;
+  background: none;
 }
 
-.ranura .ficha {
-  width: 26px;
-  height: 26px;
-  border-radius: 5px;
-  border: 1px solid rgba(0, 0, 0, 0.35);
-}
-
-.ranura .resto {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--fg);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Ranura cargando: el frasco entero es del color de su caja y el numero es
-   lo que le falta. Antes era un cuadrito de color sobre fondo oscuro y las
-   cinco ranuras se parecian demasiado entre si. */
-.ranura.de-color {
-  background: var(--color);
-  border-radius: 999px 999px 10px 10px;
-}
-
-.ranura.de-color .resto {
-  font-size: 20px;
-  color: #fff;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
-}
-
-.ranura.de-color.clara .resto {
-  color: #10141c;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+.ranura .caja {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  cursor: default;
 }
 
 /* La caja que no puede avanzar se avisa: es lo que te deja atascado. */
-.ranura.parada {
-  border-color: var(--aviso);
-  border-style: solid;
+.ranura.parada .caja {
+  outline: 3px solid var(--aviso);
+  outline-offset: 2px;
+}
+
+/* Cada hormiga que sale baja el numero en uno, y el numero da un salto. */
+.caja.latido .cuantas {
+  animation: latido 0.18s ease-out;
+}
+
+@keyframes latido {
+  from {
+    transform: scale(1.25);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caja.latido .cuantas {
+    animation: none;
+  }
 }
 
 /* --------------------------------------------------------------- cajas --- */
 
 /* El estante va en columnas: de cada una solo se toca la de delante, que
-   es la de arriba. Las de detras se ven mas pequenas y apagadas. */
+   es la de arriba. Las de detras se ven, mas apagadas. */
 .estante {
   display: grid;
-  grid-template-columns: repeat(var(--columnas, 4), 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(var(--columnas, 4), minmax(0, var(--lado-caja)));
+  justify-content: center;
+  gap: 8px;
   padding: 2px 0 6px;
   flex: 0 0 auto;
 }
@@ -150,21 +158,31 @@
 .columna-cajas {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
 .columna-cajas .caja {
   width: 100%;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
 }
 
+/* Las de detras se ven de canto: media caja. Se lee el color y el numero
+   para planificar, sin gastar el alto de una caja entera. */
 .columna-cajas .caja.lejana {
+  aspect-ratio: auto;
+  height: 40px;
   min-height: 40px;
   padding: 0;
 }
 
+.columna-cajas .caja.lejana::after {
+  display: none;
+}
+
 .columna-cajas .caja.lejana .cuantas {
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .mas-cajas {
@@ -174,17 +192,15 @@
 }
 
 .columna-vacia {
-  min-height: 56px;
-  border-radius: var(--radio-chico);
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
   border: 2px dashed var(--line);
 }
 
 .caja {
   flex: 0 0 auto;
-  min-width: 58px;
-  padding-top: 12px;
-  min-height: 60px;
-  border-radius: var(--radio-chico);
+  min-height: 48px;
+  border-radius: 12px;
   border: 1px solid var(--line-fuerte);
   background: var(--bg-card);
   color: var(--fg);
@@ -203,32 +219,56 @@
   background: var(--bg-alto);
 }
 
-.caja .ficha {
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  border: 1px solid rgba(0, 0, 0, 0.35);
-}
-
 .caja .cuantas {
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  position: relative;
+  z-index: 1;
 }
 
-/* Caja de color: el boton entero es la ficha y el numero va encima, grande.
-   Es lo que hace el juego de telefono, y se entiende de un vistazo. */
+/* Caja de hormigas: el cuerpo es del color de sus hormigas, con una tapa
+   mas clara arriba, el canto de abajo en sombra y la puerta por donde
+   salen. El numero va grande, encima. */
 .caja.de-color {
-  background: var(--color);
-  border-color: rgba(0, 0, 0, 0.35);
-  padding-top: 0;
-  justify-content: center;
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.24) 0 20%,
+      rgba(0, 0, 0, 0.22) 20% calc(20% + 2px),
+      transparent calc(20% + 2px)
+    ),
+    var(--color);
+  border: 2px solid rgba(0, 0, 0, 0.38);
+  box-shadow:
+    inset 0 -6px 0 rgba(0, 0, 0, 0.2),
+    0 3px 0 rgba(0, 0, 0, 0.4);
+  padding: 16% 0 24%;
+}
+
+.caja.de-color::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  width: 30%;
+  height: 13%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 999px 999px 3px 3px;
+}
+
+.caja.de-color:not(.lejana):not(.en-ranura):active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 -6px 0 rgba(0, 0, 0, 0.2),
+    0 1px 0 rgba(0, 0, 0, 0.4);
 }
 
 .caja.de-color .cuantas {
-  font-size: 22px;
+  font-size: 24px;
   color: #fff;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
 }
 
 .caja.de-color.clara .cuantas {
@@ -238,19 +278,18 @@
 
 .caja.de-color .sello {
   color: #10141c;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.7);
   border-radius: 4px;
   padding: 0 3px;
 }
 
-
-
 .caja .sello {
   position: absolute;
-  top: 1px;
-  right: 3px;
+  top: 3px;
+  right: 4px;
+  z-index: 1;
   font-size: 9px;
-  line-height: 1;
+  line-height: 1.2;
   letter-spacing: 0;
   color: var(--fg-dim);
   background: var(--bg);
@@ -263,7 +302,7 @@
 
 .caja.doble {
   border-color: var(--accent);
-  border-width: 2px;
+  border-width: 3px;
 }
 
 .caja.congelada {
@@ -271,22 +310,8 @@
   cursor: default;
 }
 
-.caja.congelada .ficha {
-  filter: grayscale(0.8);
-}
-
 .caja.martillo {
   border-color: var(--aviso);
-}
-
-.caja.hecha {
-  opacity: 0.25;
-  cursor: default;
-}
-
-.caja.abierta {
-  border-color: var(--accent);
-  background: var(--accent-suave);
 }
 
 .estante-titulo {

@@ -614,6 +614,7 @@ var RejillaUI = (function () {
         refs.btnNotas.classList.toggle('activo', est.modoNotas);
         refs.btnNotas.setAttribute('aria-pressed', est.modoNotas ? 'true' : 'false');
         refs.controles.classList.toggle('anotando', est.modoNotas);
+        pintar();
       });
       refs.btnNotas.setAttribute('aria-pressed', 'false');
       refs.btnNotas.classList.add('btn-notas');
@@ -745,6 +746,15 @@ var RejillaUI = (function () {
       var lado = def.lado;
       var sel = est.elegida;
       var valorSel = sel >= 0 ? est.celdas[sel] : VACIA;
+      /* Con "numero primero" el digito activo manda: se ven todas las
+         casillas que ya lo tienen, y queda claro que numero se va a poner. */
+      var conDigito = Neuro.ajuste('numeroPrimero') && est.digitoActivo !== VACIA;
+      if (conDigito) valorSel = est.digitoActivo;
+      /* Los modos que se quedan puestos cambian el marco de la rejilla. Sin
+         esto, un toque con las notas o un digito activo escribia sin que se
+         notara que habia algo elegido. */
+      refs.rejilla.classList.toggle('modo-notas', !!est.modoNotas);
+      refs.rejilla.classList.toggle('modo-digito', conDigito);
       var resaltarIguales = Neuro.ajuste('resaltarIguales');
       var malas = Object.create(null);
       for (var m = 0; m < est.malas.length; m++) malas[est.malas[m]] = 1;
@@ -762,7 +772,7 @@ var RejillaUI = (function () {
         if (est.p.dadas[i] !== VACIA) clases.push('dada');
         else if (v !== VACIA) clases.push('puesta');
         if (parientes[i]) clases.push('pariente');
-        if (resaltarIguales && v !== VACIA && valorSel !== VACIA && v === valorSel) {
+        if ((resaltarIguales || conDigito) && v !== VACIA && valorSel !== VACIA && v === valorSel) {
           clases.push('mismo-valor');
         }
         if (malas[i]) clases.push('mala');
@@ -866,6 +876,13 @@ var RejillaUI = (function () {
         if (marca) marca.textContent = faltan > 0 && faltan < 10 ? String(faltan) : '';
       }
       if (refs.contador) refs.contador.textContent = huecos + ' por llenar';
+      /* Celda primero: sin una casilla tuya elegida, el teclado no escribe en
+         ningun lado, y se ve apagado. Asi se nota cuando hay algo elegido. */
+      var sel = est.elegida;
+      var sinDestino =
+        !Neuro.ajuste('numeroPrimero') &&
+        (sel < 0 || def.bloqueadas[sel] || est.p.dadas[sel] !== VACIA);
+      refs.teclado.classList.toggle('sin-destino', !!sinDestino);
     }
 
     // ----------------------------------------------------------- pista ---

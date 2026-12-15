@@ -114,8 +114,24 @@
     linear-gradient(-45deg, transparent 44%, var(--fg-tenue) 44%, var(--fg-tenue) 56%, transparent 56%);
 }
 
-.nono .celda.dada {
-  box-shadow: inset -1px -1px 0 0 var(--line), inset 0 0 0 2px var(--accent);
+/* Las casillas que vienen dadas llevan la esquina marcada. Antes era un
+   anillo con box-shadow, y las lineas de cada cinco lo pisaban. */
+.nono .celda.dada::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34%;
+  height: 34%;
+  background: linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+  pointer-events: none;
+}
+
+/* Con "Marcar vacia" el marco de la rejilla va punteado: se ve antes de
+   tocar que el toque pone una X. */
+.nono.modo-marcar {
+  border-color: var(--accent);
+  border-style: dashed;
 }
 
 .nono .celda.mala {

@@ -406,9 +406,11 @@ var Hormigas3D = (function () {
       if (h.userData.cuerpo) h.userData.cuerpo.rotation.z = Math.sin(t) * 0.05;
     }
 
-    /* Manda una hormiga por cada cubo, en fila. alTerminar se llama cuando
-       todas han cogido su cubo: la vuelta al hormiguero ya no hace esperar. */
-    function llevarse(indices, color, alTerminar) {
+    /* Manda una hormiga por cada cubo, en fila. alSalir se llama cada vez
+       que una hormiga sale de su caja: la bandeja descuenta de a una.
+       alTerminar se llama cuando todas han cogido su cubo: la vuelta al
+       hormiguero ya no hace esperar. */
+    function llevarse(indices, color, alTerminar, alSalir) {
       if (!indices.length) {
         if (alTerminar) alTerminar();
         return;
@@ -420,6 +422,7 @@ var Hormigas3D = (function () {
             grupo.remove(cubos[indices[k]]);
             cubos[indices[k]] = null;
           }
+          if (alSalir) alSalir();
         }
         dibujar();
         if (alTerminar) alTerminar();
@@ -449,6 +452,7 @@ var Hormigas3D = (function () {
           largo: r.ruta.largo,
           fase: 'ida',
           d: -orden * SEPARACION * VELOCIDAD, // salen en fila, no todas de golpe
+          alSalir: alSalir,
           alLlegar: function () {
             pendientes--;
             if (pendientes <= 0 && alTerminar) alTerminar();
@@ -468,7 +472,10 @@ var Hormigas3D = (function () {
         var a = hormigas[k];
         a.d += dt * VELOCIDAD;
         if (a.d < 0) continue;
-        a.grupo.visible = true;
+        if (!a.grupo.visible) {
+          a.grupo.visible = true;
+          if (a.alSalir) a.alSalir();
+        }
         andar(a.grupo, a.d);
         if (a.fase === 'ida') {
           situar(a.grupo, a.puntos, a.d);
