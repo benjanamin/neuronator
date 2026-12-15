@@ -6,17 +6,16 @@
        tamano en pantalla, miren donde miren. Con perspectiva los de atras
        encogen y fallar el toque se vuelve facil, que es justo la queja que
        arrastran los juegos de cubos en movil.
-     - Camara DE FRENTE, no en isometrica. El cuadro es un dibujo y tiene que
-       leerse como un dibujo: de lado, un pez queda en un bulto verdoso del
-       que hay que leer el nombre debajo para saber que era. Mirandolo de
-       frente, los cubos del mismo color se juntan y aparece la figura, que
-       es justo lo que hace el juego de telefono en el que se basa.
+     - Camara DE FRENTE, no en isometrica. La lamina es un dibujo y tiene que
+       leerse como un dibujo.
      - La camara no se mueve ni gira sola. Nada de sacudidas ni de zoom
        automatico: la pantalla solo cambia cuando cambia el juego.
 
-   Los cubos no caen: se los llevan. Una hormiga sale del hormiguero, sube
-   hasta su cubo, lo carga y baja con el. Eso no es adorno, es la unica pista
-   visual de QUE se esta llevando cada caja y por donde entra.
+   Los cubos no caen: se los llevan. Alrededor del cuadro hay un camino. Cada
+   hormiga sale del hormiguero, recorre el camino hasta quedar enfrente de su
+   cubo, entra en linea recta, lo carga y vuelve por donde vino. Eso no es
+   adorno: ensena la regla, que es que solo se come el primer cubo de cada
+   fila o columna mirando desde fuera.
 
    Si no hay WebGL, este modulo dice que no y la interfaz se queda con la
    rejilla plana de siempre. La app no depende de esto para funcionar. */
@@ -24,6 +23,8 @@ var Hormigas3D = (function () {
   'use strict';
 
   var VACIO = -1;
+  var VELOCIDAD = 18; // casillas por segundo
+  var SEPARACION = 0.07; // segundos entre una hormiga y la siguiente
 
   function hayWebGL() {
     if (typeof THREE === 'undefined') return false;
@@ -46,11 +47,14 @@ var Hormigas3D = (function () {
     }
   }
 
+  /* Cuanto aire hay alrededor del cuadro, en casillas: el camino y, abajo,
+     el hormiguero. La interfaz lo usa para dar forma al marco. */
+  var AIRE_LADO = 1.7;
+  var AIRE_ABAJO = 2.9;
+
   function crear(contenedor, est) {
     if (!hayWebGL()) return null;
 
-    var LADO = 1;
-    var ALTO_CUBO = 1;
     var ancho = est.ancho;
     var alto = est.alto;
 
@@ -65,72 +69,87 @@ var Hormigas3D = (function () {
     contenedor.appendChild(renderizador.domElement);
     renderizador.domElement.className = 'lienzo3d';
 
-    // Ortografica y de frente: el cuadro se lee como el dibujo que es.
     var camara = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
     camara.position.set(0, 0, Math.max(ancho, alto) * 2);
     camara.up.set(0, 1, 0);
     camara.lookAt(new THREE.Vector3(0, 0, 0));
 
-    /* Luz casi plana. Con sombras marcadas los colores pierden fuerza y el
-       dibujo se apaga; aqui interesa el color limpio, como en el pixel art
-       del juego original. El poco de direccional que queda solo marca el
-       canto de cada cubo. */
+    /* Luz casi plana: interesa el color limpio del pixel art. El poco de
+       direccional que queda solo marca el canto de cada cubo. */
     escena.add(new THREE.AmbientLight(0xffffff, 1));
     var sol = new THREE.DirectionalLight(0xffffff, 0.22);
     sol.position.set(-ancho * 0.4, alto * 0.6, alto * 2);
     escena.add(sol);
 
-    var geometria = new THREE.BoxGeometry(LADO * 0.94, LADO * 0.94, ALTO_CUBO * 0.94);
+    var geometria = new THREE.BoxGeometry(0.94, 0.94, 0.94);
     var materiales = Hormigas.COLORES.map(function (c) {
       return new THREE.MeshLambertMaterial({ color: new THREE.Color(c.css) });
     });
     var materialTapiado = new THREE.MeshLambertMaterial({ color: 0x55607a });
-    /* Los cubos a los que las hormigas todavia no llegan se marcan, pero sin
-       matarles el color: a 0.32 de opacidad el dibujo desaparecia y el
-       cuadro volvia a ser un bulto. Lo justo para que se note cual esta
-       fuera de alcance. */
+    /* Lo que las hormigas todavia no alcanzan se oscurece un poco, sin
+       transparencia: con la lamina llena, casi todo esta fuera de alcance al
+       empezar, y apagarlo borraba el dibujo. */
     var materialLejos = Hormigas.COLORES.map(function (c) {
-      var m = new THREE.MeshLambertMaterial({ color: new THREE.Color(c.css) });
-      m.transparent = true;
-      m.opacity = 0.74;
-      return m;
+      return new THREE.MeshLambertMaterial({ color: new THREE.Color(c.css).multiplyScalar(0.8) });
     });
 
     var grupo = new THREE.Group();
     escena.add(grupo);
     var cubos = new Array(ancho * alto).fill(null);
+    // Cubos que ya son de una hormiga en camino: no se quitan hasta que llega.
+    var reservados = Object.create(null);
 
-    // El hormiguero: una loma oscura en el borde de abajo.
+    function posX(x) {
+      return x - (ancho - 1) / 2;
+    }
+    function posY(y) {
+      return (alto - 1) / 2 - y;
+    }
+
+    // El camino: un rectangulo de tierra alrededor del cuadro.
+    var xi = posX(0) - 1;
+    var xd = posX(ancho - 1) + 1;
+    var ya = posY(0) + 1;
+    var yb = posY(alto - 1) - 1;
+    var tierra = new THREE.MeshLambertMaterial({ color: 0x5b4030 });
+    [
+      [0, ya, ancho + 2.6, 0.7],
+      [0, yb, ancho + 2.6, 0.7],
+      [xi, 0, 0.7, alto + 2.6],
+      [xd, 0, 0.7, alto + 2.6],
+    ].forEach(function (t) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(t[2], t[3], 0.1), tierra);
+      m.position.set(t[0], t[1], -0.5);
+      escena.add(m);
+    });
+
+    // El hormiguero: una loma bajo el camino, en el centro.
     var hormiguero = new THREE.Mesh(
-      new THREE.BoxGeometry(ancho * 0.26, 0.5, 0.35),
-      new THREE.MeshLambertMaterial({ color: 0x6b4a2f })
+      new THREE.CylinderGeometry(0.5, 1.3, 0.9, 20, 1, false, 0, Math.PI),
+      new THREE.MeshLambertMaterial({ color: 0x3a2a1f })
     );
-    hormiguero.position.set(0, posY(alto - 1) - 1.1, 0.18);
+    hormiguero.rotation.x = Math.PI / 2;
+    hormiguero.rotation.y = Math.PI / 2;
+    hormiguero.position.set(0, yb - 1.25, 0);
     escena.add(hormiguero);
+    var boca = new THREE.Vector3(0, yb - 1.1, 0.6);
 
     var hormigas = [];
     var animando = false;
-
-    function posX(x) {
-      return (x - (ancho - 1) / 2) * LADO;
-    }
-    function posY(y) {
-      return ((alto - 1) / 2 - y) * LADO;
-    }
 
     function medir() {
       var w = contenedor.clientWidth || 320;
       var h = contenedor.clientHeight || 320;
       if (h < 80) h = Math.round(w * 0.95);
       renderizador.setSize(w, h, false);
-      // El cuadro entero tiene que caber, con aire para el hormiguero.
-      var mundoAncho = ancho + 0.8;
-      var mundoAlto = alto + 2;
+      var mundoAncho = ancho + AIRE_LADO * 2;
+      var mundoAlto = alto + AIRE_LADO + AIRE_ABAJO;
       var escala = Math.max(mundoAncho / w, mundoAlto / h);
+      var centroY = (AIRE_LADO - AIRE_ABAJO) / 2;
       camara.left = (-w * escala) / 2;
       camara.right = (w * escala) / 2;
-      camara.top = (h * escala) / 2;
-      camara.bottom = (-h * escala) / 2;
+      camara.top = (h * escala) / 2 + centroY;
+      camara.bottom = (-h * escala) / 2 + centroY;
       camara.updateProjectionMatrix();
       dibujar();
     }
@@ -146,7 +165,7 @@ var Hormigas3D = (function () {
       for (i = 0; i < est.tablero.length; i++) {
         var v = est.tablero[i];
         if (v === VACIO) {
-          if (cubos[i]) {
+          if (cubos[i] && !reservados[i]) {
             grupo.remove(cubos[i]);
             cubos[i] = null;
           }
@@ -165,22 +184,142 @@ var Hormigas3D = (function () {
       dibujar();
     }
 
-    /* Una hormiga: cuerpo y cabeza, nada mas. A este tamano no hace falta mas
-       detalle y cuesta la mitad. */
+    // ----------------------------------------------------------- camino ---
+
+    /* El rectangulo del camino como una linea cerrada: se mide en distancia
+       recorrida desde la esquina de abajo a la izquierda, en sentido
+       antihorario. */
+    var esquinas = [
+      new THREE.Vector3(xi, yb, 0.6),
+      new THREE.Vector3(xd, yb, 0.6),
+      new THREE.Vector3(xd, ya, 0.6),
+      new THREE.Vector3(xi, ya, 0.6),
+    ];
+    var lados = [xd - xi, ya - yb, xd - xi, ya - yb];
+    var perimetro = lados[0] + lados[1] + lados[2] + lados[3];
+    var inicioLado = [0, lados[0], lados[0] + lados[1], lados[0] + lados[1] + lados[2]];
+
+    function enCamino(p) {
+      if (Math.abs(p.y - yb) < 1e-6) return p.x - xi;
+      if (Math.abs(p.x - xd) < 1e-6) return inicioLado[1] + (p.y - yb);
+      if (Math.abs(p.y - ya) < 1e-6) return inicioLado[2] + (xd - p.x);
+      return inicioLado[3] + (ya - p.y);
+    }
+
+    /* Puntos del camino para ir de "desde" a "hasta" por el lado mas corto. */
+    function porCamino(desde, hasta) {
+      var a = enCamino(desde);
+      var b = enCamino(hasta);
+      var ida = (b - a + perimetro) % perimetro;
+      var adelante = ida <= perimetro - ida;
+      var puntos = [];
+      var k;
+      if (adelante) {
+        for (k = 0; k < 4; k++) {
+          var s = (inicioLado[k] - a + perimetro) % perimetro;
+          if (s > 0 && s < ida) puntos.push({ s: s, p: esquinas[k] });
+        }
+      } else {
+        var vuelta = perimetro - ida;
+        for (k = 0; k < 4; k++) {
+          var s2 = (a - inicioLado[k] + perimetro) % perimetro;
+          if (s2 > 0 && s2 < vuelta) puntos.push({ s: s2, p: esquinas[k] });
+        }
+      }
+      puntos.sort(function (m, n) {
+        return m.s - n.s;
+      });
+      return puntos.map(function (m) {
+        return m.p.clone();
+      });
+    }
+
+    /* La ruta de una hormiga a su cubo: del hormiguero al camino, por el
+       camino hasta quedar enfrente del cubo, y en linea recta hasta el. Se
+       elige el lado con la linea despejada que deja la ruta mas corta. */
+    function ruta(indice) {
+      var x = indice % ancho;
+      var y = Math.floor(indice / ancho);
+      var tablero = est.tablero;
+      function libre(desde, paso, cuantos) {
+        for (var k = 0, j = desde; k < cuantos; k++, j += paso) {
+          if (tablero[j] !== VACIO && j !== indice) return false;
+        }
+        return true;
+      }
+      var candidatos = [];
+      if (libre((alto - 1) * ancho + x, -ancho, alto - 1 - y)) {
+        candidatos.push(new THREE.Vector3(posX(x), yb, 0.6));
+      }
+      if (libre(x, ancho, y)) candidatos.push(new THREE.Vector3(posX(x), ya, 0.6));
+      if (libre(y * ancho, 1, x)) candidatos.push(new THREE.Vector3(xi, posY(y), 0.6));
+      if (libre(y * ancho + ancho - 1, -1, ancho - 1 - x)) {
+        candidatos.push(new THREE.Vector3(xd, posY(y), 0.6));
+      }
+      // Si nada esta despejado (no deberia pasar), se entra por abajo.
+      if (!candidatos.length) candidatos.push(new THREE.Vector3(posX(x), yb, 0.6));
+
+      var entrada = new THREE.Vector3(0, yb, 0.6);
+      var cubo = new THREE.Vector3(posX(x), posY(y), 0.6);
+      var mejor = null;
+      candidatos.forEach(function (salida) {
+        var puntos = [boca.clone(), entrada.clone()]
+          .concat(porCamino(entrada, salida))
+          .concat([salida, cubo.clone()]);
+        var largo = medirRuta(puntos);
+        if (!mejor || largo < mejor.largo) mejor = { puntos: puntos, largo: largo };
+      });
+      return mejor;
+    }
+
+    function medirRuta(puntos) {
+      var total = 0;
+      for (var k = 1; k < puntos.length; k++) total += puntos[k].distanceTo(puntos[k - 1]);
+      return total;
+    }
+
+    /* Donde esta y hacia donde mira una hormiga que lleva "d" recorrido. */
+    function situar(h, puntos, d) {
+      for (var k = 1; k < puntos.length; k++) {
+        var tramo = puntos[k].distanceTo(puntos[k - 1]);
+        if (d <= tramo || k === puntos.length - 1) {
+          var t = tramo ? Math.min(1, d / tramo) : 1;
+          h.position.lerpVectors(puntos[k - 1], puntos[k], t);
+          var dx = puntos[k].x - puntos[k - 1].x;
+          var dy = puntos[k].y - puntos[k - 1].y;
+          if (dx || dy) h.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
+          return;
+        }
+        d -= tramo;
+      }
+    }
+
+    // ---------------------------------------------------------- hormigas ---
+
+    /* Una hormiga: abdomen, torso y cabeza. A este tamano no hace falta mas. */
+    var piel = new THREE.MeshLambertMaterial({ color: 0x1f1712 });
+    var geoAbdomen = new THREE.BoxGeometry(0.34, 0.36, 0.22);
+    var geoTorso = new THREE.BoxGeometry(0.2, 0.18, 0.18);
+    var geoCabeza = new THREE.BoxGeometry(0.26, 0.22, 0.2);
+    var geoCarga = new THREE.BoxGeometry(0.5, 0.5, 0.5);
     function nuevaHormiga() {
       var g = new THREE.Group();
-      var piel = new THREE.MeshLambertMaterial({ color: 0x2b2118 });
-      var cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.22), piel);
-      var cabeza = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.2), piel);
-      cabeza.position.y = 0.33;
-      g.add(cuerpo);
+      var abdomen = new THREE.Mesh(geoAbdomen, piel);
+      abdomen.position.y = -0.2;
+      var torso = new THREE.Mesh(geoTorso, piel);
+      var cabeza = new THREE.Mesh(geoCabeza, piel);
+      cabeza.position.y = 0.2;
+      g.add(abdomen);
+      g.add(torso);
       g.add(cabeza);
-      g.position.z = 0.6;
+      // Algo mas grandes que una casilla de verdad: si no, en el telefono
+      // eran puntos y no se veia que van a buscar los cubos.
+      g.scale.set(1.35, 1.35, 1.35);
       return g;
     }
 
-    /* Manda una hormiga por cada cubo. Devuelve una promesa simple: llama a
-       alTerminar cuando todas han vuelto al hormiguero. */
+    /* Manda una hormiga por cada cubo, en fila. alTerminar se llama cuando
+       todas han cogido su cubo: la vuelta al hormiguero ya no hace esperar. */
     function llevarse(indices, color, alTerminar) {
       if (!indices.length) {
         if (alTerminar) alTerminar();
@@ -199,24 +338,29 @@ var Hormigas3D = (function () {
         return;
       }
 
-      var entrada = new THREE.Vector3(0, posY(alto - 1) - 1.1, 0.6);
       var pendientes = indices.length;
+      // Las que van mas cerca salen primero: la fila no se adelanta a si misma.
+      var rutas = indices.map(function (i) {
+        reservados[i] = 1;
+        return { indice: i, ruta: ruta(i) };
+      });
+      rutas.sort(function (a, b) {
+        return a.ruta.largo - b.ruta.largo;
+      });
 
-      indices.forEach(function (i, orden) {
+      rutas.forEach(function (r, orden) {
         var h = nuevaHormiga();
-        h.position.copy(entrada);
+        h.position.copy(boca);
+        h.visible = false;
         escena.add(h);
-        var destino = new THREE.Vector3(posX(i % ancho), posY(Math.floor(i / ancho)), 0.6);
-        var carga = null;
         hormigas.push({
           grupo: h,
-          indice: i,
+          indice: r.indice,
           color: color,
-          destino: destino,
-          entrada: entrada.clone(),
+          puntos: r.ruta.puntos,
+          largo: r.ruta.largo,
           fase: 'ida',
-          t: -orden * 0.22, // salen en fila, no todas de golpe
-          carga: carga,
+          d: -orden * SEPARACION * VELOCIDAD, // salen en fila, no todas de golpe
           alLlegar: function () {
             pendientes--;
             if (pendientes <= 0 && alTerminar) alTerminar();
@@ -226,60 +370,45 @@ var Hormigas3D = (function () {
       arrancarBucle();
     }
 
-    function suave(t) {
-      return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-    }
-
     var ultimo = 0;
     function paso(ahora) {
       if (!animando) return;
       var dt = ultimo ? Math.min(0.05, (ahora - ultimo) / 1000) : 0.016;
       ultimo = ahora;
-      var vivos = 0;
 
       for (var k = hormigas.length - 1; k >= 0; k--) {
         var a = hormigas[k];
-        a.t += dt * 1.5;
-        if (a.t < 0) {
-          vivos++;
-          continue;
-        }
-        var t = Math.min(1, a.t);
+        a.d += dt * VELOCIDAD;
+        if (a.d < 0) continue;
+        a.grupo.visible = true;
         if (a.fase === 'ida') {
-          a.grupo.position.lerpVectors(a.entrada, a.destino, suave(t));
-          mirarHacia(a.grupo, a.destino, a.entrada);
-          if (t >= 1) {
+          situar(a.grupo, a.puntos, a.d);
+          if (a.d >= a.largo) {
             // Carga el cubo: desaparece del tablero y viaja con la hormiga.
-            if (cubos[a.indice]) {
+            delete reservados[a.indice];
+            if (cubos[a.indice] && est.tablero[a.indice] === VACIO) {
               grupo.remove(cubos[a.indice]);
               cubos[a.indice] = null;
             }
-            var mini = new THREE.Mesh(
-              new THREE.BoxGeometry(0.5, 0.5, 0.5),
-              materiales[a.color] || materiales[0]
-            );
-            mini.position.z = 0.45;
+            var mini = new THREE.Mesh(geoCarga, materiales[a.color] || materiales[0]);
+            mini.position.set(0, 0.42, 0.3);
             a.grupo.add(mini);
-            a.carga = mini;
             a.fase = 'vuelta';
-            a.t = 0;
+            a.puntos = a.puntos.slice().reverse();
+            a.d = 0;
+            a.alLlegar();
           }
-          vivos++;
         } else {
-          a.grupo.position.lerpVectors(a.destino, a.entrada, suave(t));
-          mirarHacia(a.grupo, a.entrada, a.destino);
-          if (t >= 1) {
+          situar(a.grupo, a.puntos, a.d);
+          if (a.d >= a.largo) {
             escena.remove(a.grupo);
             hormigas.splice(k, 1);
-            a.alLlegar();
-          } else {
-            vivos++;
           }
         }
       }
 
       dibujar();
-      if (vivos > 0) {
+      if (hormigas.length) {
         requestAnimationFrame(paso);
       } else {
         animando = false;
@@ -287,18 +416,23 @@ var Hormigas3D = (function () {
       }
     }
 
-    function mirarHacia(g, hacia, desde) {
-      var dx = hacia.x - desde.x;
-      var dy = hacia.y - desde.y;
-      if (dx === 0 && dy === 0) return;
-      g.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
-    }
-
     function arrancarBucle() {
       if (animando) return;
       animando = true;
       ultimo = 0;
       requestAnimationFrame(paso);
+    }
+
+    /* Se recogen todas las hormigas de golpe: hace falta al deshacer, para
+       que una hormiga en camino no se lleve un cubo que ha vuelto. */
+    function cancelar() {
+      hormigas.forEach(function (a) {
+        escena.remove(a.grupo);
+      });
+      hormigas = [];
+      reservados = Object.create(null);
+      animando = false;
+      ultimo = 0;
     }
 
     function dibujar() {
@@ -331,6 +465,7 @@ var Hormigas3D = (function () {
     return {
       pintar: pintar,
       llevarse: llevarse,
+      cancelar: cancelar,
       cuboEn: cuboEn,
       medir: medir,
       animando: function () {
@@ -338,7 +473,7 @@ var Hormigas3D = (function () {
       },
       destruir: function () {
         window.removeEventListener('resize', alCambiarTamano);
-        animando = false;
+        cancelar();
         geometria.dispose();
         materiales.forEach(function (m) {
           m.dispose();
@@ -354,5 +489,5 @@ var Hormigas3D = (function () {
     };
   }
 
-  return { crear: crear, hayWebGL: hayWebGL };
+  return { crear: crear, hayWebGL: hayWebGL, AIRE_LADO: AIRE_LADO, AIRE_ABAJO: AIRE_ABAJO };
 })();

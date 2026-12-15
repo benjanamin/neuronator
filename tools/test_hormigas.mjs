@@ -42,55 +42,51 @@ function cubosVivos(est) {
   return n;
 }
 
-seccion('Biblioteca de dibujos');
+seccion('Biblioteca de laminas');
 {
-  const figuras = JSON.parse(read('data/figuras.json'));
-  const letras = Object.keys(figuras.letras);
-  check('hay al menos 20 dibujos', figuras.cuadros.length >= 20, String(figuras.cuadros.length));
-  const grandes = figuras.cuadros.filter((c) => {
-    let n = 0;
-    for (const f of c.filas) for (const ch of f) if (ch !== '.') n++;
-    return n >= 30;
-  });
-  check('y al menos 8 dan para Hormigas', grandes.length >= 8, String(grandes.length));
+  // Hormigas tiene su propia biblioteca, mas grande que la del nonograma.
+  const datos = JSON.parse(read('data/laminas.json'));
+  const letras = Object.keys(datos.letras);
+  check('hay al menos 15 laminas', datos.laminas.length >= 15, String(datos.laminas.length));
+  check('las letras son las mismas que los colores del juego',
+    letras.every((l) => Hormigas.LETRAS[l] !== undefined) &&
+      letras.length === Hormigas.COLORES.length,
+    letras.join(''));
 
   let malos = 0;
   const ids = new Set();
-  for (const c of figuras.cuadros) {
-    if (ids.has(c.id)) malos++;
-    ids.add(c.id);
-    if (!c.nombre) malos++;
-    const ancho = Math.max(...c.filas.map((f) => f.length));
-    if (ancho > 12 || c.filas.length > 12) malos++;
-    let pintados = 0;
-    for (const fila of c.filas) {
-      for (const ch of fila) {
-        if (ch === '.') continue;
-        if (letras.indexOf(ch) < 0) {
-          malos++;
-          console.log('   letra desconocida', ch, 'en', c.id);
-        } else pintados++;
+  for (const l of datos.laminas) {
+    if (ids.has(l.id)) malos++;
+    ids.add(l.id);
+    if (!l.nombre) malos++;
+    for (const [lado, filas] of Object.entries(l.tamanos)) {
+      if (Number(lado) < 20) malos++;
+      if (filas.length !== Number(lado)) malos++;
+      for (const f of filas) {
+        if (f.length !== Number(lado)) malos++;
+        for (const ch of f) if (letras.indexOf(ch) < 0) malos++;
       }
     }
-    // Los dibujos pequenos (5x5) existen para el nonograma y para el relieve
-    // del picross 3D. Para Hormigas no dan juego, y el propio generador los
-    // descarta porque no salen suficientes cajas.
-    if (pintados < 12) {
-      malos++;
-      console.log('   dibujo demasiado pequeno:', c.id, pintados);
-    }
   }
-  check('todos los dibujos estan bien formados', malos === 0, String(malos));
+  check('todas las laminas estan bien formadas, de 20 de lado o mas', malos === 0, String(malos));
+  for (const nivel of NIVELES) {
+    const n = Hormigas.idsDeNivel(nivel).length;
+    check(`${nivel}: hay al menos 6 laminas que pueden salir`, n >= 6, String(n));
+  }
 
-  // Y el juego los usa de verdad.
+  // Y el juego las usa de verdad.
   const est = Hormigas.crear('facil', 'dibujo', 20000);
-  check('el nivel sale de un dibujo con nombre', !!est.nombreCuadro, String(est.nombreCuadro));
-  const cual = figuras.cuadros.find((c) => c.id === est.idCuadro);
-  check('ese dibujo esta en la biblioteca', !!cual, String(est.idCuadro));
-  if (cual) {
-    check('el tablero mide lo que el dibujo',
-      est.alto === cual.filas.length, `${est.alto} vs ${cual.filas.length}`);
-  }
+  check('el nivel sale de una lamina con nombre', !!est.nombreCuadro, String(est.nombreCuadro));
+  const cual = datos.laminas.find((l) => l.id === est.idCuadro);
+  check('esa lamina esta en la biblioteca', !!cual, String(est.idCuadro));
+  check('la lamina llena el cuadro de borde a borde', cubosVivos(est) === est.ancho * est.alto,
+    `${cubosVivos(est)} de ${est.ancho * est.alto}`);
+  check('y mide 20 de lado o mas', est.ancho >= 20 && est.alto >= 20, `${est.ancho}x${est.alto}`);
+
+  const pedida = Hormigas.idsDeNivel('medio')[2];
+  const conPedida = Hormigas.crear('medio', 'pedida', 20000, { cuadro: pedida });
+  check('se puede pedir la lamina que toca desbloquear', conPedida.idCuadro === pedida,
+    `${conPedida.idCuadro} vs ${pedida}`);
 }
 
 seccion('Alcance');
@@ -113,7 +109,19 @@ seccion('Alcance');
   t2[7] = VACIO;
   t2[2] = VACIO;
   const acc4 = Hormigas.alcanzables(t2, 5, 5);
-  check('un tunel hasta fuera si lo da', acc4.length > 16, String(acc4.length));
+  check('un tunel hasta fuera deja ver el cubo del fondo', acc4.indexOf(17) >= 0, acc4.join(','));
+
+  // Solo el primer cubo de cada fila y columna, mirando desde fuera. Un
+  // cubo al lado de un hueco, pero tapado desde los cuatro lados, no se
+  // alcanza: las hormigas comen de fuera adentro.
+  const t5 = new Int8Array(25).fill(0);
+  t5[2] = VACIO;
+  t5[7] = VACIO;
+  t5[12] = VACIO;
+  const acc5 = Hormigas.alcanzables(t5, 5, 5);
+  check('un tunel deja ver el primer cubo de su columna', acc5.indexOf(17) >= 0);
+  check('pero no los cubos de los lados del tunel', acc5.indexOf(11) < 0 && acc5.indexOf(13) < 0,
+    acc5.join(','));
 
   const vacio = new Int8Array(9).fill(VACIO);
   check('un cuadro vacio no tiene nada al alcance', Hormigas.alcanzables(vacio, 3, 3).length === 0);
@@ -349,9 +357,11 @@ seccion('Interfaz');
   // el juego no depende del 3D.
   check('sin WebGL se juega igual en plano', doc.querySelectorAll('.cuadro .cubo').length > 0,
     String(doc.querySelectorAll('.cuadro .cubo').length));
-  check('dice que dibujo estas limpiando',
-    /entran por aqui/.test(doc.querySelector('.hormiguero-borde').textContent),
+  check('dice que lamina estas desbloqueando',
+    /Desbloqueando: .+ · \d+ %/.test(doc.querySelector('.hormiguero-borde').textContent),
     doc.querySelector('.hormiguero-borde').textContent);
+  check('el estante va en columnas', doc.querySelectorAll('.estante .columna-cajas').length >= 3,
+    String(doc.querySelectorAll('.estante .columna-cajas').length));
   check('pinta las cinco ranuras', doc.querySelectorAll('.bandeja .ranura').length === 5);
   check('muestra el estante de cajas', doc.querySelectorAll('.estante .caja').length > 0);
   check('hay cuatro acciones', doc.querySelectorAll('.acciones .boton').length === 4);
@@ -388,28 +398,33 @@ seccion('Interfaz');
     panel && panel.querySelector('h2').textContent);
   [...panel.querySelectorAll('.botonera .boton')].pop().click();
 
-  // Ganar: se sigue el testigo desde la interfaz.
-  const est = window.HormigasUI ? null : null;
-  let vueltas = 0;
-  while (!doc.querySelector('.panel') && vueltas < 300) {
-    vueltas++;
-    const cajas = [...doc.querySelectorAll('.estante .caja')];
-    if (!cajas.length) break;
-    let movio = false;
-    for (const b of cajas) {
-      const antes = cifra('cubos');
-      b.click();
-      if (cifra('cubos') < antes) { movio = true; break; }
-      // Si no avanzo, se deshace para no trabar la bandeja.
-      if (cifra('jugadas') > 0) doc.querySelectorAll('.acciones .boton')[0].click();
-    }
-    if (!movio) break;
+  // Ganar: se sigue el testigo desde la interfaz. Antes se tocaba la
+  // primera caja que se llevara algo, y con columnas y cajas de tamanos
+  // distintos esa estrategia a veces se trababa. Ahora se rehace el mismo
+  // nivel aqui (misma semilla, misma lamina) y se tocan sus cajas en el
+  // orden del testigo, que gana siempre.
+  const semillaPag = doc.querySelector('.barra-juego .marca').textContent.replace(/^#/, '');
+  const cuadroPag = (window.Neuro.leerPartida('hormigas') || {}).cuadro;
+  const ref = Hormigas.crear('facil', semillaPag, 20000, { cuadro: cuadroPag });
+  check('el nivel de la pagina se puede rehacer', !!ref && ref.idCuadro === cuadroPag,
+    `${ref && ref.idCuadro} vs ${cuadroPag}`);
+  for (const id of ref.orden) {
+    if (doc.querySelector('.panel')) break;
+    const b = doc.querySelector(`.estante .caja[data-id="${id}"]`);
+    if (b) b.click();
   }
   const finPanel = doc.querySelector('.panel');
-  check('siguiendo el orden se termina el cuadro',
-    !!finPanel && /Cuadro limpio/.test(finPanel.querySelector('h2').textContent),
+  check('siguiendo el orden se termina y se desbloquea la lamina',
+    !!finPanel && /Lámina desbloqueada/.test(finPanel.querySelector('h2').textContent),
     finPanel ? finPanel.querySelector('h2').textContent : 'sin panel');
   check('lo anota en el historial', window.Neuro.historial('hormigas').length > 0);
+  const album = window.Neuro.cargar().albumHormigas || {};
+  check('la lamina queda en el album', Object.keys(album).length === 1, JSON.stringify(album));
+  // El boton del album abre el album.
+  [...finPanel.querySelectorAll('.botonera .boton')].pop().click();
+  const panelAlbum = doc.querySelector('.panel');
+  check('el album la muestra', !!panelAlbum && /Álbum · 1 de/.test(panelAlbum.querySelector('h2').textContent),
+    panelAlbum ? panelAlbum.querySelector('h2').textContent : 'sin panel');
 
   window.close();
 }

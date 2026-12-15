@@ -34,9 +34,10 @@
   opacity: 0.25;
 }
 
-/* Lo que no esta al alcance se apaga: las hormigas entran por fuera. */
+/* Lo que no esta al alcance se oscurece un poco. Con transparencia, la
+   lamina llena desaparecia: al empezar casi todo esta fuera de alcance. */
 .cubo.lejos {
-  opacity: 0.32;
+  filter: brightness(0.72);
 }
 
 /* Tapiado: hace falta un martillo. */
@@ -119,6 +120,11 @@
 
 .ranura.de-color .resto {
   font-size: 20px;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.ranura.de-color.clara .resto {
   color: #10141c;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
 }
@@ -131,13 +137,46 @@
 
 /* --------------------------------------------------------------- cajas --- */
 
+/* El estante va en columnas: de cada una solo se toca la de delante, que
+   es la de arriba. Las de detras se ven mas pequenas y apagadas. */
 .estante {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(var(--columnas, 4), 1fr);
   gap: 6px;
-  overflow-x: auto;
   padding: 2px 0 6px;
-  scrollbar-width: thin;
   flex: 0 0 auto;
+}
+
+.columna-cajas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.columna-cajas .caja {
+  width: 100%;
+}
+
+.columna-cajas .caja.lejana {
+  min-height: 40px;
+  padding: 0;
+}
+
+.columna-cajas .caja.lejana .cuantas {
+  font-size: 14px;
+}
+
+.mas-cajas {
+  text-align: center;
+  font-size: 11px;
+  color: var(--fg-tenue);
+}
+
+.columna-vacia {
+  min-height: 56px;
+  border-radius: var(--radio-chico);
+  border: 2px dashed var(--line);
 }
 
 .caja {
@@ -188,6 +227,11 @@
 
 .caja.de-color .cuantas {
   font-size: 22px;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.caja.de-color.clara .cuantas {
   color: #10141c;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
 }
@@ -273,22 +317,28 @@
   gap: 4px;
 }
 
+/* Debajo de la lamina: cual estas desbloqueando y cuanto llevas. La raya
+   de arriba se llena con el porcentaje. */
 .hormiguero-borde {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--fg-tenue);
-  border-top: 2px dashed var(--accent);
   width: 100%;
-  padding-top: 3px;
+  padding-top: 5px;
   text-align: center;
+  background:
+    linear-gradient(var(--accent), var(--accent)) top left / var(--hecho, 0%) 3px no-repeat,
+    linear-gradient(var(--line), var(--line)) top left / 100% 3px no-repeat;
 }
 
-/* Las cajas que todavia no estan a mano se ven, pero no se tocan. */
+/* Las cajas que todavia no estan a mano se ven, pero no se tocan. Sin
+   transparencia: sobre el fondo oscuro los colores se volvian grises y no
+   se distinguia que venia detras, que es justo lo que hace falta para
+   planificar. */
 .caja.lejana {
-  opacity: 0.6;
   cursor: default;
-  border-style: dashed;
+  filter: brightness(0.82);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.25);
 }
 
 /* ------------------------------------------------------------- el 3D --- */
@@ -299,14 +349,17 @@
    fondo oscuro de la app se apagaban. */
 .zona3d {
   width: 100%;
-  max-width: 460px;
+  max-width: 520px;
   aspect-ratio: 1 / 1;
   flex: 0 1 auto;
   min-height: 0;
-  background: linear-gradient(170deg, #f3efe6, #e4dccd);
-  border: 4px solid #8a6a4a;
+  /* Tierra: lo que las hormigas ya se llevaron deja ver el suelo, y
+     ninguna lamina usa este color, asi que el hueco no se confunde con un
+     cubo crema. */
+  background: linear-gradient(170deg, #8a6748, #6f5139);
+  border: 4px solid #4a3324;
   border-radius: 14px;
-  box-shadow: inset 0 0 0 3px #c9ab84, 0 4px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 3px #a3805c, 0 4px 0 rgba(0, 0, 0, 0.35);
   padding: 6px;
   box-sizing: border-box;
 }
@@ -319,5 +372,57 @@
 }
 
 .cuadro-zona .zona3d + .hormiguero-borde {
-  max-width: 460px;
+  max-width: 520px;
+}
+
+/* ------------------------------------------------------------- album --- */
+
+.album {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+  max-height: 55vh;
+  overflow-y: auto;
+  margin: 8px 0;
+}
+
+.album-lamina {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.album-lamina figcaption {
+  font-size: 12px;
+  color: var(--fg-dim);
+  text-align: center;
+}
+
+.album-lamina.falta figcaption {
+  color: var(--fg-tenue);
+}
+
+.miniatura {
+  display: block;
+  width: 80px;
+  height: 80px;
+  border-radius: 6px;
+  image-rendering: pixelated;
+  background: var(--bg);
+}
+
+.desbloqueo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.desbloqueo .miniatura {
+  width: 168px;
+  height: 168px;
+  border: 3px solid #4a3324;
+  border-radius: 10px;
 }

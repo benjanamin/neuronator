@@ -7,8 +7,11 @@
    Dos decisiones que la separan del juego del que viene:
      - Deshacer libre e ilimitado. En el original es una mejora que se compra.
        Aqui el juego es planificar, y para planificar hay que poder probar.
-     - Se marca lo que esta al alcance. Calcular a mano que cubo toca el hueco
-       de fuera no entrena nada: el trabajo que importa es decidir el orden. */
+     - Se marca lo que esta al alcance. Calcular a mano que cubo queda
+       delante no entrena nada: el trabajo que importa es decidir el orden.
+
+   Cada lamina limpia se desbloquea y pasa al album. La siguiente partida
+   elige, si quedan, una lamina que todavia no tienes. */
 var HormigasUI = (function () {
   'use strict';
 
@@ -71,7 +74,7 @@ var HormigasUI = (function () {
       if (!opciones.forzarNuevo) {
         var guardada = Neuro.leerPartida('hormigas');
         if (guardada && guardada.nivel === nivel && guardada.semilla) {
-          var base = Hormigas.crear(nivel, guardada.semilla, 12000);
+          var base = Hormigas.crear(nivel, guardada.semilla, 12000, { cuadro: guardada.cuadro });
           if (base) {
             est = base;
             semilla = guardada.semilla;
@@ -89,7 +92,9 @@ var HormigasUI = (function () {
       }
 
       semilla = nuevaSemilla || Rng.semillaAleatoria();
-      est = Hormigas.crear(nivel, semilla, 12000);
+      est = Hormigas.crear(nivel, semilla, 12000, {
+        cuadro: opciones.cuadro || siguienteLamina(nivel),
+      });
       if (!est) {
         refs.zona.innerHTML = '';
         refs.zona.appendChild(Neuro.el('p', { clase: 'nota', texto: 'No se pudo armar el nivel.' }));
@@ -100,7 +105,21 @@ var HormigasUI = (function () {
       arrancar();
     }
 
+    /* La lamina que toca: una de este nivel que todavia no este en el
+       album. Si ya estan todas, cualquiera. */
+    function siguienteLamina(n) {
+      var ids = Hormigas.idsDeNivel(n);
+      if (!ids.length) return null;
+      var tengo = album();
+      var faltan = ids.filter(function (id) {
+        return !tengo[id];
+      });
+      var de = faltan.length ? faltan : ids;
+      return de[Math.floor(Math.random() * de.length)];
+    }
+
     function arrancar() {
+      refs.fin = false;
       construirCuadro();
       pintar();
       crono.iniciar();
@@ -125,16 +144,13 @@ var HormigasUI = (function () {
         /* El marco toma la forma del cuadro. Con el marco cuadrado y una
            lamina de 10x6, la figura quedaba pequena en medio de un panel
            medio vacio. */
-        lienzo.style.aspectRatio = est.ancho + ' / ' + (est.alto + 1.6);
+        lienzo.style.aspectRatio =
+          est.ancho + Hormigas3D.AIRE_LADO * 2 + ' / ' + (est.alto + Hormigas3D.AIRE_LADO + Hormigas3D.AIRE_ABAJO);
         refs.zona.appendChild(lienzo);
         refs.vista3d = Hormigas3D.crear(lienzo, est);
         if (refs.vista3d) {
-          refs.zona.appendChild(
-            Neuro.el('div', {
-              clase: 'hormiguero-borde',
-              texto: est.nombreCuadro || 'las hormigas entran por abajo',
-            })
-          );
+          refs.rotulo = Neuro.el('div', { clase: 'hormiguero-borde' });
+          refs.zona.appendChild(refs.rotulo);
           return;
         }
         refs.zona.removeChild(lienzo);
@@ -148,15 +164,8 @@ var HormigasUI = (function () {
         cuadro.appendChild(c);
       }
       refs.cuadro = cuadro;
-      var columna = Neuro.el('div', { clase: 'con-hormiguero' }, [
-        cuadro,
-        Neuro.el('div', {
-          clase: 'hormiguero-borde',
-          texto: est.nombreCuadro
-            ? est.nombreCuadro + ' - las hormigas entran por aqui'
-            : 'las hormigas entran por aqui',
-        }),
-      ]);
+      refs.rotulo = Neuro.el('div', { clase: 'hormiguero-borde' });
+      var columna = Neuro.el('div', { clase: 'con-hormiguero' }, [cuadro, refs.rotulo]);
       refs.zona.appendChild(columna);
       ajustarCuadro();
     }
@@ -222,11 +231,18 @@ var HormigasUI = (function () {
       for (var i = 0; i < est.tablero.length; i++) if (est.tablero[i] !== VACIO) quedan++;
       var pendientes = 0;
       for (var k = 0; k < est.cajas.length; k++) if (!est.cajas[k].lista) pendientes++;
+      var hecho = Math.floor((100 * (est.tablero.length - quedan)) / est.tablero.length);
+      if (refs.rotulo) {
+        refs.rotulo.textContent =
+          (est.nombreCuadro ? 'Desbloqueando: ' + est.nombreCuadro : 'Lámina al azar') +
+          ' · ' + hecho + ' %';
+        refs.rotulo.style.setProperty('--hecho', hecho + '%');
+      }
       refs.marcador.innerHTML = '';
       [
+        { v: hecho + '%', p: 'comido' },
         { v: quedan, p: 'cubos' },
         { v: pendientes, p: 'cajas' },
-        { v: Hormigas.ranurasLibres(est), p: 'ranuras' },
         { v: est.movimientos, p: 'jugadas' },
       ].forEach(function (x) {
         refs.marcador.appendChild(
@@ -254,6 +270,7 @@ var HormigasUI = (function () {
           // encima: asi se lee de un vistazo que esta cargando cada una.
           d.style.setProperty('--color', Hormigas.COLORES[caja.color].css);
           d.classList.add('de-color');
+          if (esClaro(caja.color)) d.classList.add('clara');
           d.appendChild(
             Neuro.el('span', { clase: 'resto', texto: String(caja.cuantas - caja.hechas) })
           );
@@ -265,69 +282,86 @@ var HormigasUI = (function () {
       });
     }
 
+    /* El estante va en columnas. De cada columna solo se toca la caja de
+       delante; las de detras se ven, para poder planificar, pero no se
+       alcanzan hasta que se abre la de delante. */
+    var VISIBLES = 3;
+
     function pintarEstante() {
       var quedan = est.cajas.filter(function (c) {
-        return !c.lista;
+        return !c.lista && !c.tomada;
       }).length;
       refs.tituloEstante.innerHTML = '';
       refs.tituloEstante.appendChild(Neuro.el('span', { texto: 'Cajas (' + quedan + ')' }));
 
       refs.estante.innerHTML = '';
-      est.cajas.forEach(function (caja) {
-        if (caja.lista) return;
-        var congelada = caja.congelada > est.completadas;
-        var aMano = Hormigas.estaAMano(est, caja);
-        var b = Neuro.el('button', {
-          clase:
-            'caja' +
-            (aMano || caja.tomada ? '' : ' lejana') +
-            (caja.tipo === 'doble' ? ' doble' : '') +
-            (caja.tipo === 'martillo' ? ' martillo' : '') +
-            (congelada ? ' congelada' : '') +
-            (caja.tomada ? ' abierta' : ''),
-          type: 'button',
-          'data-id': String(caja.id),
-          onclick: function () {
-            tocar(caja.id);
-          },
+      refs.estante.style.setProperty('--columnas', String(est.ventana));
+      Hormigas.columnas(est).forEach(function (lista) {
+        var col = Neuro.el('div', { clase: 'columna-cajas' });
+        lista.slice(0, VISIBLES).forEach(function (caja, fila) {
+          col.appendChild(botonCaja(caja, fila === 0));
         });
-        if (caja.tipo === 'martillo') {
-          b.appendChild(Neuro.el('span', { html: '&#128296;', style: 'font-size:22px' }));
-          b.appendChild(Neuro.el('span', { clase: 'cuantas', texto: 'romper' }));
-        } else {
-          /* La caja ENTERA lleva el color, con el numero grande encima. Antes
-             era un cuadrito de color sobre un boton oscuro y a simple vista
-             todas las cajas parecian iguales. */
-          b.style.setProperty('--color', Hormigas.COLORES[caja.color].css);
-          b.classList.add('de-color');
-          b.appendChild(
-            Neuro.el('span', {
-              clase: 'cuantas',
-              texto: caja.tomada ? caja.cuantas - caja.hechas + '/' + caja.cuantas : String(caja.cuantas),
-            })
-          );
+        if (lista.length > VISIBLES) {
+          col.appendChild(Neuro.el('small', { clase: 'mas-cajas', texto: '+' + (lista.length - VISIBLES) }));
         }
-        if (caja.tipo === 'doble') b.appendChild(Neuro.el('span', { clase: 'sello', texto: 'x2' }));
-        if (!aMano && !caja.tomada) {
-          b.appendChild(Neuro.el('span', { clase: 'sello', texto: 'cola' }));
-        }
-        if (congelada) {
-          b.appendChild(
-            Neuro.el('span', {
-              clase: 'sello',
-              html: '&#10052;' + (caja.congelada - est.completadas),
-            })
-          );
-        }
-        refs.estante.appendChild(b);
+        if (!lista.length) col.appendChild(Neuro.el('div', { clase: 'columna-vacia' }));
+        refs.estante.appendChild(col);
       });
+    }
+
+    function botonCaja(caja, delante) {
+      var congelada = caja.congelada > est.completadas;
+      var b = Neuro.el('button', {
+        clase:
+          'caja' +
+          (delante ? '' : ' lejana') +
+          (caja.tipo === 'doble' ? ' doble' : '') +
+          (caja.tipo === 'martillo' ? ' martillo' : '') +
+          (congelada ? ' congelada' : ''),
+        type: 'button',
+        'data-id': String(caja.id),
+        onclick: function () {
+          tocar(caja.id);
+        },
+      });
+      if (caja.tipo === 'martillo') {
+        b.appendChild(Neuro.el('span', { html: '&#128296;', style: 'font-size:20px' }));
+        b.appendChild(Neuro.el('span', { clase: 'cuantas', texto: 'romper' }));
+      } else {
+        /* La caja ENTERA lleva el color, con el numero grande encima: asi
+           se distinguen de un vistazo. */
+        b.style.setProperty('--color', Hormigas.COLORES[caja.color].css);
+        b.classList.add('de-color');
+        if (esClaro(caja.color)) b.classList.add('clara');
+        b.appendChild(Neuro.el('span', { clase: 'cuantas', texto: String(caja.cuantas) }));
+      }
+      if (caja.tipo === 'doble') b.appendChild(Neuro.el('span', { clase: 'sello', texto: 'x2' }));
+      if (congelada) {
+        b.appendChild(
+          Neuro.el('span', {
+            clase: 'sello',
+            html: '&#10052;' + (caja.congelada - est.completadas),
+          })
+        );
+      }
+      return b;
+    }
+
+    /* Los colores oscuros llevan el numero en blanco; los claros, en tinta. */
+    function esClaro(color) {
+      var hex = Hormigas.COLORES[color].css.replace('#', '');
+      var r = parseInt(hex.substr(0, 2), 16);
+      var g = parseInt(hex.substr(2, 2), 16);
+      var b = parseInt(hex.substr(4, 2), 16);
+      return 0.299 * r + 0.587 * g + 0.114 * b > 110;
     }
 
     // ------------------------------------------------------------ jugar ---
 
     function tocar(id) {
       if (est.terminado) return;
-      if (refs.vista3d && refs.vista3d.animando()) return; // una tanda cada vez
+      // Se puede seguir jugando mientras las hormigas caminan: el modelo ya
+      // esta al dia y la vista va detras. Esperar a cada fila aburria.
       var antes = Hormigas.copiar(est);
       var motivo = Hormigas.abrir(est, id);
       if (motivo) {
@@ -347,15 +381,16 @@ var HormigasUI = (function () {
 
       if (refs.vista3d && retirados.total) {
         var tandas = retirados.grupos.length;
+        var mismo = est;
         retirados.grupos.forEach(function (g) {
           refs.vista3d.llevarse(g.indices, g.color, function () {
             tandas--;
-            if (tandas <= 0) {
-              pintarTablero();
-              if (est.terminado) terminar();
-            }
+            if (tandas > 0 || est !== mismo) return;
+            pintarTablero();
+            if (est.terminado) terminar();
           });
         });
+        pintarTablero();
       } else {
         pintarTablero();
         if (est.terminado) terminar();
@@ -381,6 +416,7 @@ var HormigasUI = (function () {
     function deshacer() {
       if (!pila.length) return;
       var abiertas = est.abiertas.slice(0, -1);
+      if (refs.vista3d) refs.vista3d.cancelar();
       est = pila.pop();
       est.abiertas = abiertas;
       refs.aviso.textContent = '';
@@ -393,6 +429,7 @@ var HormigasUI = (function () {
       Neuro.guardarPartida('hormigas', {
         nivel: nivel,
         semilla: semilla,
+        cuadro: est.idCuadro,
         abiertas: est.abiertas.slice(),
         ms: crono.ms(),
       });
@@ -421,7 +458,7 @@ var HormigasUI = (function () {
     }
 
     function reiniciar() {
-      cargar(nivel, semilla, { forzarNuevo: true });
+      cargar(nivel, semilla, { forzarNuevo: true, cuadro: est && est.idCuadro });
     }
 
     /* La pista busca que caja abierta ahora deja el tablero en mejor sitio:
@@ -480,6 +517,8 @@ var HormigasUI = (function () {
     // -------------------------------------------------------------- fin ---
 
     function terminar() {
+      if (refs.fin) return;
+      refs.fin = true;
       var ms = crono.parar();
       Neuro.borrarPartida('hormigas');
       if (est.perdido) {
@@ -506,6 +545,28 @@ var HormigasUI = (function () {
         completado: 1,
         movimientos: est.movimientos,
       });
+      var nueva = false;
+      if (est.idCuadro) {
+        var tengo = album();
+        nueva = !tengo[est.idCuadro];
+        if (nueva) {
+          tengo[est.idCuadro] = Date.now();
+          Neuro.guardar();
+        }
+      }
+      var cuerpo = Neuro.el('div', { clase: 'desbloqueo' });
+      if (est.idCuadro) {
+        cuerpo.appendChild(miniatura(Hormigas.laminaPorId(est.idCuadro, 32), 168, false));
+        var total = Hormigas.biblioteca().length;
+        cuerpo.appendChild(
+          Neuro.el('p', {
+            clase: 'nota',
+            texto:
+              (nueva ? 'Nueva en el álbum: ' : 'Ya la tenías: ') +
+              est.nombreCuadro + '. Llevas ' + Object.keys(album()).length + ' de ' + total + '.',
+          })
+        );
+      }
       var cifras = Neuro.el('div', { clase: 'cifras' }, [
         Neuro.el('div', {}, [
           Neuro.el('strong', { texto: Neuro.reloj(ms) }),
@@ -516,9 +577,10 @@ var HormigasUI = (function () {
           Neuro.el('small', { texto: 'cajas abiertas' }),
         ]),
       ]);
+      cuerpo.appendChild(cifras);
       Neuro.panel({
-        titulo: 'Cuadro limpio',
-        cuerpo: cifras,
+        titulo: est.idCuadro ? 'Lámina desbloqueada' : 'Cuadro limpio',
+        cuerpo: cuerpo,
         cerrarFuera: false,
         botones: [
           {
@@ -528,7 +590,7 @@ var HormigasUI = (function () {
               cargar(nivel, null, { forzarNuevo: true });
             },
           },
-          { texto: 'Cerrar' },
+          { texto: 'Álbum', accion: abrirAlbum },
         ],
       });
     }
@@ -556,5 +618,68 @@ var HormigasUI = (function () {
     };
   }
 
-  return { crear: crear };
+  // ------------------------------------------------------------ album ---
+
+  function album() {
+    var e = Neuro.cargar();
+    if (!e.albumHormigas) e.albumHormigas = {};
+    return e.albumHormigas;
+  }
+
+  /* Dibuja una lamina en SVG, con un trazo por color: unas pocas piezas en
+     vez de cientos de casillas. Las que faltan salen como una sombra: se
+     adivina la forma, no el color. */
+  function miniatura(lam, tam, bloqueada) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'miniatura' + (bloqueada ? ' bloqueada' : ''));
+    svg.setAttribute('width', String(tam));
+    svg.setAttribute('height', String(tam));
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    if (!lam) return svg;
+    svg.setAttribute('viewBox', '0 0 ' + lam.ancho + ' ' + lam.alto);
+    var fondo = lam.tablero[0];
+    var trazos = Object.create(null);
+    for (var i = 0; i < lam.tablero.length; i++) {
+      var v = lam.tablero[i];
+      if (v < 0) continue;
+      var color = bloqueada ? (v === fondo ? '#1c212b' : '#343b48') : Hormigas.COLORES[v].css;
+      trazos[color] = (trazos[color] || '') +
+        'M' + (i % lam.ancho) + ' ' + Math.floor(i / lam.ancho) + 'h1v1h-1z';
+    }
+    for (var c in trazos) {
+      var path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', trazos[c]);
+      path.setAttribute('fill', c);
+      svg.appendChild(path);
+    }
+    return svg;
+  }
+
+  function abrirAlbum() {
+    var tengo = album();
+    var lista = Hormigas.biblioteca();
+    var cuantas = lista.filter(function (l) {
+      return tengo[l.id];
+    }).length;
+    var rejilla = Neuro.el('div', { clase: 'album' });
+    lista.forEach(function (l) {
+      var si = !!tengo[l.id];
+      rejilla.appendChild(
+        Neuro.el('figure', { clase: 'album-lamina' + (si ? '' : ' falta') }, [
+          miniatura(Hormigas.laminaPorId(l.id, 20), 80, !si),
+          Neuro.el('figcaption', { texto: si ? l.nombre : '?' }),
+        ])
+      );
+    });
+    Neuro.panel({
+      titulo: 'Álbum · ' + cuantas + ' de ' + lista.length,
+      texto: 'Cada lámina que dejas limpia se queda aquí. Las que faltan salen como una sombra.',
+      cuerpo: rejilla,
+      botones: [{ texto: 'Cerrar', principal: true }],
+    });
+  }
+
+  return { crear: crear, abrirAlbum: abrirAlbum, album: album };
 })();

@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f1218">
 <title>Hormigas - Neuronator</title>
-<meta name="description" content="Elegir el orden de las cajas con solo cinco ranuras. Planificacion con anticipacion, sin temporizador ni mejoras de pago.">
+<meta name="description" content="Desbloquear laminas de pixeles eligiendo el orden de las cajas, con solo cinco ranuras. Planificacion con anticipacion, sin temporizador ni mejoras de pago.">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="stylesheet" href="../assets/css/app.css">
@@ -77,6 +77,7 @@
         nota: 'Una lamina nueva, del mismo nivel.',
         fn: function () { tablero.cargar(nivel, null, { forzarNuevo: true }); },
       },
+      { texto: 'Álbum', nota: 'Las láminas que ya desbloqueaste.', fn: HormigasUI.abrirAlbum },
       { texto: 'Como se juega', nota: 'Las reglas y los estorbos.', fn: abrirReglas },
     ].forEach(function (a) {
       var b = Neuro.el('button', {
@@ -109,10 +110,13 @@
   function abrirReglas() {
     var cuerpo = Neuro.el('div');
     cuerpo.appendChild(Neuro.el('p', {
-      texto: 'El hormiguero esta abajo: las hormigas entran por el borde inferior y van comiendo hacia arriba. Eliges una caja de color y sus hormigas se llevan los cubos de ese color que puedan alcanzar desde abajo. La caja ocupa una ranura de la bandeja hasta que completa su carga; si todavia no encuentra todos sus cubos, se queda esperando y te ocupa sitio. Si las cinco ranuras acaban con cajas que no encuentran nada, te atascas.',
+      texto: 'Deja la lámina limpia para desbloquearla. Eliges una caja de color y sus hormigas dan la vuelta al cuadro por el camino de fuera. Desde cada fila y cada columna solo llegan al primer cubo que tienen delante: si ese cubo es de otro color, lo de detrás queda tapado. Se come de fuera adentro.',
     }));
     cuerpo.appendChild(Neuro.el('p', {
-      texto: 'Solo tienes a mano las primeras cajas de la cola: las de mas atras se ven, pero todavia no se alcanzan. Los estorbos: una caja doble ocupa dos ranuras; una congelada no se abre hasta que completes unas cuantas; dos cubos pegados hay que llevarselos juntos en la misma caja; una zona tapiada necesita el martillo; y alguna ranura empieza encadenada.',
+      texto: 'La caja ocupa una ranura de la bandeja hasta que completa su carga. Si todavía no encuentra todos sus cubos, se queda esperando y te ocupa sitio. Si las cinco ranuras acaban con cajas que no encuentran nada, te atascas.',
+    }));
+    cuerpo.appendChild(Neuro.el('p', {
+      texto: 'Las cajas están en columnas y de cada columna solo tocas la de delante: las de detrás se ven, pero todavía no se alcanzan. Los estorbos: una caja doble ocupa dos ranuras; una congelada no se abre hasta que completes unas cuantas; dos cubos pegados hay que llevarselos juntos en la misma caja; una zona tapiada necesita el martillo; y alguna ranura empieza encadenada.',
     }));
     cuerpo.appendChild(Neuro.el('p', {
       clase: 'nota',

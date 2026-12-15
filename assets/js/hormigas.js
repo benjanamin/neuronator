@@ -1,8 +1,10 @@
 /* Hormigas: planificar con la bandeja llena.
 
-   Un dibujo de pixeles de colores. Eliges una caja, salen sus hormigas y se
-   llevan los cubos de ese color que estén al alcance, o sea los que tocan el
-   borde o un hueco conectado con fuera. La caja ocupa una ranura de la bandeja
+   Una lamina de pixeles de colores, llena de borde a borde: la figura, su
+   contorno y el fondo. Eliges una caja, salen sus hormigas, dan la vuelta al
+   cuadro por el camino de fuera y se llevan los cubos de ese color que esten
+   al alcance, o sea los que tocan el borde o un hueco conectado con fuera.
+   Cuando la lamina queda limpia, se desbloquea y pasa al album. La caja ocupa una ranura de la bandeja
    hasta que termina su carga. Si todas las ranuras quedan con cajas que no
    pueden avanzar, se acabo.
 
@@ -23,89 +25,91 @@ var Hormigas = (function () {
 
   var VACIO = -1;
 
+  /* Tienen que coincidir con LETRAS de tools/build_laminas.py, que es de
+     donde salen las laminas. */
   var COLORES = [
     { nombre: 'rojo', css: '#e2615b' },
     { nombre: 'verde', css: '#6bbf7a' },
-    { nombre: 'azul', css: '#6aa6e8' },
-    { nombre: 'amarillo', css: '#e4b363' },
-    { nombre: 'morado', css: '#b08ae0' },
-    { nombre: 'cian', css: '#5ec8c0' },
-    { nombre: 'naranja', css: '#e08a4a' },
-    { nombre: 'marron', css: '#9b7050' },
+    { nombre: 'azul', css: '#5b8fd9' },
+    { nombre: 'amarillo', css: '#f2c94c' },
+    { nombre: 'morado', css: '#a57fd8' },
+    { nombre: 'cian', css: '#4fc4b6' },
+    { nombre: 'naranja', css: '#e8873f' },
+    { nombre: 'marron', css: '#8f6243' },
+    { nombre: 'crema', css: '#f4ead2' },
+    { nombre: 'tinta', css: '#3d3346' },
+    { nombre: 'blanco', css: '#ffffff' },
+    { nombre: 'rosa', css: '#f4a3bd' },
+    { nombre: 'verde oscuro', css: '#3e8a50' },
+    { nombre: 'celeste', css: '#a9dcf2' },
+    { nombre: 'gris', css: '#9aa1ab' },
   ];
 
-  var LETRAS = { R: 0, V: 1, A: 2, M: 3, P: 4, C: 5, N: 6, B: 7 };
+  var LETRAS = {
+    R: 0, V: 1, A: 2, M: 3, P: 4, C: 5, N: 6, B: 7,
+    K: 8, T: 9, W: 10, O: 11, G: 12, S: 13, Y: 14,
+  };
 
+  /* "lado" es el tamano de la lamina: las hay de 20, 26 y 32 cubos.
+     "ventana" es cuantas columnas de cajas hay: de cada columna solo se
+     alcanza la de delante. "tamCaja" es cuantas hormigas trae cada caja: con
+     cuatrocientos cubos o mas, cajas de seis eran setenta jugadas. */
   var NIVELES = {
     1: {
-      ancho: 8, alto: 8, colores: 3, ranuras: 5, tamCaja: 5, ventana: 4,
-      maxColoresCuadro: 3, estorbos: {},
+      lado: 20, colores: 4, ranuras: 5, tamCaja: 24, ventana: 4,
+      maxColoresCuadro: 6, estorbos: {},
     },
     2: {
-      ancho: 10, alto: 10, colores: 4, ranuras: 5, tamCaja: 6, ventana: 4,
-      estorbos: { bloqueadas: 1, dobles: 2 },
+      lado: 26, colores: 5, ranuras: 5, tamCaja: 28, ventana: 4,
+      maxColoresCuadro: 7, estorbos: { bloqueadas: 1, dobles: 2 },
     },
     3: {
-      ancho: 11, alto: 11, colores: 5, ranuras: 5, tamCaja: 7, ventana: 3,
+      lado: 26, colores: 6, ranuras: 5, tamCaja: 24, ventana: 3,
       estorbos: { bloqueadas: 1, dobles: 3, congeladas: 2, pegamento: 2 },
     },
     4: {
-      ancho: 12, alto: 12, colores: 6, ranuras: 5, tamCaja: 8, ventana: 3,
+      lado: 32, colores: 7, ranuras: 5, tamCaja: 30, ventana: 3,
       estorbos: { bloqueadas: 2, dobles: 3, congeladas: 3, pegamento: 3, martillos: 1 },
     },
   };
 
   // ------------------------------------------------------------ alcance ---
 
-  /* Un cubo esta al alcance si toca el borde del cuadro o un hueco que llega
-     hasta fuera. Las hormigas entran por los huecos: comen de fuera adentro. */
+  /* Las hormigas dan la vuelta al cuadro por fuera y, desde cada fila y cada
+     columna, solo llegan al PRIMER cubo que tienen delante. Si ese cubo es
+     de otro color, lo de detras queda tapado: se come de fuera adentro.
+     Con soloAbajo, solo cuenta el primer cubo de cada columna mirando desde
+     abajo. */
   function alcanzables(tablero, ancho, alto, soloAbajo) {
-    var total = ancho * alto;
-    var fuera = new Uint8Array(total);
-    var pila = [];
-    var i, x, y;
+    var marca = new Uint8Array(ancho * alto);
+    var out = [];
+    var x, y;
+
+    function primero(desde, paso, cuantos) {
+      for (var k = 0, j = desde; k < cuantos; k++, j += paso) {
+        if (tablero[j] === VACIO) continue;
+        if (!marca[j]) {
+          marca[j] = 1;
+          out.push(j);
+        }
+        return;
+      }
+    }
 
     for (x = 0; x < ancho; x++) {
-      var abajo = (alto - 1) * ancho + x;
-      if (tablero[abajo] === VACIO) pila.push(abajo);
-      if (soloAbajo) continue;
-      if (tablero[x] === VACIO) pila.push(x);
+      primero((alto - 1) * ancho + x, -ancho, alto); // desde abajo
+      if (!soloAbajo) primero(x, ancho, alto); // desde arriba
     }
     if (!soloAbajo) {
       for (y = 0; y < alto; y++) {
-        if (tablero[y * ancho] === VACIO) pila.push(y * ancho);
-        var der = y * ancho + ancho - 1;
-        if (tablero[der] === VACIO) pila.push(der);
+        primero(y * ancho, 1, ancho); // desde la izquierda
+        primero(y * ancho + ancho - 1, -1, ancho); // desde la derecha
       }
     }
-    for (i = 0; i < pila.length; i++) fuera[pila[i]] = 1;
+    out.sort(function (a, b) {
+      return a - b;
+    });
 
-    while (pila.length) {
-      var c = pila.pop();
-      var vec = vecinos(c, ancho, alto);
-      for (var v = 0; v < vec.length; v++) {
-        var n = vec[v];
-        if (fuera[n] || tablero[n] !== VACIO) continue;
-        fuera[n] = 1;
-        pila.push(n);
-      }
-    }
-
-    var out = [];
-    for (i = 0; i < total; i++) {
-      if (tablero[i] === VACIO) continue;
-      if (soloAbajo ? Math.floor(i / ancho) === alto - 1 : enBorde(i, ancho, alto)) {
-        out.push(i);
-        continue;
-      }
-      var vs = vecinos(i, ancho, alto);
-      for (var k = 0; k < vs.length; k++) {
-        if (fuera[vs[k]]) {
-          out.push(i);
-          break;
-        }
-      }
-    }
     return out;
   }
 
@@ -126,16 +130,19 @@ var Hormigas = (function () {
     return x === 0 || y === 0 || x === ancho - 1 || y === alto - 1;
   }
 
-  // ----------------------------------------------------------- dibujos ---
+  // ----------------------------------------------------------- laminas ---
 
+  /* Hormigas tiene su propia biblioteca (data/laminas.json). Los dibujos de
+     figuras.json son del nonograma y miden de 5x5 a 10x10: a ese tamano una
+     lamina no se reconoce ni da juego. */
   function biblioteca() {
     // Sin nombrar window: asi tambien vale dentro de un worker.
-    if (typeof Datos === 'undefined' || !Datos.figuras) return [];
-    return Datos.figuras.cuadros || [];
+    if (typeof Datos === 'undefined' || !Datos.laminas) return [];
+    return Datos.laminas.laminas || [];
   }
 
-  /* Pasa un dibujo de la biblioteca a tablero. Devuelve tambien su nombre,
-     para poder decir que estas limpiando. */
+  /* Pasa unas filas de letras a tablero. Devuelve tambien el nombre, para
+     poder decir que lamina estas desbloqueando. */
   function desdeDibujo(cuadro) {
     var alto = cuadro.filas.length;
     var ancho = 0;
@@ -155,24 +162,48 @@ var Hormigas = (function () {
     return { tablero: tablero, ancho: ancho, alto: alto, nombre: cuadro.nombre, id: cuadro.id };
   }
 
-  /* Los dibujos que caben en este nivel, por tamano y por cuantos colores
-     usan. Si no hay ninguno, el nivel cae al dibujo al azar de siempre. */
+  /* Una lamina a un lado dado. Si no esta a ese lado, la mas parecida. */
+  function lamina(item, lado) {
+    var tams = item.tamanos || {};
+    var filas = tams[String(lado)];
+    if (!filas) {
+      var mejor = null;
+      for (var k in tams) {
+        if (mejor === null || Math.abs(Number(k) - lado) < Math.abs(Number(mejor) - lado)) mejor = k;
+      }
+      filas = tams[mejor];
+    }
+    return desdeDibujo({ filas: filas || [], nombre: item.nombre, id: item.id });
+  }
+
+  /* La lamina de un id, para el album. */
+  function laminaPorId(id, lado) {
+    var lista = biblioteca();
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i].id === id) return lamina(lista[i], lado || 26);
+    }
+    return null;
+  }
+
+  function contarColores(tablero) {
+    var vistos = Object.create(null);
+    var n = 0;
+    for (var k = 0; k < tablero.length; k++) {
+      if (tablero[k] === VACIO || vistos[tablero[k]]) continue;
+      vistos[tablero[k]] = 1;
+      n++;
+    }
+    return n;
+  }
+
+  /* Las laminas de este nivel, a su lado y sin pasarse de colores. */
   function dibujosDe(cfg) {
     var out = [];
     var lista = biblioteca();
     for (var i = 0; i < lista.length; i++) {
-      var d = desdeDibujo(lista[i]);
-      var colores = Object.create(null);
-      var cuantos = 0;
-      for (var k = 0; k < d.tablero.length; k++) {
-        if (d.tablero[k] === VACIO) continue;
-        if (!colores[d.tablero[k]]) {
-          colores[d.tablero[k]] = 1;
-          cuantos++;
-        }
-      }
-      if (cuantos > (cfg.maxColoresCuadro || 8)) continue;
-      if (d.ancho > cfg.ancho + 2 || d.alto > cfg.alto + 2) continue;
+      var d = lamina(lista[i], cfg.lado);
+      if (!d.tablero.length) continue;
+      if (contarColores(d.tablero) > (cfg.maxColoresCuadro || 99)) continue;
       out.push(d);
     }
     return out;
@@ -297,7 +328,7 @@ var Hormigas = (function () {
           var id = ranuras[k];
           if (id === null) continue;
           var caja = cajas[id];
-          var acc = alcanzables(copia, ancho, alto, true);
+          var acc = alcanzables(copia, ancho, alto, false);
           for (var a = 0; a < acc.length && caja.hechas < caja.cuantas; a++) {
             if (copia[acc[a]] !== caja.color) continue;
             copia[acc[a]] = VACIO;
@@ -328,8 +359,13 @@ var Hormigas = (function () {
       var libresAhora = 0;
       for (i = 0; i < ranuras.length; i++) if (ranuras[i] === null) libresAhora++;
 
+      /* Cada caja trae su numero de hormigas, entre el 60 % y el 125 % del
+         tamano del nivel. Con todas iguales, el numero no decia nada y
+         elegir era solo elegir color. */
+      var tamCaja = rng.entre(Math.round(cfg.tamCaja * 0.6), Math.round(cfg.tamCaja * 1.25));
+
       // Cuantos cubos de cada color hay a la vista ahora mismo.
-      var acc = alcanzables(copia, ancho, alto, true);
+      var acc = alcanzables(copia, ancho, alto, false);
       var porColor = Object.create(null);
       for (i = 0; i < acc.length; i++) {
         porColor[copia[acc[i]]] = (porColor[copia[acc[i]]] || 0) + 1;
@@ -345,7 +381,7 @@ var Hormigas = (function () {
       var aMedias = [];
       for (i = 0; i < colores.length; i++) {
         var col = Number(colores[i]);
-        var tam = Math.min(cfg.tamCaja, quedanPorColor[col]);
+        var tam = Math.min(tamCaja, quedanPorColor[col]);
         if (porColor[col] >= tam) deUnaVez.push(col);
         else aMedias.push(col);
       }
@@ -371,7 +407,7 @@ var Hormigas = (function () {
       var caja = {
         id: cajas.length,
         color: elegido,
-        cuantas: Math.min(cfg.tamCaja, quedanPorColor[elegido]),
+        cuantas: Math.min(tamCaja, quedanPorColor[elegido]),
         hechas: 0,
         tipo: 'normal',
         ranurasQueOcupa: 1,
@@ -380,7 +416,7 @@ var Hormigas = (function () {
         lista: false,
         completadasAlAbrir: completadas,
         libresAlAbrir: libresAhora,
-        esperoAlAbrir: porColor[elegido] < Math.min(cfg.tamCaja, quedanPorColor[elegido]),
+        esperoAlAbrir: porColor[elegido] < Math.min(tamCaja, quedanPorColor[elegido]),
       };
       cajas.push(caja);
       ranuras[libre] = caja.id;
@@ -403,13 +439,23 @@ var Hormigas = (function () {
 
   // -------------------------------------------------------- construccion ---
 
-  function construir(nivelNumero, rng) {
+  function construir(nivelNumero, rng, preferido) {
     var cfg = NIVELES[nivelNumero] || NIVELES[1];
-    // Primero se intenta con un dibujo de verdad de la biblioteca. Limpiar
-    // una fresa se entiende; limpiar una mancha al azar, no. Si ninguno cabe
+    // Primero se intenta con una lamina de verdad de la biblioteca. Limpiar
+    // una fresa se entiende; limpiar una mancha al azar, no. Si ninguna sale
     // en este nivel, se cae al dibujo generado.
     var dibujos = dibujosDe(cfg);
     rng.mezclar(dibujos);
+    // La interfaz puede pedir una lamina concreta: la que toca desbloquear.
+    // Va delante; si con ella no sale nivel, se sigue con las demas.
+    if (preferido) {
+      for (var p = 0; p < dibujos.length; p++) {
+        if (dibujos[p].id === preferido) {
+          dibujos.unshift(dibujos.splice(p, 1)[0]);
+          break;
+        }
+      }
+    }
 
     for (var intento = 0; intento < 60; intento++) {
       var sub = rng.rama('h' + intento);
@@ -427,16 +473,17 @@ var Hormigas = (function () {
         nombreCuadro = d.nombre;
         idCuadro = d.id;
       } else {
-        tablero = dibujar(cfg.ancho, cfg.alto, cfg.colores, sub);
-        anchoUso = cfg.ancho;
-        altoUso = cfg.alto;
+        tablero = dibujar(cfg.lado, cfg.lado, cfg.colores, sub);
+        anchoUso = cfg.lado;
+        altoUso = cfg.lado;
       }
       if (!tablero) continue;
       var sim = simularTestigo(tablero, anchoUso, altoUso, cfg, sub);
       if (!sim) continue;
 
       var estado = {
-        soloAbajo: true, // el hormiguero esta abajo
+        // Las hormigas dan la vuelta al cuadro: comen desde los cuatro lados.
+        soloAbajo: false,
         ventana: cfg.ventana || 4,
         ancho: anchoUso,
         alto: altoUso,
@@ -605,6 +652,11 @@ var Hormigas = (function () {
       ordenNuevo.splice(donde, 0, i);
     }
     est.orden = ordenNuevo;
+
+    // Las cajas se reparten en columnas, por turno y en el orden del testigo.
+    // Asi, cuando el testigo abre una caja, todas las de delante en su
+    // columna ya estan abiertas: la columna nunca le estorba.
+    for (i = 0; i < est.cajas.length; i++) est.cajas[i].columna = i % est.ventana;
   }
 
   // -------------------------------------------------------------- jugar ---
@@ -617,16 +669,31 @@ var Hormigas = (function () {
     return n;
   }
 
-  /* Las cajas que tienes a mano: las primeras de la cola que siguen sin
-     abrir. Las de mas atras se ven, pero todavia no se alcanzan. Esta es la
-     restriccion que obliga a planificar: a veces ninguna de las que tienes
-     delante encuentra color, y aun asi hay que decidir. */
+  /* Las cajas que tienes a mano: la de delante de cada columna. Las de
+     detras se ven, pero todavia no se alcanzan. Esta es la restriccion que
+     obliga a planificar: a veces ninguna de las que tienes delante
+     encuentra color, y aun asi hay que decidir. */
   function aMano(est) {
     var out = [];
+    var vista = Object.create(null);
     for (var i = 0; i < est.cajas.length && out.length < est.ventana; i++) {
       var c = est.cajas[i];
       if (c.lista || c.tomada) continue;
+      if (vista[c.columna]) continue;
+      vista[c.columna] = 1;
       out.push(c);
+    }
+    return out;
+  }
+
+  /* Las columnas del estante, cada una con sus cajas sin abrir en orden. */
+  function columnas(est) {
+    var out = [];
+    for (var k = 0; k < est.ventana; k++) out.push([]);
+    for (var i = 0; i < est.cajas.length; i++) {
+      var c = est.cajas[i];
+      if (c.lista || c.tomada) continue;
+      out[c.columna].push(c);
     }
     return out;
   }
@@ -799,12 +866,14 @@ var Hormigas = (function () {
   }
 
   /* No devuelve null: reintenta con semillas derivadas. */
-  function crear(nivel, semilla, ms) {
+  /* opciones.cuadro: id de la lamina que se quiere (la que toca desbloquear). */
+  function crear(nivel, semilla, ms, opciones) {
     var objetivo = Variantes.nivelNumero(nivel);
+    var preferido = opciones && opciones.cuadro;
     var est = null;
     for (var vuelta = 0; vuelta < 8 && !est; vuelta++) {
       var usada = vuelta === 0 ? semilla : String(semilla) + ':r' + vuelta;
-      est = construir(objetivo, Rng.crear(usada));
+      est = construir(objetivo, Rng.crear(usada), preferido);
       if (est) est.semilla = String(usada);
     }
     if (!est) return null;
@@ -855,10 +924,23 @@ var Hormigas = (function () {
     return c;
   }
 
+  /* Los ids de las laminas que pueden salir en un nivel. */
+  function idsDeNivel(nivel) {
+    var cfg = NIVELES[Variantes.nivelNumero(nivel)] || NIVELES[1];
+    return dibujosDe(cfg).map(function (d) {
+      return d.id;
+    });
+  }
+
   return {
     COLORES: COLORES,
     LETRAS: LETRAS,
     desdeDibujo: desdeDibujo,
+    lamina: lamina,
+    laminaPorId: laminaPorId,
+    biblioteca: biblioteca,
+    idsDeNivel: idsDeNivel,
+    columnas: columnas,
     dibujosDe: dibujosDe,
     NIVELES: NIVELES,
     crear: crear,
