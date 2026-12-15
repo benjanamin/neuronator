@@ -1,11 +1,16 @@
 /* El cuadro de Hormigas en 3D, con three.js.
 
-   Dos decisiones de camara, y las dos son por lo mismo que el resto de la app:
+   Tres decisiones de camara:
 
      - Camara ORTOGRAFICA, no en perspectiva. Todos los cubos salen del mismo
        tamano en pantalla, miren donde miren. Con perspectiva los de atras
        encogen y fallar el toque se vuelve facil, que es justo la queja que
        arrastran los juegos de cubos en movil.
+     - Camara DE FRENTE, no en isometrica. El cuadro es un dibujo y tiene que
+       leerse como un dibujo: de lado, un pez queda en un bulto verdoso del
+       que hay que leer el nombre debajo para saber que era. Mirandolo de
+       frente, los cubos del mismo color se juntan y aparece la figura, que
+       es justo lo que hace el juego de telefono en el que se basa.
      - La camara no se mueve ni gira sola. Nada de sacudidas ni de zoom
        automatico: la pantalla solo cambia cuando cambia el juego.
 
@@ -60,15 +65,19 @@ var Hormigas3D = (function () {
     contenedor.appendChild(renderizador.domElement);
     renderizador.domElement.className = 'lienzo3d';
 
-    // Ortografica: sin deformacion, todos los cubos iguales.
+    // Ortografica y de frente: el cuadro se lee como el dibujo que es.
     var camara = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-    camara.position.set(ancho * 0.55, -alto * 1.25, Math.max(ancho, alto) * 1.1);
-    camara.up.set(0, 0, 1);
-    camara.lookAt(new THREE.Vector3(0, -alto * 0.08, 0));
+    camara.position.set(0, 0, Math.max(ancho, alto) * 2);
+    camara.up.set(0, 1, 0);
+    camara.lookAt(new THREE.Vector3(0, 0, 0));
 
-    escena.add(new THREE.AmbientLight(0xffffff, 0.72));
-    var sol = new THREE.DirectionalLight(0xffffff, 0.6);
-    sol.position.set(ancho, -alto, alto * 2);
+    /* Luz casi plana. Con sombras marcadas los colores pierden fuerza y el
+       dibujo se apaga; aqui interesa el color limpio, como en el pixel art
+       del juego original. El poco de direccional que queda solo marca el
+       canto de cada cubo. */
+    escena.add(new THREE.AmbientLight(0xffffff, 1));
+    var sol = new THREE.DirectionalLight(0xffffff, 0.22);
+    sol.position.set(-ancho * 0.4, alto * 0.6, alto * 2);
     escena.add(sol);
 
     var geometria = new THREE.BoxGeometry(LADO * 0.94, LADO * 0.94, ALTO_CUBO * 0.94);
@@ -76,10 +85,14 @@ var Hormigas3D = (function () {
       return new THREE.MeshLambertMaterial({ color: new THREE.Color(c.css) });
     });
     var materialTapiado = new THREE.MeshLambertMaterial({ color: 0x55607a });
+    /* Los cubos a los que las hormigas todavia no llegan se marcan, pero sin
+       matarles el color: a 0.32 de opacidad el dibujo desaparecia y el
+       cuadro volvia a ser un bulto. Lo justo para que se note cual esta
+       fuera de alcance. */
     var materialLejos = Hormigas.COLORES.map(function (c) {
       var m = new THREE.MeshLambertMaterial({ color: new THREE.Color(c.css) });
       m.transparent = true;
-      m.opacity = 0.32;
+      m.opacity = 0.74;
       return m;
     });
 
@@ -90,7 +103,7 @@ var Hormigas3D = (function () {
     // El hormiguero: una loma oscura en el borde de abajo.
     var hormiguero = new THREE.Mesh(
       new THREE.BoxGeometry(ancho * 0.26, 0.5, 0.35),
-      new THREE.MeshLambertMaterial({ color: 0x4a3828 })
+      new THREE.MeshLambertMaterial({ color: 0x6b4a2f })
     );
     hormiguero.position.set(0, posY(alto - 1) - 1.1, 0.18);
     escena.add(hormiguero);
@@ -111,8 +124,8 @@ var Hormigas3D = (function () {
       if (h < 80) h = Math.round(w * 0.95);
       renderizador.setSize(w, h, false);
       // El cuadro entero tiene que caber, con aire para el hormiguero.
-      var mundoAncho = ancho + 1;
-      var mundoAlto = alto + 1.8;
+      var mundoAncho = ancho + 0.8;
+      var mundoAlto = alto + 2;
       var escala = Math.max(mundoAncho / w, mundoAlto / h);
       camara.left = (-w * escala) / 2;
       camara.right = (w * escala) / 2;

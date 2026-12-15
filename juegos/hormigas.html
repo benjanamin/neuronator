@@ -21,7 +21,6 @@
 <header class="topbar" id="topbar" data-volver="todos.html"></header>
 
 <main class="wrap">
-  <div class="segmentos" id="niveles" role="group" aria-label="Dificultad"></div>
   <div id="tablero" class="pantalla"></div>
 </main>
 
@@ -46,7 +45,7 @@
   Neuro.barra('Hormigas', Neuro.el('button', {
     clase: 'volver',
     type: 'button',
-    'aria-label': 'Como se juega',
+    'aria-label': 'Opciones',
     html: '&#8943;',
     onclick: abrirMenu,
   }));
@@ -54,21 +53,7 @@
 
   var tablero = HormigasUI.crear({ raiz: document.getElementById('tablero') });
 
-  function pintarNiveles() {
-    var caja = document.getElementById('niveles');
-    caja.innerHTML = '';
-    Variantes.NIVELES.forEach(function (n) {
-      caja.appendChild(Neuro.el('button', {
-        type: 'button',
-        texto: n.charAt(0).toUpperCase() + n.slice(1),
-        'aria-pressed': n === nivel ? 'true' : 'false',
-        onclick: function () { nivel = n; aplicar(); },
-      }));
-    });
-  }
-
   function aplicar() {
-    pintarNiveles();
     var e = Neuro.cargar();
     e.ultimoHormigas = nivel;
     Neuro.guardar();
@@ -76,7 +61,52 @@
     tablero.cargar(nivel, null, {});
   }
 
+  /* El menu. La fila de dificultad era permanente y le quitaba al cuadro
+     medio centimetro de alto, que en una lamina de diez de ancho es la
+     diferencia entre verla y adivinarla. */
   function abrirMenu() {
+    var cuerpo = Neuro.el('div');
+    [
+      {
+        texto: 'Dificultad',
+        nota: 'Ahora: ' + nivel.charAt(0).toUpperCase() + nivel.slice(1) + '.',
+        fn: elegirNivel,
+      },
+      {
+        texto: 'Otro cuadro',
+        nota: 'Una lamina nueva, del mismo nivel.',
+        fn: function () { tablero.cargar(nivel, null, { forzarNuevo: true }); },
+      },
+      { texto: 'Como se juega', nota: 'Las reglas y los estorbos.', fn: abrirReglas },
+    ].forEach(function (a) {
+      var b = Neuro.el('button', {
+        clase: 'boton ancho',
+        type: 'button',
+        style: 'justify-content:flex-start;flex-direction:column;align-items:flex-start;padding:10px 14px;margin-bottom:8px;height:auto;min-height:56px',
+        onclick: function () { p.cerrar(); a.fn(); },
+      });
+      b.appendChild(Neuro.el('span', { texto: a.texto, style: 'font-weight:600' }));
+      b.appendChild(Neuro.el('small', { texto: a.nota, style: 'color:var(--fg-dim);font-weight:400' }));
+      cuerpo.appendChild(b);
+    });
+    var p = Neuro.panel({ titulo: 'Opciones', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+  }
+
+  function elegirNivel() {
+    var cuerpo = Neuro.el('div');
+    Variantes.NIVELES.forEach(function (n) {
+      cuerpo.appendChild(Neuro.el('button', {
+        clase: 'boton ancho' + (n === nivel ? ' activo' : ''),
+        type: 'button',
+        style: 'margin-bottom:8px',
+        texto: n.charAt(0).toUpperCase() + n.slice(1),
+        onclick: function () { p.cerrar(); nivel = n; aplicar(); },
+      }));
+    });
+    var p = Neuro.panel({ titulo: 'Dificultad', cuerpo: cuerpo, botones: [{ texto: 'Cerrar' }] });
+  }
+
+  function abrirReglas() {
     var cuerpo = Neuro.el('div');
     cuerpo.appendChild(Neuro.el('p', {
       texto: 'El hormiguero esta abajo: las hormigas entran por el borde inferior y van comiendo hacia arriba. Eliges una caja de color y sus hormigas se llevan los cubos de ese color que puedan alcanzar desde abajo. La caja ocupa una ranura de la bandeja hasta que completa su carga; si todavia no encuentra todos sus cubos, se queda esperando y te ocupa sitio. Si las cinco ranuras acaban con cajas que no encuentran nada, te atascas.',

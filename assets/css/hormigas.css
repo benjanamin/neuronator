@@ -109,6 +109,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Ranura cargando: el frasco entero es del color de su caja y el numero es
+   lo que le falta. Antes era un cuadrito de color sobre fondo oscuro y las
+   cinco ranuras se parecian demasiado entre si. */
+.ranura.de-color {
+  background: var(--color);
+  border-radius: 999px 999px 10px 10px;
+}
+
+.ranura.de-color .resto {
+  font-size: 20px;
+  color: #10141c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
 /* La caja que no puede avanzar se avisa: es lo que te deja atascado. */
 .ranura.parada {
   border-color: var(--aviso);
@@ -163,6 +177,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Caja de color: el boton entero es la ficha y el numero va encima, grande.
+   Es lo que hace el juego de telefono, y se entiende de un vistazo. */
+.caja.de-color {
+  background: var(--color);
+  border-color: rgba(0, 0, 0, 0.35);
+  padding-top: 0;
+  justify-content: center;
+}
+
+.caja.de-color .cuantas {
+  font-size: 22px;
+  color: #10141c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.caja.de-color .sello {
+  color: #10141c;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+
+
 .caja .sello {
   position: absolute;
   top: 1px;
@@ -185,7 +223,7 @@
 }
 
 .caja.congelada {
-  opacity: 0.55;
+  opacity: 0.58;
   cursor: default;
 }
 
@@ -248,19 +286,29 @@
 
 /* Las cajas que todavia no estan a mano se ven, pero no se tocan. */
 .caja.lejana {
-  opacity: 0.4;
+  opacity: 0.6;
   cursor: default;
   border-style: dashed;
 }
 
 /* ------------------------------------------------------------- el 3D --- */
 
+/* El cuadro va sobre un panel claro y con marco, como el juego de telefono
+   en el que se basa: ahi la lamina es un cuadro colgado, no una figura
+   flotando en negro. Sobre claro los colores se ven como son; sobre el
+   fondo oscuro de la app se apagaban. */
 .zona3d {
   width: 100%;
   max-width: 460px;
   aspect-ratio: 1 / 1;
   flex: 0 1 auto;
   min-height: 0;
+  background: linear-gradient(170deg, #f3efe6, #e4dccd);
+  border: 4px solid #8a6a4a;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 3px #c9ab84, 0 4px 0 rgba(0, 0, 0, 0.35);
+  padding: 6px;
+  box-sizing: border-box;
 }
 
 .lienzo3d {

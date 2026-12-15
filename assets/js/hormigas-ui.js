@@ -122,6 +122,10 @@ var HormigasUI = (function () {
       // la rejilla plana y no se pierde nada del juego.
       if (window.Hormigas3D) {
         var lienzo = Neuro.el('div', { clase: 'zona3d' });
+        /* El marco toma la forma del cuadro. Con el marco cuadrado y una
+           lamina de 10x6, la figura quedaba pequena en medio de un panel
+           medio vacio. */
+        lienzo.style.aspectRatio = est.ancho + ' / ' + (est.alto + 1.6);
         refs.zona.appendChild(lienzo);
         refs.vista3d = Hormigas3D.crear(lienzo, est);
         if (refs.vista3d) {
@@ -246,9 +250,10 @@ var HormigasUI = (function () {
           d.appendChild(Neuro.el('span', { html: '&#128274;' }));
           d.appendChild(Neuro.el('small', { texto: 'con ' + r.abreEn }));
         } else if (caja) {
-          var ficha = Neuro.el('span', { clase: 'ficha' });
-          ficha.style.background = Hormigas.COLORES[caja.color].css;
-          d.appendChild(ficha);
+          // La ranura llena toma el color de su caja, con lo que le queda
+          // encima: asi se lee de un vistazo que esta cargando cada una.
+          d.style.setProperty('--color', Hormigas.COLORES[caja.color].css);
+          d.classList.add('de-color');
           d.appendChild(
             Neuro.el('span', { clase: 'resto', texto: String(caja.cuantas - caja.hechas) })
           );
@@ -290,9 +295,11 @@ var HormigasUI = (function () {
           b.appendChild(Neuro.el('span', { html: '&#128296;', style: 'font-size:22px' }));
           b.appendChild(Neuro.el('span', { clase: 'cuantas', texto: 'romper' }));
         } else {
-          var ficha = Neuro.el('span', { clase: 'ficha' });
-          ficha.style.background = Hormigas.COLORES[caja.color].css;
-          b.appendChild(ficha);
+          /* La caja ENTERA lleva el color, con el numero grande encima. Antes
+             era un cuadrito de color sobre un boton oscuro y a simple vista
+             todas las cajas parecian iguales. */
+          b.style.setProperty('--color', Hormigas.COLORES[caja.color].css);
+          b.classList.add('de-color');
           b.appendChild(
             Neuro.el('span', {
               clase: 'cuantas',
