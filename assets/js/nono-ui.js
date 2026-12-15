@@ -1,6 +1,11 @@
 /* Interfaz de nonograma 2D y picross 3D.
 
-   El 3D se juega sobre una capa plana. Cada celda de la capa muestra, dentro,
+   Con WebGL, el 3D se juega sobre el bloque mismo (nono-bloque.js): los
+   numeros van en las caras, se toca para romper y se arrastra para girar.
+   Lo que sigue describe la capa plana, que queda de respaldo para los
+   equipos sin WebGL.
+
+   Sin WebGL, el 3D se juega sobre una capa plana. Cada celda de la capa muestra, dentro,
    la pista de la linea que entra en la pantalla (el eje perpendicular), y en
    los margenes las pistas de las dos lineas que van por la capa. Asi se ven
    los tres ejes sin rotar nada, y todos los objetivos tactiles son iguales de
@@ -115,6 +120,10 @@ var NonoUI = (function () {
       desdeAbajo: false,
       arrastrando: false,
       valorArrastre: null,
+      enBloque: false, // picross 3D jugado sobre el bloque
+      corte: { eje: 'y', capas: 0 },
+      resaltadas: [],
+      fallos: 0,
     };
 
     var crono = Neuro.cronometro(function (ms) {
@@ -125,6 +134,9 @@ var NonoUI = (function () {
     var reintentos = 0;
 
     raiz.innerHTML = '';
+    // Si la pagina trae su propio reloj en la barra de arriba, no se pinta la
+    // fila de nivel y semilla ni la leyenda: las reglas viven en el menu.
+    var conBarra = !config.reloj;
     var barra = Neuro.el('div', { clase: 'barra-juego' });
     refs.nivel = Neuro.el('span', { clase: 'etiqueta-nivel' });
     refs.semilla = Neuro.el('span', { clase: 'marca' });
@@ -144,8 +156,15 @@ var NonoUI = (function () {
     dentro.appendChild(refs.acciones);
     refs.controles.appendChild(dentro);
 
+    if (!conBarra) refs.reloj = config.reloj;
     raiz.appendChild(
-      Neuro.el('div', { clase: 'juego' }, [barra, refs.capas, refs.zona, refs.leyenda, refs.controles])
+      Neuro.el(
+        'div',
+        { clase: 'juego' },
+        conBarra
+          ? [barra, refs.capas, refs.zona, refs.leyenda, refs.controles]
+          : [refs.zona, refs.capas, refs.controles]
+      )
     );
 
     construirAcciones();
@@ -239,6 +258,10 @@ var NonoUI = (function () {
       est.capa = 0;
       est.giro = 0;
       est.desdeAbajo = false;
+      est.corte = { eje: 'y', capas: 0 };
+      est.resaltadas = [];
+      est.fallos = 0;
+      est.enBloque = p.dims === 3 && !!window.NonoBloque && NonoBloque.hayWebGL();
       // En picross 3D el verbo principal es romper: se empieza en ese modo.
       // En el nonograma 2D es llenar.
       est.modo = p.dims === 3 ? 0 : 1;
@@ -254,7 +277,8 @@ var NonoUI = (function () {
 
       indexarPistas();
       construirModos();
-      if (p.dims === 3) construirCapas();
+      if (est.enBloque) construirCorte();
+      else if (p.dims === 3) construirCapas();
       else refs.capas.classList.add('oculto');
       construirRejilla();
       pintar();
@@ -284,7 +308,9 @@ var NonoUI = (function () {
         partes.push('Los numeros dicen los trozos llenos de esa fila o columna, en orden.');
       } else {
         partes.push(
-          'El numero dentro de cada celda es su linea hacia el fondo. El circulo significa dos trozos; el cuadrado, tres o mas.'
+          est.enBloque
+            ? 'Cada numero dice cuantos cubos de esa linea son de la figura. Circulo: en dos trozos. Cuadrado: en tres o mas.'
+            : 'El numero dentro de cada celda es su linea hacia el fondo. El circulo significa dos trozos; el cuadrado, tres o mas.'
         );
       }
       if (p.reveladas) {
@@ -304,7 +330,8 @@ var NonoUI = (function () {
        9x8. */
     function geo() {
       var p = est.p;
-      if (p.dims === 2) return { cols: p.lado, filas: p.lado, capas: 1 };
+      // El nonograma mide lo que mide su dibujo: puede ser rectangular.
+      if (p.dims === 2) return { cols: p.ancho || p.lado, filas: p.alto || p.lado, capas: 1 };
       var c = p.caja;
       if (est.eje === 'z') return { cols: c.x, filas: c.y, capas: c.z };
       if (est.eje === 'y') return { cols: c.x, filas: c.z, capas: c.y };
@@ -399,9 +426,131 @@ var NonoUI = (function () {
       return est.porEje.z[est.capa + ':' + col];
     }
 
+    // ----------------------------------------------------------- bloque ---
+
+    /* El corte: se elige un eje y cuantas capas se quitan desde fuera. Es lo
+       que deja ver y tocar los cubos de dentro. */
+    function construirCorte() {
+      refs.capas.innerHTML = '';
+      refs.capas.classList.remove('oculto');
+      var caja = est.p.caja;
+      var maximo = { x: caja.x, y: caja.y, z: caja.z };
+
+      var ejes = Neuro.el('div', { clase: 'segmentos corte-ejes', role: 'group', 'aria-label': 'Eje del corte' });
+      [
+        { v: 'y', t: 'Arriba' },
+        { v: 'z', t: 'Frente' },
+        { v: 'x', t: 'Lado' },
+      ].forEach(function (e) {
+        ejes.appendChild(
+          Neuro.el('button', {
+            type: 'button',
+            texto: e.t,
+            'aria-pressed': est.corte.eje === e.v ? 'true' : 'false',
+            onclick: function () {
+              est.corte = { eje: e.v, capas: 0 };
+              construirCorte();
+              pintar();
+            },
+          })
+        );
+      });
+      var tope = maximo[est.corte.eje] - 1;
+      var rango = Neuro.el('input', {
+        type: 'range',
+        min: '0',
+        max: String(tope),
+        step: '1',
+        'aria-label': 'Capas que se quitan',
+      });
+      rango.value = String(est.corte.capas);
+      refs.donde = Neuro.el('span', { clase: 'donde', texto: textoCorte() });
+      rango.addEventListener('input', function () {
+        est.corte.capas = Number(rango.value);
+        refs.donde.textContent = textoCorte();
+        pintar();
+      });
+      refs.capas.appendChild(
+        Neuro.el('div', { clase: 'capas corte' }, [
+          Neuro.el('span', { clase: 'corte-rotulo', texto: 'Cortar' }),
+          ejes,
+          rango,
+        ])
+      );
+    }
+
+    function textoCorte() {
+      return est.corte.capas ? '-' + est.corte.capas : '0';
+    }
+
+    function construirBloque() {
+      if (refs.bloque) {
+        refs.bloque.destruir();
+        refs.bloque = null;
+      }
+      if (refs.solido) {
+        refs.solido.destruir();
+        refs.solido = null;
+      }
+      refs.zona.innerHTML = '';
+      refs.celdas = [];
+      refs.columnasTotales = 0;
+      var lienzo = Neuro.el('div', { clase: 'bloque3d' });
+      var recto = Neuro.el('button', {
+        clase: 'bloque-boton',
+        type: 'button',
+        'aria-label': 'Volver a la vista inicial',
+        title: 'Volver a la vista inicial',
+        html:
+          '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+          'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>' +
+          '<path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>',
+        onclick: function () {
+          if (refs.bloque) refs.bloque.enderezar();
+        },
+      });
+      refs.rejilla = Neuro.el('div', { clase: 'bloque-caja' }, [lienzo, recto]);
+      refs.zona.appendChild(refs.rejilla);
+      refs.bloque = NonoBloque.crear(lienzo, {
+        caja: est.p.caja,
+        pistas: est.def.pistas,
+        alTocar: tocarCubo,
+      });
+      if (!refs.bloque) {
+        // WebGL fallo al arrancar: se vuelve a la capa plana.
+        est.enBloque = false;
+        construirCapas();
+        construirRejilla();
+      }
+    }
+
+    /* Tocar un cubo. Romper un cubo de la figura no se deja: parpadea en
+       rojo y cuenta como fallo, igual que un golpe en falso. Un cubo pintado
+       esta protegido. Con el boton derecho, o Mayus, se usa el otro modo. */
+    function tocarCubo(i, alterno) {
+      if (est.terminado) return;
+      var modo = alterno ? 1 - est.modo : est.modo;
+      if (modo === 0) {
+        if (est.celdas[i] === 1) {
+          refs.bloque.destello(i, 'pintado');
+          return;
+        }
+        if (est.p.solucion[i] === 1) {
+          est.fallos++;
+          refs.bloque.destello(i, 'mala');
+          if (navigator.vibrate) navigator.vibrate(60);
+          return;
+        }
+        aplicar(i, 0);
+      } else {
+        aplicar(i, est.celdas[i] === 1 ? VACIA : 1);
+      }
+    }
+
     // ---------------------------------------------------------- rejilla ---
 
     function construirRejilla() {
+      if (est.enBloque) return construirBloque();
       var p = est.p;
       var g = geo();
       var cols = g.cols;
@@ -688,6 +837,7 @@ var NonoUI = (function () {
     /* El tamano de celda sale del hueco que queda de verdad. En 3D la vista
        isometrica va al lado, asi que la rejilla se queda con menos ancho. */
     function ajustar() {
+      if (est.enBloque && refs.bloque) return refs.bloque.medir();
       if (!refs.rejilla || !refs.columnasTotales) return;
       var hueco = refs.zona;
       var anchoUtil = hueco.clientWidth;
@@ -802,6 +952,16 @@ var NonoUI = (function () {
 
     function pintar() {
       var p = est.p;
+      if (est.enBloque && refs.bloque) {
+        refs.bloque.pintar({
+          celdas: est.celdas,
+          malas: est.malas,
+          resaltadas: est.resaltadas,
+          corte: est.corte,
+        });
+        if (refs.btnDeshacer) refs.btnDeshacer.disabled = !est.pila.length;
+        return;
+      }
       var malas = Object.create(null);
       for (var m = 0; m < est.malas.length; m++) malas[est.malas[m]] = 1;
 
@@ -815,7 +975,12 @@ var NonoUI = (function () {
         b.classList.toggle('dada', p.dadas[i] !== VACIA);
         b.classList.toggle('mala', !!malas[i]);
         b.setAttribute('aria-pressed', v === 1 ? 'true' : 'false');
+        // Resuelto: cada celda llena toma el color de su dibujo.
+        var color = est.terminado && p.colores ? p.colores[i] : null;
+        b.classList.toggle('revelada', !!(est.terminado && p.colores));
+        b.style.background = color || '';
       }
+      if (refs.rejilla) refs.rejilla.classList.toggle('a-color', !!(est.terminado && p.colores));
 
       pintarEstadoPistas();
       if (p.dims === 3) pintarIso();
@@ -1002,14 +1167,25 @@ var NonoUI = (function () {
 
     function construirAcciones() {
       refs.acciones.innerHTML = '';
-      refs.btnDeshacer = boton('Deshacer', '&#8630;', deshacer);
-      refs.btnPista = boton('Pista', '&#128161;', pedirPista);
-      refs.btnComprobar = boton('Comprobar', '&#10003;', comprobar);
-      refs.btnLimpiar = boton('Vaciar', '&#9003;', limpiar);
+      refs.btnDeshacer = boton('Deshacer', icono('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'), deshacer);
+      refs.btnPista = boton(
+        'Pista',
+        icono('<path d="M9.5 18h5"/><path d="M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),
+        pedirPista
+      );
+      refs.btnComprobar = boton('Comprobar', icono('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), comprobar);
+      refs.btnLimpiar = boton('Vaciar', icono('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>'), limpiar);
       refs.acciones.appendChild(refs.btnDeshacer);
       refs.acciones.appendChild(refs.btnPista);
       refs.acciones.appendChild(refs.btnComprobar);
       refs.acciones.appendChild(refs.btnLimpiar);
+    }
+
+    function icono(trazos) {
+      return (
+        '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + trazos + '</svg>'
+      );
     }
 
     function boton(texto, icono, accion) {
@@ -1076,6 +1252,17 @@ var NonoUI = (function () {
 
       var p2 = mejor.pista;
       var donde = nombreDeLinea(p2);
+      if (est.enBloque) {
+        // En el bloque, la linea se ilumina: nombrarla por coordenadas no
+        // sirve de nada a quien mira cubos.
+        est.resaltadas = p2.celdas.slice();
+        pintar();
+        setTimeout(function () {
+          est.resaltadas = [];
+          if (!est.terminado) pintar();
+        }, 6000);
+        donde = 'la linea en amarillo';
+      }
       Neuro.panel({
         titulo: 'Mira ' + donde,
         texto:
@@ -1232,8 +1419,13 @@ var NonoUI = (function () {
           Neuro.el('small', { texto: 'pistas' }),
         ]),
         Neuro.el('div', {}, [
-          Neuro.el('strong', { texto: est.p.lado + (est.p.dims === 3 ? '³' : '²') }),
-          Neuro.el('small', { texto: 'tamano' }),
+          Neuro.el('strong', {
+            texto:
+              est.p.dims === 3
+                ? est.p.caja.x + '×' + est.p.caja.y + '×' + est.p.caja.z
+                : (est.p.ancho || est.p.lado) + '×' + (est.p.alto || est.p.lado),
+          }),
+          Neuro.el('small', { texto: 'tamaño' }),
         ]),
       ]);
 
@@ -1264,7 +1456,18 @@ var NonoUI = (function () {
     document.addEventListener('keydown', function (ev) {
       if (!est.def || est.terminado) return;
       if (ev.key === 'z' || ev.key === 'Z') deshacer();
-      if (est.p && est.p.dims === 3) {
+      if (est.p && est.p.dims === 3 && est.enBloque && refs.bloque) {
+        var giros = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, -0.3], ArrowDown: [0, 0.3] };
+        if (giros[ev.key]) {
+          ev.preventDefault();
+          refs.bloque.girar(giros[ev.key][0], giros[ev.key][1]);
+        }
+        if (ev.key === ' ') {
+          ev.preventDefault();
+          est.modo = 1 - est.modo;
+          construirModos();
+        }
+      } else if (est.p && est.p.dims === 3) {
         if (ev.key === 'ArrowLeft') moverCapa(-1);
         if (ev.key === 'ArrowRight') moverCapa(1);
       }
@@ -1288,6 +1491,18 @@ var NonoUI = (function () {
       },
       estado: function () {
         return est;
+      },
+      comprobar: function () {
+        if (est.p) comprobar();
+      },
+      vaciar: function () {
+        if (est.p) limpiar();
+      },
+      leyenda: function () {
+        return refs.leyenda.textContent;
+      },
+      semilla: function () {
+        return est.p ? est.p.semilla : '';
       },
       repintar: pintar,
     };

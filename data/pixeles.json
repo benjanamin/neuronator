@@ -1,0 +1,458 @@
+{
+ "dibujos": [
+  {
+   "id": "casa-grande",
+   "nombre": "Casa",
+   "filas": [
+    ".....RR.....",
+    "....RRRR....",
+    "...RRRRRR...",
+    "..RRRRRRRR..",
+    ".RRRRRRRRRR.",
+    "RRRRRRRRRRRR",
+    ".KKKKKKKKKK.",
+    ".KSSKKKKBBK.",
+    ".KSSKKKKBBK.",
+    ".KKKKKKKBBK.",
+    ".KKKKKKKBBK.",
+    "VVVVVVVVVVVV"
+   ]
+  },
+  {
+   "id": "hongo-grande",
+   "nombre": "Hongo",
+   "filas": [
+    "....RRRR....",
+    "..RRWWRRRR..",
+    ".RRRWWRRWWR.",
+    "RRRRRRRRWWRR",
+    "RWWRRRRRRRRR",
+    "RWWRRRWWRRRR",
+    "RRRRRRWWRRRR",
+    "...KKKKKK...",
+    "...KTKKTK...",
+    "...KKKKKK...",
+    "....KKKK...."
+   ]
+  },
+  {
+   "id": "corazon-grande",
+   "nombre": "Corazón",
+   "filas": [
+    ".RRR...RRR.",
+    "RRWRR.RRRRR",
+    "RWRRRRRRRRR",
+    "RRRRRRRRRRR",
+    "RRRRRRRRRRR",
+    ".RRRRRRRRR.",
+    "..RRRRRRR..",
+    "...RRRRR...",
+    "....RRR....",
+    ".....R....."
+   ]
+  },
+  {
+   "id": "gato-grande",
+   "nombre": "Gato",
+   "filas": [
+    "N..........N",
+    "NN........NN",
+    "NNN......NNN",
+    "NNNNNNNNNNNN",
+    "NNNNNNNNNNNN",
+    "NNVVNNNNVVNN",
+    "NNVTNNNNVTNN",
+    "NNNNNNNNNNNN",
+    "NNNNNOONNNNN",
+    ".NNNNNNNNNN.",
+    "..NNKKKKNN..",
+    "...NNNNNN..."
+   ]
+  },
+  {
+   "id": "arbol-grande",
+   "nombre": "Árbol",
+   "filas": [
+    "....VVV....",
+    "..VVVVVVV..",
+    ".VVVGVVVVV.",
+    "VVVVVVVGVVV",
+    "VVGVVVVVVVV",
+    "VVVVVVGVVVV",
+    ".VVVVVVVVV.",
+    "..VVGVVVV..",
+    "....BBB....",
+    "....BBB....",
+    "....BBB....",
+    "....BBB....",
+    "..BBBBBBB.."
+   ]
+  },
+  {
+   "id": "pez-grande",
+   "nombre": "Pez",
+   "filas": [
+    ".....AAAA....",
+    "...AAAAAAA..A",
+    ".AAWAAAAAAAAA",
+    "AAATAAASAAAA.",
+    "AAAAAAASAAA..",
+    "AAAAAAASAAAA.",
+    ".AAAAAAAAAAAA",
+    "...AAAAAAA..A",
+    ".....AAAA...."
+   ]
+  },
+  {
+   "id": "cohete-grande",
+   "nombre": "Cohete",
+   "filas": [
+    "....R....",
+    "...RRR...",
+    "...WWW...",
+    "..WWWWW..",
+    "..WSSSW..",
+    "..WSSSW..",
+    "..WWWWW..",
+    "..WWWWW..",
+    ".RWWWWWR.",
+    "RRWWWWWRR",
+    "RR.WWW.RR",
+    "...NMN...",
+    "....N...."
+   ]
+  },
+  {
+   "id": "taza-grande",
+   "nombre": "Taza",
+   "filas": [
+    "AAAAAAAAA...",
+    "AWWWWWWWA...",
+    "AWAAAAAWAAA.",
+    "AWAAAAAWA.AA",
+    "AWAAAAAWA..A",
+    "AWAAAAAWA.AA",
+    "AWAAAAAWAAA.",
+    "AWAAAAAWA...",
+    ".AAAAAAA....",
+    "AAAAAAAAAA.."
+   ]
+  },
+  {
+   "id": "sandia-grande",
+   "nombre": "Sandía",
+   "filas": [
+    "RRRRRRRRRRRRR",
+    "RRTRRRTRRRTRR",
+    ".RRRRTRRTRRR.",
+    ".RRRRRRRRRRR.",
+    "..KKKKKKKKK..",
+    "...VVVVVVV...",
+    ".....VVV....."
+   ]
+  },
+  {
+   "id": "barco-grande",
+   "nombre": "Barco",
+   "filas": [
+    "......BW.....",
+    "......BWW....",
+    "......BWWW...",
+    ".....WBWWWW..",
+    "....WWBWWWWW.",
+    "...WWWBWWWWWW",
+    "......B......",
+    "BBBBBBBBBBBBB",
+    ".BBBBBBBBBBB.",
+    "..BBBBBBBBB..",
+    "SSSSSSSSSSSSS",
+    ".SSS.SSS.SSS."
+   ]
+  },
+  {
+   "id": "estrella-grande",
+   "nombre": "Estrella",
+   "filas": [
+    ".....M.....",
+    "....MMM....",
+    "....MMM....",
+    "MMMMMMMMMMM",
+    ".MMMMMMMMM.",
+    "..MMMMMMM..",
+    "...MMMMM...",
+    "..MMMMMMM..",
+    "..MMM.MMM..",
+    ".MMM...MMM.",
+    ".M.......M."
+   ]
+  },
+  {
+   "id": "manzana-grande",
+   "nombre": "Manzana",
+   "filas": [
+    ".....B.....",
+    ".....B.VV..",
+    "....BVVV...",
+    ".RRRR.RRRR.",
+    "RRWRRRRRRRR",
+    "RWRRRRRRRRR",
+    "RRRRRRRRRRR",
+    "RRRRRRRRRRR",
+    "RRRRRRRRRRR",
+    ".RRRRRRRRR.",
+    "..RRRRRRR..",
+    "...RR.RR..."
+   ]
+  },
+  {
+   "id": "pinguino-grande",
+   "nombre": "Pingüino",
+   "filas": [
+    "...TTTTT...",
+    "..TTTTTTT..",
+    "..TWTTTWT..",
+    "..TTNNNTT..",
+    ".TTWWWWWTT.",
+    "TTWWWWWWWTT",
+    "TTWWWWWWWTT",
+    "TTWWWWWWWTT",
+    "TTWWWWWWWTT",
+    ".TWWWWWWWT.",
+    "..TWWWWWT..",
+    "..NNN.NNN.."
+   ]
+  },
+  {
+   "id": "robot-grande",
+   "nombre": "Robot",
+   "filas": [
+    ".....MM.....",
+    ".....YY.....",
+    "..YYYYYYYY..",
+    "..YAAYYAAY..",
+    "..YAAYYAAY..",
+    "..YYYYYYYY..",
+    "..YYRRRRYY..",
+    "..YYYYYYYY..",
+    "YYYYYYYYYYYY",
+    "Y.YYYYYYYY.Y",
+    "..YY....YY..",
+    ".YYY....YYY."
+   ]
+  },
+  {
+   "id": "flor-grande",
+   "nombre": "Flor",
+   "filas": [
+    "..OO...OO..",
+    ".OOOO.OOOO.",
+    ".OOOOOOOOO.",
+    "..OOOMOOO..",
+    ".OOOMMMOOO.",
+    ".OOOOMOOOO.",
+    "..OOOOOOO..",
+    ".....V.....",
+    ".VV..V.....",
+    "VVVV.V..VV.",
+    ".VVVVV.VVVV",
+    ".....VVVV..",
+    ".....V....."
+   ]
+  },
+  {
+   "id": "paraguas-grande",
+   "nombre": "Paraguas",
+   "filas": [
+    "......Y......",
+    "....PPPPP....",
+    "..PPPPPPPPP..",
+    ".PPPPPPPPPPP.",
+    "PPPPPPPPPPPPP",
+    "PPPPPPPPPPPPP",
+    "P..P..Y..P..P",
+    "......Y......",
+    "......Y......",
+    "......Y......",
+    "......Y..Y...",
+    ".......YY...."
+   ]
+  },
+  {
+   "id": "helado-grande",
+   "nombre": "Helado",
+   "filas": [
+    "...OOO...",
+    "..OOOOO..",
+    ".OWOOOOO.",
+    ".OOOOOOO.",
+    ".SSSSSSS.",
+    "SSWSSSSSS",
+    "SSSSSSSSS",
+    ".NNNNNNN.",
+    ".NBNBNBN.",
+    "..NNNNN..",
+    "..NBNBN..",
+    "...NNN...",
+    "....N...."
+   ]
+  },
+  {
+   "id": "buho-grande",
+   "nombre": "Búho",
+   "filas": [
+    ".B.......B.",
+    ".BB.....BB.",
+    ".BBBBBBBBB.",
+    "BBWWBBBWWBB",
+    "BWTWBBBWTWB",
+    "BBWWBNBWWBB",
+    "BBBBBNBBBBB",
+    ".BKKKKKKKB.",
+    ".BKBKKKBKB.",
+    ".BKKKKKKKB.",
+    "..BBBBBBB..",
+    "...N...N..."
+   ]
+  },
+  {
+   "id": "corona-grande",
+   "nombre": "Corona",
+   "filas": [
+    "M.....M.....M",
+    "MM...MMM...MM",
+    "MMM.MMMMM.MMM",
+    "MMMMMMRMMMMMM",
+    "MMMMMRRRMMMMM",
+    "MMMMMMRMMMMMM",
+    "MMMMMMMMMMMMM",
+    "MAMMMAMMMAMMM",
+    "MMMMMMMMMMMMM"
+   ]
+  },
+  {
+   "id": "pato-grande",
+   "nombre": "Pato",
+   "filas": [
+    "....MMM.....",
+    "...MMMMM....",
+    "...MMTMMNN..",
+    "...MMMMMNNN.",
+    "....MMMM....",
+    ".M..MMMM....",
+    ".MMMMMMMMM..",
+    "MMMMMMMMMMM.",
+    "MMMMMMMMMMMM",
+    ".MMMMMMMMMM.",
+    "..MMMMMMMM..",
+    "SSSSSSSSSSSS"
+   ]
+  },
+  {
+   "id": "luna-grande",
+   "nombre": "Luna",
+   "filas": [
+    "...MMMM...",
+    ".MMMM.....",
+    "MMMM......",
+    "MMM.......",
+    "MMM.......",
+    "MMM.......",
+    "MMMM......",
+    ".MMMM....M",
+    "..MMMMMMMM",
+    "...MMMMMM."
+   ]
+  },
+  {
+   "id": "gota-grande",
+   "nombre": "Gota",
+   "filas": [
+    "...S...",
+    "...S...",
+    "..SSS..",
+    ".SSSSS.",
+    "SSWSSSS",
+    "SWSSSSS",
+    "SSSSSSS",
+    ".SSSSS.",
+    "..SSS.."
+   ]
+  },
+  {
+   "id": "llave-grande",
+   "nombre": "Llave",
+   "filas": [
+    ".MMMM........",
+    "MMMMMM.......",
+    "MM..MMMMMMMMM",
+    "MM..MMMMMMMMM",
+    "MMMMMM...M.MM",
+    ".MMMM....M.M."
+   ]
+  },
+  {
+   "id": "ballena-grande",
+   "nombre": "Ballena",
+   "filas": [
+    "..........A..",
+    ".........AA.A",
+    "..AAAAA...AAA",
+    ".AAAAAAAA..A.",
+    "AAWAAAAAAAAA.",
+    "AAAAAAAAAAAA.",
+    "SSSSSSSAAAA..",
+    ".SSSSSSSSS..."
+   ]
+  },
+  {
+   "id": "cactus-grande",
+   "nombre": "Cactus",
+   "filas": [
+    ".....V.....",
+    "....VVV....",
+    "....VVV.V..",
+    ".V..VVV.VV.",
+    ".VV.VVV.VV.",
+    ".VV.VVVVVV.",
+    ".VVVVVV....",
+    "....VVV....",
+    "..NNNNNNN..",
+    "..NNNNNNN..",
+    "...NNNNN...",
+    "...NNNNN..."
+   ]
+  },
+  {
+   "id": "caracol-grande",
+   "nombre": "Caracol",
+   "filas": [
+    "...NNNN......",
+    "..NBBBBN.....",
+    ".NBNNNNBN....",
+    ".NBNBBNBN....",
+    ".NBNBNNBN.T.T",
+    ".NBBNBNBN.V.V",
+    ".NNNNNNBN.VV.",
+    "VVVVVVVVVVVV.",
+    "VVVVVVVVVVV.."
+   ]
+  },
+  {
+   "id": "abeja-grande",
+   "nombre": "Abeja",
+   "filas": [
+    "...SS.SS...",
+    "..SSSSSSS..",
+    "...SSSSS...",
+    "...MMMMM...",
+    "..TTTTTTT..",
+    ".MMMMMMMMMT",
+    ".TTTTTTTTT.",
+    "..MMMMMMM..",
+    "...TTTTT...",
+    "....MMM....",
+    ".....T....."
+   ]
+  }
+ ]
+}

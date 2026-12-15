@@ -55,7 +55,9 @@ const PANTALLAS = [
   { id: 'kakuro', url: 'juegos/rejilla.html?juego=kakuro&nivel=dificil', espera: '.celda' },
   { id: 'killer', url: 'juegos/rejilla.html?juego=killer&nivel=medio', espera: '.celda' },
   { id: 'nonograma', url: 'juegos/picross.html?juego=nonograma&nivel=dificil', espera: '.nono .celda' },
-  { id: 'picross3d', url: 'juegos/picross.html?juego=picross3d&nivel=experto', espera: '.nono .celda' },
+  /* Picross 3D se juega sobre el bloque si hay WebGL (aqui lo hay, por
+     swiftshader); si no, sobre la capa plana. Vale cualquiera de los dos. */
+  { id: 'picross3d', url: 'juegos/picross.html?juego=picross3d&nivel=experto', espera: '.lienzo-bloque, .nono .celda' },
   { id: 'hormigas', url: 'juegos/hormigas.html?nivel=experto', espera: '.estante .caja' },
   { id: 'ortografia', url: 'juegos/ortografia.html', espera: '.opciones button' },
   { id: 'nback', url: 'juegos/atencion.html?juego=nback', espera: '.nback-casilla' },
@@ -153,7 +155,7 @@ async function auditar(pagina, tel, info) {
       }
 
       // El tablero no se puede salir por los lados.
-      for (const sel of ['.rejilla', '.nono', '.cuadro', '.zona3d', '.nback-rejilla', '.corsi']) {
+      for (const sel of ['.rejilla', '.nono', '.cuadro', '.zona3d', '.bloque-caja', '.nback-rejilla', '.corsi']) {
         const el = document.querySelector(sel);
         if (!el) continue;
         const c = el.getBoundingClientRect();

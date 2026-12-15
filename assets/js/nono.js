@@ -85,9 +85,30 @@ var Nono = (function () {
   /* Este modulo corre en la pagina y tambien dentro de un worker, donde no
      existe window. Pedir los datos asi funciona en los dos sitios. */
   function cuadros() {
-    if (typeof Datos === 'undefined' || !Datos.figuras) return [];
-    return Datos.figuras.cuadros || [];
+    if (typeof Datos === 'undefined') return [];
+    var a = (Datos.figuras && Datos.figuras.cuadros) || [];
+    // Los dibujos hechos para el nonograma, mas grandes que los de Hormigas.
+    var b = (Datos.pixeles && Datos.pixeles.dibujos) || [];
+    return a.concat(b);
   }
+
+  /* Paleta de las letras de los dibujos. Es la misma de Hormigas y de las
+     laminas: al resolver, cada celda llena toma el color de su letra. */
+  var PALETA = {
+    R: '#e2615b', V: '#6bbf7a', A: '#5b8fd9', M: '#f2c94c', P: '#a57fd8',
+    C: '#4fc4b6', N: '#e8873f', B: '#8f6243', K: '#f4ead2', T: '#3d3346',
+    W: '#ffffff', O: '#f4a3bd', G: '#3e8a50', S: '#a9dcf2', Y: '#9aa1ab',
+  };
+
+  /* Que lado le toca a cada nivel, medido por el lado mayor del dibujo ya
+     recortado. Antes el dibujo se centraba en una rejilla fija mas grande y
+     sobraban filas y columnas enteras en 0. */
+  var RANGO_2D = {
+    1: { min: 4, max: 6 },
+    2: { min: 7, max: 8 },
+    3: { min: 9, max: 10 },
+    4: { min: 11, max: 13 },
+  };
 
   // ------------------------------------------------------- dibujos reales ---
 
@@ -95,32 +116,56 @@ var Nono = (function () {
      nada. Lo que da gusto es que al terminar aparezca algo reconocible, asi
      que primero se tira de la misma biblioteca de pixeles que usa Hormigas:
      aqui solo importa la silueta, no el color. */
-  function siluetas(lado) {
+  /* Cada dibujo se recorta a su caja y la rejilla mide eso mismo, aunque
+     salga rectangular. Asi no hay filas ni columnas vacias de relleno: toda
+     linea tiene algo que deducir. Se guarda tambien el color de cada celda. */
+  function siluetas(objetivo) {
+    var rango = RANGO_2D[objetivo] || RANGO_2D[2];
     var lista = cuadros();
     var out = [];
     for (var i = 0; i < lista.length; i++) {
       var filas = lista[i].filas;
-      var alto = filas.length;
-      var ancho = 0;
-      var y, x;
-      for (y = 0; y < alto; y++) ancho = Math.max(ancho, filas[y].length);
-      if (ancho > lado || alto > lado) continue;
-
-      // Centrada dentro de la rejilla del nivel.
-      var dx = Math.floor((lado - ancho) / 2);
-      var dy = Math.floor((lado - alto) / 2);
-      var figura = new Uint8Array(lado * lado);
-      var llenas = 0;
-      for (y = 0; y < alto; y++) {
+      var hueco = lista[i].fondo || '.';
+      var x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+      var y, x, ch;
+      for (y = 0; y < filas.length; y++) {
         for (x = 0; x < filas[y].length; x++) {
-          var ch = filas[y].charAt(x);
-          if (ch === '.' || ch === ' ') continue;
-          figura[(y + dy) * lado + (x + dx)] = 1;
-          llenas++;
+          ch = filas[y].charAt(x);
+          if (ch === '.' || ch === ' ' || ch === hueco) continue;
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
         }
       }
-      if (llenas < lado * 2) continue;
-      out.push({ figura: figura, nombre: lista[i].nombre, id: lista[i].id });
+      if (x1 < 0) continue;
+      var ancho = x1 - x0 + 1;
+      var alto = y1 - y0 + 1;
+      var mayor = Math.max(ancho, alto);
+      if (mayor < rango.min || mayor > rango.max) continue;
+      if (Math.min(ancho, alto) < 3) continue;
+
+      var figura = new Uint8Array(ancho * alto);
+      var colores = [];
+      var llenas = 0;
+      for (y = 0; y < alto; y++) {
+        for (x = 0; x < ancho; x++) {
+          ch = (filas[y + y0] || '').charAt(x + x0);
+          var lleno = ch && ch !== '.' && ch !== ' ' && ch !== hueco;
+          figura[y * ancho + x] = lleno ? 1 : 0;
+          colores.push(lleno ? PALETA[ch] || '#9aa1ab' : null);
+          if (lleno) llenas++;
+        }
+      }
+      // Una figura casi vacia o casi maciza no da juego.
+      if (llenas < (ancho + alto) * 1.2 || llenas > ancho * alto * 0.92) continue;
+      out.push({
+        figura: figura,
+        colores: colores,
+        medida: { ancho: ancho, alto: alto },
+        nombre: lista[i].nombre,
+        id: lista[i].id,
+      });
     }
     return out;
   }
@@ -350,6 +395,7 @@ var Nono = (function () {
   function tieneForma(figura, lineas, dims, medida) {
     var trozos = 0;
     var partidas = 0;
+    var vacias = 0;
     for (var i = 0; i < lineas.length; i++) {
       var g = Motor.gruposDeLinea(
         lineas[i].celdas.map(function (c) {
@@ -358,25 +404,34 @@ var Nono = (function () {
       );
       trozos += g.length;
       if (g.length >= 2) partidas++;
+      if (!g.length) vacias++;
     }
-    if (dims === 2) return trozos >= medida * 2;
+    if (dims === 2) {
+      // Una fila o columna en 0 no tiene nada que deducir.
+      if (vacias) return false;
+      var suma = typeof medida === 'object' ? medida.ancho + medida.alto : medida * 2;
+      return trozos >= suma;
+    }
     if (trozos < lineas.length * 0.78) return false;
     return Math.min(medida.x, medida.y, medida.z) < 4 || partidas >= 1;
   }
 
   // -------------------------------------------------------------- lineas ---
 
-  function lineasDe2D(lado) {
+  /* Filas y columnas de una rejilla de ancho x alto. Con un solo numero, la
+     rejilla es cuadrada. */
+  function lineasDe2D(ancho, alto) {
+    if (alto === undefined) alto = ancho;
     var fuera = [];
     var r, c, linea;
-    for (r = 0; r < lado; r++) {
+    for (r = 0; r < alto; r++) {
       linea = [];
-      for (c = 0; c < lado; c++) linea.push(r * lado + c);
+      for (c = 0; c < ancho; c++) linea.push(r * ancho + c);
       fuera.push({ celdas: linea, eje: 'fila', a: r });
     }
-    for (c = 0; c < lado; c++) {
+    for (c = 0; c < ancho; c++) {
       linea = [];
-      for (r = 0; r < lado; r++) linea.push(r * lado + c);
+      for (r = 0; r < alto; r++) linea.push(r * ancho + c);
       fuera.push({ celdas: linea, eje: 'columna', a: c });
     }
     return fuera;
@@ -420,14 +475,20 @@ var Nono = (function () {
   // ---------------------------------------------------------- definicion ---
 
   function montar(figura, lineas, dims, medida) {
+    // En 2D la medida es un numero (rejilla cuadrada) o {ancho, alto}.
+    var ancho = dims === 2 ? (typeof medida === 'object' ? medida.ancho : medida) : null;
+    var alto = dims === 2 ? (typeof medida === 'object' ? medida.alto : medida) : null;
+    var lado = dims === 2 ? Math.max(ancho, alto) : null;
     var def = {
-      lado: dims === 2 ? medida : null,
+      lado: lado,
+      ancho: ancho,
+      alto: alto,
       caja: dims === 2 ? null : medida,
       total: figura.length, // el motor respeta el total si ya viene puesto
       valores: [0, 1],
       grupos: [],
       pistas: [],
-      nono: { dims: dims, lado: dims === 2 ? medida : null, caja: dims === 2 ? null : medida },
+      nono: { dims: dims, lado: lado, ancho: ancho, alto: alto, caja: dims === 2 ? null : medida },
     };
 
     for (var i = 0; i < lineas.length; i++) {
@@ -505,7 +566,7 @@ var Nono = (function () {
     // En 2D se prueban primero las siluetas de la biblioteca: terminar un
     // nonograma y que aparezca una fresa es la mitad de la gracia. En 3D
     // igual, con los modelos de volumen y los relieves.
-    var dibujos = dims === 2 ? siluetas(lado) : relieves(tope);
+    var dibujos = dims === 2 ? siluetas(objetivo) : relieves(tope);
     if (dims === 3) {
       // Que el nivel se note tambien en el tamano: en dificil no deberia
       // tocarte una caja de las de facil solo porque el modelo sea chico.
@@ -519,9 +580,10 @@ var Nono = (function () {
       if (grandes.length) dibujos = grandes;
     }
     rng.mezclar(dibujos);
-    // Cara o cruz una sola vez: o este puzzle es un dibujo de la biblioteca,
-    // o es una figura generada. Asi salen las dos clases de verdad.
-    var deBiblioteca = dibujos.length > 0 && rng.real() < 0.5;
+    // Una sola tirada: o este puzzle es un dibujo de la biblioteca, o es una
+    // figura generada. En 2D casi siempre dibujo: lo que da gusto es que al
+    // terminar aparezca algo con su color. El ruido queda de reserva.
+    var deBiblioteca = dibujos.length > 0 && rng.real() < (dims === 2 ? 0.92 : 0.5);
 
     for (var intento = 0; intento < maxIntentos; intento++) {
       if (mejor && limite && limite.vencido()) break;
@@ -529,6 +591,7 @@ var Nono = (function () {
       var figura;
       var nombre = null;
       var idFigura = null;
+      var colores = null;
       // En 3D cada figura trae su propia caja, asi que las lineas tambien.
       var medida = lado;
       var lineasAqui = lineas;
@@ -538,6 +601,11 @@ var Nono = (function () {
         figura = dibujos[intento].figura;
         nombre = dibujos[intento].nombre;
         idFigura = dibujos[intento].id;
+        if (dims === 2) {
+          medida = dibujos[intento].medida;
+          lineasAqui = lineasDe2D(medida.ancho, medida.alto);
+          colores = dibujos[intento].colores;
+        }
         if (dims === 3) {
           medida = dibujos[intento].caja;
           lineasAqui = lineasDe3D(medida);
@@ -585,7 +653,10 @@ var Nono = (function () {
         necesitaSuponer: necesitaSuponer,
         tecnicas: r.tecnicas || [],
         semilla: rng.semilla,
-        lado: dims === 2 ? lado : null,
+        lado: dims === 2 ? def.lado : null,
+        ancho: dims === 2 ? def.ancho : null,
+        alto: dims === 2 ? def.alto : null,
+        colores: colores,
         caja: dims === 2 ? null : medida,
         dims: dims,
         nombre: nombre,
@@ -598,6 +669,9 @@ var Nono = (function () {
         mejor = cand;
       }
       if (puntos === 0) return mejor;
+      // Un dibujo de 11 a 13 ya es experto por tamano. Si ademas se exige
+      // que haga falta suponer, salen siempre los mismos tres dibujos.
+      if (deBiblioteca && cand.reveladas === 0) return mejor;
     }
     return mejor;
   }
@@ -646,6 +720,8 @@ var Nono = (function () {
     celdasDe: celdasDe,
     cajaAzar: cajaAzar,
     TAMANOS_2D: TAMANOS_2D,
+    RANGO_2D: RANGO_2D,
+    PALETA: PALETA,
     CAJAS_3D: CAJAS_3D,
   };
 })();

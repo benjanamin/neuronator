@@ -45,7 +45,7 @@ cubos y moverlos, r148 tiene todo.
 
 | Juego | Usa three.js | Por que |
 |---|---|---|
-| Picross 3D | Si | El solido se gira con el dedo. No hay forma plana de entender una figura en volumen. |
+| Picross 3D | Si | Se juega sobre el bloque: numeros en las caras, tocar rompe, arrastrar gira. |
 | Hormigas | Si | Los cubos se los llevan unas hormigas. Sin eso no se ve que esta sacando cada caja. |
 | Nonograma 2D | No | Es una rejilla plana. El 3D no anade nada y pesa 600 KB. |
 | Rejillas de numeros | No | Lo mismo. |
@@ -56,21 +56,26 @@ Con perspectiva los cubos de atras encogen, y fallar el toque se vuelve facil:
 es la queja que arrastran los juegos de cubos en movil. Ortografica, todos los
 cubos miden igual miren donde miren.
 
-**Y si no hay WebGL no pasa nada.** Los dos modulos comprueban antes de
-empezar y devuelven `null`; la interfaz se queda con la rejilla plana de
-siempre y la partida es exactamente la misma. El 3D es como se ve, no como se
-juega.
+**Y si no hay WebGL no pasa nada.** Los modulos comprueban antes de empezar y
+devuelven `null`. Picross 3D pasa a la capa plana y la partida es la misma.
 
-### Picross 3D: girar si, tocar no
+### Picross 3D: se juega sobre el bloque
 
-En la DS girabas el solido por dos motivos. Uno era **leer los numeros** de las
-caras ocultas, y ese aqui no existe: la capa plana ya muestra los tres ejes a
-la vez, con el numero de la linea al fondo dentro de cada celda. El otro era
-**entender la forma**, y eso no se sustituye con nada.
+Antes el bloque solo se miraba y se jugaba en una capa plana. Se probo y se
+juega peor: la gracia del juego es el bloque. Ahora (`nono-bloque.js`):
 
-Asi que se gira, pero solo para mirar. Se toca en la capa plana, que es donde
-todos los objetivos miden lo mismo. La capa en la que estas trabajando sale
-resaltada en el solido, para saber donde andas sin contar capas.
+- Cada cubo lleva en sus caras el numero de las tres lineas que lo cruzan.
+  Circulo: dos trozos. Cuadrado: tres o mas.
+- Tocar un cubo lo rompe o lo pinta, segun el modo. Un cubo pintado no se
+  rompe. Romper un cubo de la figura no se deja: parpadea en rojo.
+- Arrastrar gira. Rueda o pellizco acerca. El corte quita capas por un eje
+  para ver y tocar el interior.
+- Una linea cuyo resto en pie ya cumple su pista apaga su numero.
+- Con raton: contorno bajo el puntero, boton derecho para el otro modo,
+  barra espaciadora para cambiar de modo, flechas para girar.
+
+Para no fallar el toque: camara ortografica, y un toque solo cuenta si el dedo
+casi no se movio. Si se movio, era un giro.
 
 ## La maquetacion se comprueba en un navegador de verdad
 
@@ -170,6 +175,11 @@ No son de gusto. Salen de como funciona la atencion.
 - **Todo lo que se toca vive en el tercio inferior.** Esa zona recibe mucha
   mas interaccion que el resto, porque es donde llega el pulgar.
 - **Ningun objetivo tactil baja de 48 px.**
+- **Mandos de las rejillas:** herramientas en columna a la izquierda (notas,
+  deshacer, borrar, pista) y un teclado 3x3 a la derecha, como un bloque del
+  sudoku. En pantalla ancha los mandos van al lado de la rejilla.
+- **Dificultad y juego en una hoja**, que abre el chip de la barra. Las reglas
+  y "comprobar" viven en el menu: no hay texto fijo bajo la rejilla.
 - **Marcar errores al instante viene apagado.** Comprobar es a peticion.
   Corregir sobre la marcha quita el trabajo de comprobar, que es parte del
   ejercicio.
@@ -245,13 +255,13 @@ El limite no fue el motor, que genera una caja de mil celdas en 40 ms. Fue la
 pantalla: con nueve columnas al lado de la vista del solido salian celdas de
 18 px. Por eso con cajas grandes la rejilla se queda el ancho entero, el
 solido baja a una tira, la dificultad vive en el menu y la celda nunca baja
-de 22 px. Si no cabe, se nota en el tamano de la caja, no en el del dedo.
+de 22 px. (Esto vale para la capa plana, que hoy es el respaldo sin WebGL.) Si no cabe, se nota en el tamano de la caja, no en el del dedo.
 
 `data/modelos.json` trae 17 modelos con volumen de verdad, por temas como los
 del original. Un relieve extruido se reconoce de frente pero al girarlo sigue
 siendo un dibujo con grosor; estos tienen forma por los tres lados.
 
-En el nonograma los tableros son mas pequenos de lo habitual (hasta 12x12). No
+En el nonograma los tableros son mas pequenos de lo habitual (hasta 13x13). No
 es por el motor: en una pantalla de 360 px no caben quince columnas mas el
 margen de pistas con celdas que se puedan tocar con el dedo, salian de 19 px.
 La dificultad la pone la logica, no el numero de casillas.
@@ -327,7 +337,18 @@ Hay **55 dibujos**, 27 de ellos pequenos para que tambien haya figura en los
 tableros de 5x5 y en los cubos chicos.
 
 En el nonograma se echa a cara o cruz una vez por puzzle: o sale un dibujo de
-la biblioteca, o sale una figura generada.
+la biblioteca, o sale una figura generada. El dibujo sale 9 de cada 10 veces.
+
+El nonograma 2D tiene ademas su propia biblioteca, `data/pixeles.json`: 27
+dibujos de 7 a 13 pixeles, hechos para el nivel experto. Tres reglas:
+
+- **La rejilla mide lo que mide el dibujo.** Cada dibujo se recorta a su caja,
+  asi que la rejilla puede salir rectangular (13x9, 11x12). Antes se centraba
+  en un cuadrado fijo y sobraban filas y columnas en 0.
+- **Ninguna linea en 0.** Una figura generada con una fila o columna vacia se
+  descarta. Una linea en 0 no tiene nada que deducir.
+- **Al terminar sale en color.** Cada letra del dibujo es un color de la
+  paleta. Al resolver, la rejilla se apaga y queda el dibujo con sus colores.
 
 En Picross 3D no se modelan voxeles a mano: con lado 4 o 5 no hay sitio y no
 se reconoceria nada. Lo que se hace es **poner la silueta en relieve**, dando
@@ -338,7 +359,8 @@ honesta: **los dibujos de la biblioteca se repiten**, porque son catorce. La
 variedad sin fin vive en las figuras generadas, y en los tamanos pequenos
 (5x5) no cabe ningun dibujo, asi que ahi todo es generado.
 
-Anadir dibujos es editar `data/figuras.json` y correr `build_bundle.py`. Cada
+Anadir dibujos es editar `data/figuras.json` (o `data/pixeles.json`, solo
+nonograma) y correr `build_bundle.py`. Cada
 letra es un color de la paleta y el punto es hueco.
 
 ### Hormigas: planificar con la bandeja llena
@@ -429,6 +451,7 @@ data/
   lecturas.json            Textos de lectura                (se edita)
   modelos.json             Modelos 3D de Picross        (se edita)
   figuras.json             Dibujos de pixel art             (se edita)
+  pixeles.json             Dibujos grandes del nonograma    (se edita)
   bundle.js                Lo anterior para el navegador    (generado)
 tools/
   build_palabras.py        Genero el banco inicial (una vez)
