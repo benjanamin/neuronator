@@ -295,10 +295,17 @@ seccion('Interfaz: nonograma 2D');
   await esperar(() => doc.querySelector('.nono .celda'), 40000);
 
   check('pinta la rejilla', !!doc.querySelector('.nono'));
-  check('tiene 25 celdas en facil', doc.querySelectorAll('.nono .celda').length === 25,
-    String(doc.querySelectorAll('.nono .celda').length));
-  check('tiene 10 cajas de pista', doc.querySelectorAll('.nono .pista').length === 10,
-    String(doc.querySelectorAll('.nono .pista').length));
+  /* La rejilla ya no es siempre de 5x5: cada dibujo se recorta a su caja, y
+     en facil mide de 4 a 6 por lado, a veces rectangular. Se sacan ancho y
+     alto de lo que hay en pantalla: celdas = ancho x alto, y una caja de
+     pista por fila y otra por columna, asi que pistas = ancho + alto. */
+  const nCeldas = doc.querySelectorAll('.nono .celda').length;
+  const nPistas = doc.querySelectorAll('.nono .pista').length;
+  const raiz = Math.sqrt(nPistas * nPistas - 4 * nCeldas);
+  const lados = [(nPistas + raiz) / 2, (nPistas - raiz) / 2];
+  check('las celdas forman un rectangulo con una pista por linea',
+    lados.every((l) => Number.isInteger(l)), `${nCeldas} celdas, ${nPistas} pistas`);
+  check('en facil mide de 3 a 6 por lado', lados.every((l) => l >= 3 && l <= 6), lados.join('x'));
   check('ofrece los dos modos', doc.querySelectorAll('.modo-pintar button').length === 2);
   check('el modo llenar viene activo',
     doc.querySelectorAll('.modo-pintar button')[0].getAttribute('aria-pressed') === 'true');
@@ -333,17 +340,17 @@ seccion('Interfaz: nonograma 2D');
   const pistas = [...doc.querySelectorAll('.nono .pista')]
     .map((c) => (c._pista ? c._pista : null))
     .filter(Boolean);
-  check('las cajas de pista llevan su dato', pistas.length === 10, String(pistas.length));
+  check('las cajas de pista llevan su dato', pistas.length === nPistas, `${pistas.length} de ${nPistas}`);
 
   const defPag = {
-    lado: 5, total: 25, valores: [0, 1], grupos: [],
+    total: nCeldas, valores: [0, 1], grupos: [],
     pistas: pistas.map((x) => ({ celdas: x.celdas, runs: x.runs })),
   };
   window.Motor.preparar(defPag);
-  const figura = window.Motor.resolver(defPag, new window.Int8Array(25).fill(-1));
+  const figura = window.Motor.resolver(defPag, new window.Int8Array(nCeldas).fill(-1));
   check('la figura se deduce solo de las pistas visibles', !!figura);
 
-  for (let i = 0; i < 25; i++) {
+  for (let i = 0; i < nCeldas; i++) {
     if (figura[i] !== 1) continue;
     const b = [...doc.querySelectorAll('.nono .celda')].find(
       (c) => Number(c.getAttribute('data-i')) === i
@@ -369,7 +376,10 @@ seccion('Interfaz: picross 3D');
   // Ya no es un cubo de lado 3. La capa es un rectangulo, y lo que tiene que
   // cuadrar es que el numero de celdas sea el de una capa de esa caja.
   const celdasCapa = () => doc.querySelectorAll('.nono .celda').length;
-  check('la capa trae bastantes celdas', celdasCapa() >= 12, String(celdasCapa()));
+  // Las cajas pueden tener un eje fino (relieves de 2 de grosor), asi que
+  // una capa de facil puede ser de 4x2. Lo que no puede ser es la capa de
+  // 3x3 del cubo viejo, ni algo mayor que 8x8.
+  check('la capa trae bastantes celdas', celdasCapa() >= 8 && celdasCapa() <= 64, String(celdasCapa()));
   check('muestra el selector de capas', !doc.querySelector('.capas-caja').classList.contains('oculto'));
   check('ofrece los tres ejes', doc.querySelectorAll('.capas-caja .segmentos button').length === 3);
   const donde = () => doc.querySelector('.capas-caja .donde').textContent;
@@ -394,7 +404,7 @@ seccion('Interfaz: picross 3D');
   doc.querySelectorAll('.capas-caja .segmentos button')[1].click();
   await esperar(() => doc.querySelector('.nono.cubo .celda'), 10000);
   check('cambiar de eje vuelve a la capa 1', /^1 \/ \d+$/.test(donde()), donde());
-  check('y sigue siendo una rejilla plana', celdasCapa() >= 12, String(celdasCapa()));
+  check('y sigue siendo una rejilla plana', celdasCapa() >= 8 && celdasCapa() <= 64, String(celdasCapa()));
 
   // Romper un cubo lo quita de la vista isometrica.
   const cubosAntes = doc.querySelectorAll('svg.iso g').length;
@@ -492,7 +502,15 @@ seccion('Las figuras son dibujos, no manchas');
     }
     // Y la silueta tiene que cuadrar con el dibujo del que salio.
     if (p.idFigura) {
-      const fuente = JSON.parse(read('data/figuras.json')).cuadros.find((c) => c.id === p.idFigura);
+      // Los dibujos salen de tres bibliotecas: las figuras, los pixeles del
+      // nonograma y las laminas de Hormigas en silueta (id "gato-12").
+      const laminas = JSON.parse(read('data/laminas.json')).laminas.flatMap((l) =>
+        Object.entries(l.nono || {}).map(([lado, filas]) => ({ id: `${l.id}-${lado}`, filas })));
+      const fuente = [
+        ...JSON.parse(read('data/figuras.json')).cuadros,
+        ...JSON.parse(read('data/pixeles.json')).dibujos,
+        ...laminas,
+      ].find((c) => c.id === p.idFigura);
       check('la silueta cuadra con su dibujo (' + p.nombre + ')', !!fuente);
       if (fuente) {
         let pintados = 0;
@@ -503,6 +521,11 @@ seccion('Las figuras son dibujos, no manchas');
       }
       break;
     }
+  }
+  for (const n of [2, 3, 4]) {
+    const deLaminas = Nono.siluetas(n).filter((d) => /-\d+$/.test(d.id) && !/grande/.test(d.id));
+    check(`nivel ${n}: las laminas de Hormigas tambien salen, en silueta`, deLaminas.length >= 8,
+      String(deLaminas.length));
   }
   check('en medio salen dibujos con nombre', conNombre > 0, String(conNombre));
   check('y no siempre el mismo', vistos.size > 1 || conNombre < 2, String(vistos.size));

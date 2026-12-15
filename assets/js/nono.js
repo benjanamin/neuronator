@@ -89,7 +89,18 @@ var Nono = (function () {
     var a = (Datos.figuras && Datos.figuras.cuadros) || [];
     // Los dibujos hechos para el nonograma, mas grandes que los de Hormigas.
     var b = (Datos.pixeles && Datos.pixeles.dibujos) || [];
-    return a.concat(b);
+    // Y las laminas de Hormigas, en silueta: solo la figura, a 10, 12 y 14
+    // de lado (tools/build_laminas.py las saca asi). Cada lado es un dibujo
+    // distinto y cae en el nivel que le toca por su tamano.
+    var c = [];
+    var laminas = (Datos.laminas && Datos.laminas.laminas) || [];
+    for (var i = 0; i < laminas.length; i++) {
+      var nono = laminas[i].nono || {};
+      for (var lado in nono) {
+        c.push({ id: laminas[i].id + '-' + lado, nombre: laminas[i].nombre, filas: nono[lado] });
+      }
+    }
+    return a.concat(b, c);
   }
 
   /* Paleta de las letras de los dibujos. Es la misma de Hormigas y de las
