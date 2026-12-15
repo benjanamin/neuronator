@@ -296,26 +296,114 @@ var Hormigas3D = (function () {
 
     // ---------------------------------------------------------- hormigas ---
 
-    /* Una hormiga: abdomen, torso y cabeza. A este tamano no hace falta mas. */
-    var piel = new THREE.MeshLambertMaterial({ color: 0x1f1712 });
-    var geoAbdomen = new THREE.BoxGeometry(0.34, 0.36, 0.22);
-    var geoTorso = new THREE.BoxGeometry(0.2, 0.18, 0.18);
-    var geoCabeza = new THREE.BoxGeometry(0.26, 0.22, 0.2);
-    var geoCarga = new THREE.BoxGeometry(0.5, 0.5, 0.5);
-    function nuevaHormiga() {
+    /* Una hormiga vista desde arriba: abdomen, cintura, torso y cabeza
+       redondos, seis patas que se mueven al andar y dos antenas. El abdomen
+       lleva el color de su caja: asi se ve de que caja es cada hormiga.
+       La camara mira de frente, asi que la hormiga vive en el plano x-y y
+       "delante" es +y. */
+    var piel = new THREE.MeshPhongMaterial({ color: 0x2b1d16, shininess: 60, specular: 0x554433 });
+    var brillo = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+    var sombra = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 });
+    var pielColor = Hormigas.COLORES.map(function (c) {
+      return new THREE.MeshPhongMaterial({
+        color: new THREE.Color(c.css).multiplyScalar(0.85),
+        shininess: 50,
+        specular: 0x333333,
+      });
+    });
+    var geoBola = new THREE.SphereGeometry(1, 14, 10);
+    // Gruesas a proposito: a 13 px por casilla una pata fina no se ve.
+    var geoPata = new THREE.CylinderGeometry(0.038, 0.028, 1, 6);
+    var geoSombra = new THREE.CircleGeometry(1, 16);
+    var geoCarga = new THREE.BoxGeometry(0.3, 0.3, 0.3);
+
+    function bola(material, rx, ry, rz, x, y, z) {
+      var m = new THREE.Mesh(geoBola, material);
+      m.scale.set(rx, ry, rz);
+      m.position.set(x, y, z);
+      return m;
+    }
+
+    /* Un palito de A a B: el cilindro va a lo largo de y, asi que se pone en
+       el punto medio, se estira al largo y se gira hacia B. */
+    function segmento(ax, ay, bx, by) {
+      var m = new THREE.Mesh(geoPata, piel);
+      var dx = bx - ax;
+      var dy = by - ay;
+      m.scale.y = Math.sqrt(dx * dx + dy * dy);
+      m.position.set((ax + bx) / 2, (ay + by) / 2, 0.02);
+      m.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
+      return m;
+    }
+
+    /* Una pata: muslo hasta la rodilla y tibia hasta el pie. El grupo es la
+       articulacion en el torso, y es lo que se balancea al andar. "haciaY"
+       es +1 para la delantera, 0 para la del medio y -1 para la trasera. */
+    function pata(lado, y0, haciaY) {
+      var raiz = new THREE.Group();
+      raiz.position.set(0, y0, 0);
+      var rx = lado * 0.17;
+      var ry = 0.05 + haciaY * 0.06;
+      var px = lado * 0.26;
+      var py = haciaY * 0.2 - 0.02;
+      raiz.add(segmento(lado * 0.04, 0, rx, ry));
+      raiz.add(segmento(rx, ry, px, py));
+      return raiz;
+    }
+
+    function nuevaHormiga(color) {
       var g = new THREE.Group();
-      var abdomen = new THREE.Mesh(geoAbdomen, piel);
-      abdomen.position.y = -0.2;
-      var torso = new THREE.Mesh(geoTorso, piel);
-      var cabeza = new THREE.Mesh(geoCabeza, piel);
-      cabeza.position.y = 0.2;
-      g.add(abdomen);
-      g.add(torso);
-      g.add(cabeza);
+      var cuerpo = new THREE.Group();
+      g.add(cuerpo);
+
+      var sombraM = new THREE.Mesh(geoSombra, sombra);
+      sombraM.scale.set(0.2, 0.42, 1);
+      sombraM.position.set(0.04, -0.06, -0.2);
+      cuerpo.add(sombraM);
+
+      // Las patas van debajo del cuerpo: se anaden primero.
+      var patas = [];
+      [-1, 1].forEach(function (lado) {
+        [1, 0, -1].forEach(function (haciaY, k) {
+          var p = pata(lado, 0.06 + haciaY * 0.03, haciaY);
+          // Tripode: delantera y trasera de un lado van con la del medio del otro.
+          p.userData.fase = (k % 2 === 0 ? 0 : Math.PI) + (lado > 0 ? Math.PI : 0);
+          cuerpo.add(p);
+          patas.push(p);
+        });
+      });
+
+      // El abdomen lleva un borde oscuro: una bola algo mayor detras. Sin el,
+      // una hormiga de caja blanca se perdia sobre los cubos claros.
+      cuerpo.add(bola(piel, 0.165, 0.215, 0.1, 0, -0.2, 0)); // borde
+      cuerpo.add(bola(pielColor[color] || piel, 0.14, 0.19, 0.11, 0, -0.2, 0.05)); // abdomen
+      cuerpo.add(bola(piel, 0.04, 0.05, 0.04, 0, -0.03, 0.05)); // cintura
+      cuerpo.add(bola(piel, 0.085, 0.11, 0.07, 0, 0.06, 0.05)); // torso
+      cuerpo.add(bola(piel, 0.115, 0.1, 0.08, 0, 0.22, 0.05)); // cabeza
+      cuerpo.add(bola(brillo, 0.035, 0.05, 0.01, -0.05, -0.15, 0.17)); // reflejo
+      cuerpo.add(bola(brillo, 0.025, 0.02, 0.01, -0.03, 0.24, 0.14));
+
+      // Antenas: dos tramos, abiertas hacia delante.
+      [-1, 1].forEach(function (lado) {
+        cuerpo.add(segmento(lado * 0.04, 0.28, lado * 0.1, 0.4));
+        cuerpo.add(segmento(lado * 0.1, 0.4, lado * 0.17, 0.44));
+      });
+      g.userData.patas = patas;
+      g.userData.cuerpo = cuerpo;
       // Algo mas grandes que una casilla de verdad: si no, en el telefono
       // eran puntos y no se veia que van a buscar los cubos.
-      g.scale.set(1.35, 1.35, 1.35);
+      g.scale.set(1.6, 1.6, 1.6);
       return g;
+    }
+
+    /* El paso: las patas se balancean en tripode y el cuerpo se mece un poco. */
+    function andar(h, d) {
+      var t = d * 3.2;
+      var patas = h.userData.patas || [];
+      for (var k = 0; k < patas.length; k++) {
+        patas[k].rotation.z = Math.sin(t + patas[k].userData.fase) * 0.35;
+      }
+      if (h.userData.cuerpo) h.userData.cuerpo.rotation.z = Math.sin(t) * 0.05;
     }
 
     /* Manda una hormiga por cada cubo, en fila. alTerminar se llama cuando
@@ -349,7 +437,7 @@ var Hormigas3D = (function () {
       });
 
       rutas.forEach(function (r, orden) {
-        var h = nuevaHormiga();
+        var h = nuevaHormiga(color);
         h.position.copy(boca);
         h.visible = false;
         escena.add(h);
@@ -381,6 +469,7 @@ var Hormigas3D = (function () {
         a.d += dt * VELOCIDAD;
         if (a.d < 0) continue;
         a.grupo.visible = true;
+        andar(a.grupo, a.d);
         if (a.fase === 'ida') {
           situar(a.grupo, a.puntos, a.d);
           if (a.d >= a.largo) {
@@ -391,7 +480,7 @@ var Hormigas3D = (function () {
               cubos[a.indice] = null;
             }
             var mini = new THREE.Mesh(geoCarga, materiales[a.color] || materiales[0]);
-            mini.position.set(0, 0.42, 0.3);
+            mini.position.set(0, 0.36, 0.2);
             a.grupo.add(mini);
             a.fase = 'vuelta';
             a.puntos = a.puntos.slice().reverse();
@@ -479,6 +568,12 @@ var Hormigas3D = (function () {
           m.dispose();
         });
         materialLejos.forEach(function (m) {
+          m.dispose();
+        });
+        pielColor.forEach(function (m) {
+          m.dispose();
+        });
+        [piel, brillo, sombra, geoBola, geoPata, geoSombra, geoCarga].forEach(function (m) {
           m.dispose();
         });
         renderizador.dispose();

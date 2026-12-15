@@ -628,3 +628,85 @@
 .nono.a-color .celda.marcada::after {
   display: none;
 }
+
+/* ------------------------------------------- tableros grandes: la vista --- */
+
+/* La rejilla va dentro de una vista que se desplaza. Las pistas se quedan
+   fijas arriba y a la izquierda, asi que con 25 columnas de cerca siempre se
+   ve que pista toca. El navegador no desplaza con el dedo: un dedo pinta y
+   dos dedos acercan y mueven (nono-ui.js). */
+.nono-marco {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+}
+
+.nono-vista {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  touch-action: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* margin auto centra cuando cabe, y cuando no cabe se queda en 0 y no
+   corta el principio, que es lo que haria justify-content: center. */
+.nono-vista > .nono {
+  margin: auto;
+  flex: none;
+}
+
+.nono-vista .pista.columna,
+.nono-vista .esquina {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.nono-vista .pista.fila,
+.nono-vista .esquina {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+
+.nono-vista .esquina {
+  z-index: 3;
+}
+
+/* Fijas, las pistas tapan celdas al desplazar: llevan sombra para que se
+   note el borde. */
+.nono-vista:not(.entera) .pista.columna {
+  box-shadow: inset -1px -1px 0 0 var(--line), 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.nono-vista:not(.entera) .pista.fila {
+  box-shadow: inset -1px -1px 0 0 var(--line), 2px 0 4px rgba(0, 0, 0, 0.35);
+}
+
+.nono-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 4;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--line-fuerte);
+  background: var(--bg-alto);
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+.nono-zoom[hidden] {
+  display: none;
+}

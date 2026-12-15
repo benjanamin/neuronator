@@ -127,6 +127,40 @@ seccion('Alcance');
   check('un cuadro vacio no tiene nada al alcance', Hormigas.alcanzables(vacio, 3, 3).length === 0);
 }
 
+seccion('Se come primero lo que esta cerca del hormiguero');
+{
+  /* El hormiguero esta debajo, en el centro. Antes los cubos al alcance se
+     ordenaban por indice, y una caja se llevaba primero lo de arriba a la
+     izquierda aunque tuviera cubos al lado del hormiguero. */
+  const ancho = 9;
+  const alto = 9;
+  const t = new Int8Array(ancho * alto).fill(0);
+  const acc = Hormigas.alcanzables(t, ancho, alto);
+  const centroAbajo = (alto - 1) * ancho + 4;
+  check('el primero es el de abajo en el centro', acc[0] === centroAbajo, String(acc[0]));
+  const esquinaArriba = 0;
+  check('la esquina de arriba a la izquierda va de las ultimas',
+    acc.indexOf(esquinaArriba) > acc.length * 0.7, `${acc.indexOf(esquinaArriba)} de ${acc.length}`);
+
+  // Y al servir una caja, se lleva primero lo de abajo.
+  const est = Hormigas.crear('facil', 'cerca', 20000);
+  const copia = Hormigas.copiar(est);
+  const caja = Hormigas.aMano(copia).find((c) => c.tipo === 'normal');
+  const antes = Int8Array.from(copia.tablero);
+  Hormigas.abrir(copia, caja.id);
+  let filaMedia = 0;
+  let comidos = 0;
+  for (let i = 0; i < antes.length; i++) {
+    if (antes[i] !== VACIO && copia.tablero[i] === VACIO) {
+      filaMedia += Math.floor(i / copia.ancho);
+      comidos++;
+    }
+  }
+  filaMedia /= Math.max(1, comidos);
+  check('la primera caja come en la mitad de abajo del cuadro', filaMedia >= copia.alto / 2,
+    `fila media ${filaMedia.toFixed(1)} de ${copia.alto}`);
+}
+
 seccion('Garantia: el testigo siempre gana');
 {
   for (const nivel of NIVELES) {
@@ -196,17 +230,23 @@ seccion('Reglas de las cajas');
   const doble = est.cajas.find((c) => c.tipo === 'doble');
   check('hay alguna caja doble', !!doble);
   if (doble) {
-    const copia = Hormigas.copiar(est);
-    // Se llenan ranuras hasta dejar solo una libre.
-    let abiertas = 0;
-    for (const c of copia.cajas) {
-      if (Hormigas.ranurasLibres(copia) <= 1) break;
-      if (c.tipo === 'normal' && !c.tomada && !c.lista && c.congelada === 0) {
-        if (!Hormigas.abrir(copia, c.id)) abiertas++;
+    /* Se llenan ranuras hasta dejar solo una libre, y se busca una doble que
+       este a mano: si no, abrir la rechaza por eso y no por las ranuras.
+       Que haya una a mano depende de la lamina que toque, asi que se prueban
+       unas cuantas semillas. */
+    let copia = null;
+    let aMano = null;
+    for (let s = 0; s < 12 && !aMano; s++) {
+      copia = Hormigas.copiar(s === 0 ? est : Hormigas.crear('experto', 'reglas' + s, 20000));
+      for (const c of copia.cajas) {
+        if (Hormigas.ranurasLibres(copia) <= 1) break;
+        if (c.tipo === 'normal' && !c.tomada && !c.lista && c.congelada === 0) Hormigas.abrir(copia, c.id);
       }
+      if (Hormigas.ranurasLibres(copia) !== 1) continue;
+      aMano = Hormigas.aMano(copia).find((c) => c.tipo === 'doble' && c.congelada <= copia.completadas);
     }
-    if (Hormigas.ranurasLibres(copia) === 1 && !copia.cajas[doble.id].lista) {
-      const motivo = Hormigas.abrir(copia, doble.id);
+    if (aMano) {
+      const motivo = Hormigas.abrir(copia, aMano.id);
       check('una doble con una sola ranura libre se rechaza', !!motivo && /dos ranuras/.test(motivo), String(motivo));
     } else {
       check('una doble con una sola ranura libre se rechaza', true, '(no se pudo montar el caso)');

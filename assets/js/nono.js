@@ -21,7 +21,10 @@ var Nono = (function () {
 
   // Tamano por nivel. Aqui la dificultad la marcan el tamano y si basta con
   // la tecnica mas simple, no una escalera de tecnicas como en sudoku.
-  var TAMANOS_2D = { 1: 5, 2: 8, 3: 10, 4: 12 };
+  // Son los tamanos de las apps de nonogramas: 10, 15, 20 y 25. Antes el
+  // tope era 13 porque la rejilla tenia que caber entera en la pantalla;
+  // ahora se acerca y se desplaza (nono-ui.js), asi que el tope es el dedo.
+  var TAMANOS_2D = { 1: 10, 2: 15, 3: 20, 4: 25 };
 
   /* En 3D no se juega en un cubo, se juega en una CAJA.
 
@@ -115,10 +118,10 @@ var Nono = (function () {
      recortado. Antes el dibujo se centraba en una rejilla fija mas grande y
      sobraban filas y columnas enteras en 0. */
   var RANGO_2D = {
-    1: { min: 4, max: 6 },
-    2: { min: 7, max: 8 },
-    3: { min: 9, max: 10 },
-    4: { min: 11, max: 13 },
+    1: { min: 7, max: 10 },
+    2: { min: 12, max: 15 },
+    3: { min: 16, max: 20 },
+    4: { min: 21, max: 25 },
   };
 
   // ------------------------------------------------------- dibujos reales ---
@@ -553,6 +556,56 @@ var Nono = (function () {
     return r;
   }
 
+  // ------------------------------------------------------ pistas ocultas ---
+
+  /* Picross 3D no ensena todas las pistas. En el original muchas caras van
+     en blanco, y cuantas se ven depende de la dificultad. Con todas a la
+     vista el bloque se llenaba de ceros: un relieve de 8x8x3 traia 28 ceros
+     de 112 pistas, y un cero se resuelve sin pensar (se rompe la linea
+     entera).
+
+     Se tapan pistas de una en una, ceros primero, y cada tapa se queda solo
+     si el puzzle se sigue resolviendo igual que antes: con logica si antes
+     bastaba la logica, o con solucion unica si ya hacia falta suponer. Asi la
+     garantia no cambia: la tapa nunca rompe el puzzle, se comprueba.
+
+     Devuelve cuantas se taparon. Las tapadas salen de def.pistas: una linea
+     sin pista se pinta con la cara en blanco (nono-bloque.js). */
+  var TAPAR_3D = { 1: 0.3, 2: 0.45, 3: 0.55, 4: 0.65 };
+
+  function ocultarPistas(def, dadas, objetivo, necesitaSuponer, rng) {
+    var tope = Math.floor(def.pistas.length * (TAPAR_3D[objetivo] || 0.45));
+    // Orden: ceros, luego las de un trozo, y al final las de circulo o
+    // cuadrado, que son las que dan juego.
+    var ceros = [];
+    var unTrozo = [];
+    var partidas = [];
+    for (var i = 0; i < def.pistas.length; i++) {
+      var pi = def.pistas[i];
+      (pi.n === 0 ? ceros : pi.grupos >= 2 ? partidas : unTrozo).push(pi);
+    }
+    rng.mezclar(ceros);
+    rng.mezclar(unTrozo);
+    rng.mezclar(partidas);
+    var orden = ceros.concat(unTrozo, partidas);
+    var quedanPartidas = partidas.length;
+    var ocultas = 0;
+    for (var k = 0; k < orden.length && ocultas < tope; k++) {
+      // La ultima pista con circulo o cuadrado no se tapa nunca.
+      if (orden[k].grupos >= 2 && orden[k].n > 0 && quedanPartidas <= 1) continue;
+      var cual = def.pistas.indexOf(orden[k]);
+      def.pistas.splice(cual, 1);
+      var sigue = necesitaSuponer
+        ? Motor.contar(def, dadas, 2) === 1
+        : Motor.resolverLogico(def, dadas, 3).resuelto;
+      if (sigue) {
+        ocultas++;
+        if (orden[k].grupos >= 2 && orden[k].n > 0) quedanPartidas--;
+      } else def.pistas.splice(cual, 0, orden[k]);
+    }
+    return ocultas;
+  }
+
   // ---------------------------------------------------------- generacion ---
 
   /* Menos celdas destapadas es mejor siempre. Despues, que el nivel encaje:
@@ -596,8 +649,12 @@ var Nono = (function () {
     // terminar aparezca algo con su color. El ruido queda de reserva.
     var deBiblioteca = dibujos.length > 0 && rng.real() < (dims === 2 ? 0.92 : 0.5);
 
+    var inicio = Date.now();
     for (var intento = 0; intento < maxIntentos; intento++) {
       if (mejor && limite && limite.vencido()) break;
+      // Con 25x25 cada intento cuesta hasta medio segundo. Si ya hay uno
+      // bueno, no se sigue buscando el perfecto con el jugador esperando.
+      if (mejor && mejor.reveladas === 0 && dims === 2 && Date.now() - inicio > 2500) break;
       var sub = rng.rama('n' + intento);
       var figura;
       var nombre = null;
@@ -672,6 +729,7 @@ var Nono = (function () {
         dims: dims,
         nombre: nombre,
         idFigura: idFigura,
+        ocultas: 0,
       };
 
       var puntos = puntua(cand, objetivo);
@@ -679,10 +737,15 @@ var Nono = (function () {
         mejorPuntos = puntos;
         mejor = cand;
       }
-      if (puntos === 0) return mejor;
-      // Un dibujo de 11 a 13 ya es experto por tamano. Si ademas se exige
+      if (puntos === 0) break;
+      // Un dibujo de 21 a 25 ya es experto por tamano. Si ademas se exige
       // que haga falta suponer, salen siempre los mismos tres dibujos.
-      if (deBiblioteca && cand.reveladas === 0) return mejor;
+      if (deBiblioteca && cand.reveladas === 0) break;
+    }
+    // En 3D sobran pistas, sobre todo ceros: se tapan las que no hacen falta.
+    // Solo en el elegido: taparlas en cada candidato costaba segundos.
+    if (mejor && dims === 3) {
+      mejor.ocultas = ocultarPistas(mejor.def, mejor.dadas, objetivo, mejor.necesitaSuponer, rng.rama('tapa'));
     }
     return mejor;
   }
@@ -729,6 +792,8 @@ var Nono = (function () {
     tieneForma: tieneForma,
     comoCaja: comoCaja,
     celdasDe: celdasDe,
+    ocultarPistas: ocultarPistas,
+    TAPAR_3D: TAPAR_3D,
     cajaAzar: cajaAzar,
     TAMANOS_2D: TAMANOS_2D,
     RANGO_2D: RANGO_2D,

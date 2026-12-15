@@ -4,7 +4,9 @@
    no del gusto:
      1. Todo lo que se toca vive en el tercio inferior, al alcance del pulgar.
      2. Ningun objetivo tactil baja de 48 px.
-     3. Cero animacion de adorno y cero presion de tiempo por defecto. */
+     3. Cero presion de tiempo por defecto, y movimiento solo donde explica
+        algo: de donde viene una pantalla, de donde sale una hoja. Corto, y
+        nada si el sistema pide calma. */
 
 :root {
   --bg: #0f1218;
@@ -83,6 +85,98 @@ body {
 
 a {
   color: var(--accent);
+}
+
+/* ---------------------------------------------------------- transiciones --- */
+
+/* Entre pantallas. Cada pantalla es un HTML, y sin esto cambiar de pantalla
+   era un corte en seco. El sentido lo pone assets/js/transicion.js: un juego
+   entra por la derecha y al volver el catalogo entra por la izquierda. Entre
+   Hoy, Juegos y Progreso hay fundido y la barra de abajo se queda quieta. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.26s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  html:active-view-transition-type(adelante)::view-transition-old(root) {
+    animation-name: vt-fuera-izq;
+  }
+  html:active-view-transition-type(adelante)::view-transition-new(root) {
+    animation-name: vt-dentro-der;
+  }
+  html:active-view-transition-type(atras)::view-transition-old(root) {
+    animation-name: vt-fuera-der;
+  }
+  html:active-view-transition-type(atras)::view-transition-new(root) {
+    animation-name: vt-dentro-izq;
+  }
+
+  .nav-inferior {
+    view-transition-name: nav-inferior;
+  }
+}
+
+@keyframes vt-fuera-izq {
+  to {
+    opacity: 0;
+    transform: translateX(-8%);
+  }
+}
+@keyframes vt-dentro-der {
+  from {
+    opacity: 0;
+    transform: translateX(14%);
+  }
+}
+@keyframes vt-fuera-der {
+  to {
+    opacity: 0;
+    transform: translateX(8%);
+  }
+}
+@keyframes vt-dentro-izq {
+  from {
+    opacity: 0;
+    transform: translateX(-14%);
+  }
+}
+
+/* Sin transiciones del navegador, un fundido a mano. Solo opacidad: un
+   transform en body romperia los elementos fijos mientras dura. */
+html.entra body {
+  animation: fundido-entra 0.22s ease-out both;
+}
+html.sale body {
+  opacity: 0;
+  transition: opacity 0.14s ease-in;
+}
+@keyframes fundido-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+/* El tablero de una partida nueva aparece, no salta. Solo opacidad y un
+   desplazamiento: escalar cambiaria lo que miden las rejillas al encajar. */
+.zona-rejilla > .rejilla,
+.nono-zona > .nono-marco,
+.nono-zona > .lado-a-lado,
+.bloque3d,
+.zona3d,
+.cuadro-zona > .con-hormiguero {
+  animation: aparece 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes aparece {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 h1,
@@ -242,8 +336,13 @@ h3 {
   min-height: var(--tap);
 }
 
+.tarjeta {
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
 .tarjeta:active {
   background: var(--bg-alto);
+  transform: scale(0.98);
 }
 
 .tarjeta h3 {
@@ -288,8 +387,15 @@ h3 {
   user-select: none;
 }
 
-.boton:active {
+.boton {
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+/* Al pulsar, el boton se hunde un poco: confirma el toque sin esperar. */
+.boton:active:not([disabled]) {
   background: var(--bg-alto);
+  transform: scale(0.96);
 }
 
 .boton[disabled] {
@@ -412,6 +518,51 @@ h3 {
   align-items: flex-end;
   justify-content: center;
   background: rgba(0, 0, 0, 0.55);
+}
+
+/* La hoja sube desde abajo y el velo se oscurece. Al cerrar, core.js quita
+   la hoja de verdad al momento y deja una copia (.panel-sale) que baja. */
+.panel {
+  animation: velo-entra 0.2s ease-out both;
+}
+.panel > .panel-caja {
+  animation: hoja-entra 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.panel-sale {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  animation: velo-sale 0.2s ease-in both;
+}
+.panel-sale > .panel-caja {
+  animation: hoja-sale 0.2s ease-in both;
+}
+
+@keyframes velo-entra {
+  from {
+    background: rgba(0, 0, 0, 0);
+  }
+}
+@keyframes velo-sale {
+  to {
+    background: rgba(0, 0, 0, 0);
+  }
+}
+@keyframes hoja-entra {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes hoja-sale {
+  to {
+    transform: translateY(100%);
+  }
 }
 
 .panel-caja {

@@ -167,6 +167,47 @@ seccion('Garantia de generacion');
   }
 }
 
+seccion('Tamanos del nonograma');
+{
+  // Los de las apps de nonogramas: hasta 10, 15, 20 y 25 por nivel.
+  const topes = { facil: 10, medio: 15, dificil: 20, experto: 25 };
+  const suelos = { facil: 5, medio: 11, dificil: 14, experto: 17 };
+  for (const nivel of Object.keys(topes)) {
+    let fuera = '';
+    for (let i = 0; i < 4; i++) {
+      const p = Nono.crear('nonograma', nivel, 'tam' + nivel + i, 20000);
+      const mayor = Math.max(p.ancho, p.alto);
+      if (mayor > topes[nivel] || mayor < suelos[nivel]) fuera = `${p.ancho}x${p.alto}`;
+    }
+    check(`${nivel}: el lado mayor va de ${suelos[nivel]} a ${topes[nivel]}`, !fuera, fuera);
+  }
+}
+
+seccion('Picross 3D: pistas tapadas');
+{
+  /* Como en el original, no se ensenan todas las pistas. Con todas a la
+     vista el bloque se llenaba de ceros, que se resuelven sin pensar. */
+  let cerosAntes = 0;
+  let cerosAhora = 0;
+  let sinTapar = 0;
+  let rotos = 0;
+  for (let i = 0; i < 8; i++) {
+    const p = Nono.crear('picross3d', i % 2 ? 'experto' : 'medio', 'tapa' + i, 20000);
+    if (!p.ocultas) sinTapar++;
+    cerosAhora += p.def.pistas.filter((q) => q.n === 0).length;
+    // Las de antes salen de la figura: todas las lineas de la caja.
+    const todas = Nono.montar(p.solucion, Nono.lineasDe3D(p.caja), 3, p.caja);
+    cerosAntes += todas.pistas.filter((q) => q.n === 0).length;
+    // Lo que queda a la vista sigue bastando para resolverlo.
+    const r = Motor.resolverLogico(p.def, p.dadas, 3);
+    if (!r.resuelto && !p.necesitaSuponer) rotos++;
+    if (Motor.contar(p.def, p.dadas, 2) !== 1) rotos++;
+  }
+  check('todos tapan alguna pista', sinTapar === 0, String(sinTapar));
+  check('quedan menos de la mitad de los ceros', cerosAhora * 2 < cerosAntes, `${cerosAhora} de ${cerosAntes}`);
+  check('con las pistas que quedan sigue habiendo una sola solucion, sin adivinar', rotos === 0, String(rotos));
+}
+
 seccion('Con el reloj en contra');
 {
   let malos = 0;
@@ -214,7 +255,9 @@ seccion('Infinitas y repetibles');
   const chicas = new Set();
   let chicasGeneradas = 0;
   let chicasRepes = 0;
-  for (let i = 0; i < 30; i++) {
+  // Nueve de cada diez son dibujos: hacen falta bastantes vueltas para ver
+  // generadas. Con 30 salia ninguna una vez de cada doce.
+  for (let i = 0; i < 80; i++) {
     const p = Nono.crear('nonograma', 'facil', Rng.semillaAleatoria() + ':f' + i, 20000);
     if (p.nombre) continue;
     chicasGeneradas++;
@@ -295,8 +338,8 @@ seccion('Interfaz: nonograma 2D');
   await esperar(() => doc.querySelector('.nono .celda'), 40000);
 
   check('pinta la rejilla', !!doc.querySelector('.nono'));
-  /* La rejilla ya no es siempre de 5x5: cada dibujo se recorta a su caja, y
-     en facil mide de 4 a 6 por lado, a veces rectangular. Se sacan ancho y
+  /* La rejilla ya no es siempre cuadrada: cada dibujo se recorta a su caja,
+     y en facil mide de 7 a 10 por lado, a veces rectangular. Se sacan ancho y
      alto de lo que hay en pantalla: celdas = ancho x alto, y una caja de
      pista por fila y otra por columna, asi que pistas = ancho + alto. */
   const nCeldas = doc.querySelectorAll('.nono .celda').length;
@@ -305,7 +348,7 @@ seccion('Interfaz: nonograma 2D');
   const lados = [(nPistas + raiz) / 2, (nPistas - raiz) / 2];
   check('las celdas forman un rectangulo con una pista por linea',
     lados.every((l) => Number.isInteger(l)), `${nCeldas} celdas, ${nPistas} pistas`);
-  check('en facil mide de 3 a 6 por lado', lados.every((l) => l >= 3 && l <= 6), lados.join('x'));
+  check('en facil mide de 5 a 10 por lado', lados.every((l) => l >= 5 && l <= 10), lados.join('x'));
   check('ofrece los dos modos', doc.querySelectorAll('.modo-pintar button').length === 2);
   check('el modo llenar viene activo',
     doc.querySelectorAll('.modo-pintar button')[0].getAttribute('aria-pressed') === 'true');
@@ -387,8 +430,12 @@ seccion('Interfaz: picross 3D');
   check('hay vista isometrica', !!doc.querySelector('svg.iso'));
   check('la isometrica dibuja cubos', doc.querySelectorAll('svg.iso g').length > 0,
     String(doc.querySelectorAll('svg.iso g').length));
-  check('cada celda lleva su numero de fondo',
-    [...doc.querySelectorAll('.nono .celda .numero')].every((n) => /^\d+$/.test(n.textContent)));
+  // Una linea con la pista tapada lleva la cara en blanco, como en el
+  // original. Las demas llevan su numero.
+  const numeros = [...doc.querySelectorAll('.nono .celda .numero')].map((n) => n.textContent);
+  check('cada celda lleva su numero de fondo, o nada si esa pista va tapada',
+    numeros.every((t) => t === '' || /^\d+$/.test(t)) && numeros.some((t) => t !== ''),
+    numeros.join(','));
   check('el modo romper viene primero',
     doc.querySelectorAll('.modo-pintar button')[0].textContent.includes('Romper'));
 

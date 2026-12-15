@@ -261,6 +261,7 @@ var NonoUI = (function () {
       est.corte = { eje: 'y', capas: 0 };
       est.resaltadas = [];
       est.fallos = 0;
+      est.zoom = null; // cada puzzle empieza con su zoom por defecto
       est.enBloque = p.dims === 3 && !!window.NonoBloque && NonoBloque.hayWebGL();
       // En picross 3D el verbo principal es romper: se empieza en ese modo.
       // En el nonograma 2D es llenar.
@@ -641,7 +642,20 @@ var NonoUI = (function () {
           ])
         );
       } else {
-        refs.zona.appendChild(rej);
+        /* Con 20 o 25 columnas la rejilla entera no cabe en un telefono con
+           celdas que se puedan tocar. Va dentro de una vista que se desplaza,
+           con las pistas fijas arriba y a la izquierda, como en las apps de
+           nonogramas grandes. Un dedo pinta; dos dedos acercan y mueven. */
+        refs.vista = Neuro.el('div', { clase: 'nono-vista' }, [rej]);
+        refs.btnZoom = Neuro.el('button', {
+          clase: 'nono-zoom',
+          type: 'button',
+          onclick: function () {
+            alternarZoom();
+          },
+        });
+        conectarZoom(refs.vista);
+        refs.zona.appendChild(Neuro.el('div', { clase: 'nono-marco' }, [refs.vista, refs.btnZoom]));
       }
       ajustar();
     }
@@ -851,6 +865,7 @@ var NonoUI = (function () {
           else anchoUtil -= r.width + 12;
         }
       }
+      if (est.p && est.p.dims === 2 && refs.vista) return ajustarVista();
       var celda = Math.floor(
         Math.min((anchoUtil - 8) / refs.columnasTotales, (altoUtil - 8) / refs.filasTotales)
       );
@@ -860,6 +875,175 @@ var NonoUI = (function () {
       celda = Math.max(22, Math.min(celda, 34));
       refs.rejilla.style.setProperty('--celda', celda + 'px');
       if (refs.solido) refs.solido.medir();
+    }
+
+    // ------------------------------------------------------------- zoom ---
+
+    var CELDA_MAX = 44;
+    var CELDA_CERCA = 26; // lo que se toca bien con el dedo
+
+    /* La celda que hace caber la rejilla entera en la vista. */
+    function celdaQueCabe() {
+      var v = refs.vista;
+      var ancho = (v.clientWidth || 320) - 6;
+      var alto = (v.clientHeight || 320) - 6;
+      return Math.floor(Math.min(ancho / refs.columnasTotales, alto / refs.filasTotales));
+    }
+
+    /* Sin zoom elegido: si cabe con celdas que se tocan bien, se ve entera.
+       Si no, se empieza de cerca y se desplaza. */
+    function ajustarVista() {
+      var cabe = celdaQueCabe();
+      var celda = est.zoom ? est.zoom : cabe >= 22 ? Math.min(cabe, 34) : CELDA_CERCA;
+      celda = Math.max(Math.min(cabe, 22), Math.min(celda, CELDA_MAX));
+      ponerCelda(celda);
+    }
+
+    function ponerCelda(celda) {
+      refs.celda = celda;
+      refs.rejilla.style.setProperty('--celda', celda + 'px');
+      var cabe = celdaQueCabe();
+      var todo = celda <= cabe;
+      refs.vista.classList.toggle('entera', todo);
+      if (refs.btnZoom) {
+        // Si cabe entera con celdas buenas, el boton sobra.
+        refs.btnZoom.hidden = cabe >= CELDA_CERCA;
+        refs.btnZoom.innerHTML = todo ? icono(ICONO_LUPA_MAS) : icono(ICONO_VER_TODO);
+        refs.btnZoom.setAttribute('aria-label', todo ? 'Acercar' : 'Ver todo');
+        refs.btnZoom.title = todo ? 'Acercar' : 'Ver todo';
+      }
+    }
+
+    var ICONO_LUPA_MAS = '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/>';
+    var ICONO_VER_TODO = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
+
+    /* Cambia el zoom dejando quieto el punto de la rejilla que esta en
+       (px, py) de la vista. Sin punto, se usa el centro. */
+    function zoomA(celda, px, py) {
+      var v = refs.vista;
+      var antes = refs.celda || celda;
+      var cabe = celdaQueCabe();
+      celda = Math.max(Math.min(cabe, 22), Math.min(CELDA_MAX, celda));
+      if (px === undefined) {
+        px = v.clientWidth / 2;
+        py = v.clientHeight / 2;
+      }
+      var cx = v.scrollLeft + px;
+      var cy = v.scrollTop + py;
+      est.zoom = celda;
+      ponerCelda(celda);
+      var k = celda / antes;
+      v.scrollLeft = cx * k - px;
+      v.scrollTop = cy * k - py;
+    }
+
+    function alternarZoom() {
+      var cabe = celdaQueCabe();
+      if (refs.celda > cabe) zoomA(cabe);
+      else zoomA(Math.max(CELDA_CERCA, refs.celda + 1));
+    }
+
+    /* Dos dedos: pellizcar acerca o aleja, y mover los dos desplaza. Si el
+       segundo dedo llega justo despues del primero, lo que pinto el primero
+       se deshace: el gesto era un pellizco, no un trazo. Con raton, la rueda
+       desplaza y con Ctrl acerca. */
+    function conectarZoom(v) {
+      var toques = Object.create(null);
+      var pinza = null;
+
+      function dos() {
+        var ids = Object.keys(toques);
+        if (ids.length < 2) return null;
+        var a = toques[ids[0]];
+        var b = toques[ids[1]];
+        var caja = v.getBoundingClientRect();
+        return {
+          d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+          x: (a.x + b.x) / 2 - caja.left,
+          y: (a.y + b.y) / 2 - caja.top,
+        };
+      }
+
+      v.addEventListener(
+        'pointerdown',
+        function (ev) {
+          if (ev.pointerType === 'mouse') return;
+          // El primer dedo de un gesto nuevo: se olvidan los de antes. Un dedo
+          // que se solto fuera de la vista no avisa, y se quedaba contado.
+          if (ev.isPrimary) {
+            toques = Object.create(null);
+            pinza = null;
+          }
+          toques[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+          if (Object.keys(toques).length < 2) return;
+          ev.stopPropagation(); // el segundo dedo no pinta
+          ev.preventDefault();
+          if (est.arrastrando && est.trazo && Date.now() - est.trazo.t < 450) {
+            var hubo = false;
+            while (est.pila.length > est.trazo.pila) {
+              var paso = est.pila.pop();
+              est.celdas[paso.i] = paso.antes;
+              hubo = true;
+            }
+            if (hubo) {
+              pintar();
+              guardar();
+            }
+          }
+          est.arrastrando = false;
+          var m = dos();
+          pinza = {
+            d0: m.d,
+            celda0: refs.celda,
+            sl: v.scrollLeft + m.x,
+            st: v.scrollTop + m.y,
+          };
+        },
+        true
+      );
+
+      v.addEventListener(
+        'pointermove',
+        function (ev) {
+          if (!toques[ev.pointerId]) return;
+          toques[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+          if (!pinza) return;
+          ev.stopPropagation();
+          ev.preventDefault();
+          var m = dos();
+          if (!m) return;
+          var cabe = celdaQueCabe();
+          var celda = Math.round(
+            Math.max(Math.min(cabe, 22), Math.min(CELDA_MAX, (pinza.celda0 * m.d) / pinza.d0))
+          );
+          if (celda !== refs.celda) {
+            est.zoom = celda;
+            ponerCelda(celda);
+          }
+          var k = celda / pinza.celda0;
+          v.scrollLeft = pinza.sl * k - m.x;
+          v.scrollTop = pinza.st * k - m.y;
+        },
+        true
+      );
+
+      function fuera(ev) {
+        delete toques[ev.pointerId];
+        if (Object.keys(toques).length < 2) pinza = null;
+      }
+      v.addEventListener('pointerup', fuera, true);
+      v.addEventListener('pointercancel', fuera, true);
+
+      v.addEventListener(
+        'wheel',
+        function (ev) {
+          if (!ev.ctrlKey) return;
+          ev.preventDefault();
+          var caja = v.getBoundingClientRect();
+          zoomA(refs.celda * (ev.deltaY < 0 ? 1.12 : 0.89), ev.clientX - caja.left, ev.clientY - caja.top);
+        },
+        { passive: false }
+      );
     }
 
     function cajaPista(pista, clase) {
@@ -901,6 +1085,7 @@ var NonoUI = (function () {
         var i = Number(b.getAttribute('data-i'));
         est.valorArrastre = siguienteValor(i);
         est.arrastrando = true;
+        est.trazo = { pila: est.pila.length, t: Date.now() };
         aplicar(i, est.valorArrastre);
       });
 
@@ -1408,6 +1593,8 @@ var NonoUI = (function () {
       for (var i = 0; i < est.def.total; i++) est.celdas[i] = est.p.solucion[i];
       est.malas = [];
       pintar();
+      // Y entera: un dibujo de 25x25 visto de cerca no se reconoce.
+      if (est.p.dims === 2 && refs.vista && refs.celda) zoomA(celdaQueCabe());
 
       var cifras = Neuro.el('div', { clase: 'cifras' }, [
         Neuro.el('div', {}, [

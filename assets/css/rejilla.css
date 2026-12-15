@@ -165,6 +165,13 @@
   color: var(--fg);
 }
 
+/* Killer y KenKen: la celda de arriba a la izquierda de cada jaula lleva su
+   etiqueta ("10x", "6+"). Las notas empiezan debajo, para que no se pisen. */
+.celda.con-etiqueta .notas {
+  top: 30%;
+  font-size: calc(var(--celda) * 0.2);
+}
+
 /* ------------------------------------------------------------ kakuro --- */
 
 /* Lo que se juega son losetas claras. Las celdas muertas desaparecen en el

@@ -278,6 +278,14 @@ var Neuro = (function () {
 
   // -------------------------------------------------------------- panel ---
 
+  function calmaPedida() {
+    try {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {
+      return true;
+    }
+  }
+
   /* Hoja inferior. Se abre desde abajo porque es donde llega el pulgar. */
   function panel(opciones) {
     var caja = el('div', { clase: 'panel-caja', role: 'dialog', 'aria-modal': 'true' });
@@ -288,8 +296,22 @@ var Neuro = (function () {
     var fondo = el('div', { clase: 'panel' }, [caja]);
 
     function cerrar() {
-      if (fondo.parentNode) fondo.parentNode.removeChild(fondo);
+      var padre = fondo.parentNode;
       document.removeEventListener('keydown', alTeclado);
+      if (!padre) return;
+      /* La hoja de verdad se quita ya: el juego sigue sin esperar a ninguna
+         animacion. En su sitio queda una copia muda que baja y se va. */
+      if (!calmaPedida()) {
+        var copia = fondo.cloneNode(true);
+        copia.className = 'panel-sale';
+        copia.setAttribute('aria-hidden', 'true');
+        copia.removeAttribute('role');
+        padre.insertBefore(copia, fondo);
+        setTimeout(function () {
+          if (copia.parentNode) copia.parentNode.removeChild(copia);
+        }, 220);
+      }
+      padre.removeChild(fondo);
     }
     function alTeclado(ev) {
       if (ev.key === 'Escape') cerrar();

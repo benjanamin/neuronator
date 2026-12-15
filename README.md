@@ -186,7 +186,12 @@ No son de gusto. Salen de como funciona la atencion.
 - **Sin presion de tiempo por defecto.** El reloj se puede ocultar. La prisa
   sube la carga mental.
 - **Sin rachas culposas.** Perder un dia no borra nada ni muestra alarmas.
-- **Cero animacion de adorno**, y se respeta `prefers-reduced-motion`.
+- **Movimiento solo donde explica algo**, corto, y nada si el sistema pide
+  `prefers-reduced-motion`. Al entrar en un juego, la pantalla llega por la
+  derecha; al volver, el catalogo llega por la izquierda. Las hojas suben
+  desde abajo y bajan al cerrar. Un tablero nuevo aparece con un fundido.
+  Lo hace el navegador (`@view-transition`) donde sabe; donde no, un fundido
+  a mano (`assets/js/transicion.js`).
 - **La pista nombra la tecnica** en vez de regalar el numero. Solo lo revela
   si insistes.
 
@@ -261,10 +266,13 @@ de 22 px. (Esto vale para la capa plana, que hoy es el respaldo sin WebGL.) Si n
 del original. Un relieve extruido se reconoce de frente pero al girarlo sigue
 siendo un dibujo con grosor; estos tienen forma por los tres lados.
 
-En el nonograma los tableros son mas pequenos de lo habitual (hasta 13x13). No
-es por el motor: en una pantalla de 360 px no caben quince columnas mas el
-margen de pistas con celdas que se puedan tocar con el dedo, salian de 19 px.
-La dificultad la pone la logica, no el numero de casillas.
+En el nonograma los tableros son los de las apps del genero: hasta 10, 15, 20
+y 25 por lado segun el nivel. Antes el tope era 13, porque la rejilla tenia que
+caber entera en una pantalla de 360 px y con quince columnas las celdas salian
+de 19 px. Ahora no tiene que caber: la rejilla va en una vista que se
+desplaza, con las pistas fijas arriba y a la izquierda. Un dedo pinta, dos
+dedos acercan y mueven, y un boton alterna entre ver todo y acercar. Si el
+tablero cabe con celdas de 26 px o mas, el boton no aparece.
 
 En KenKen, Kakuro y Binairo la dificultad la marcan el tamano de la rejilla y
 la estructura, no esa escalera: la app lo dice asi en vez de fingir lo
@@ -308,6 +316,19 @@ las pistas se calculan DE esa figura (asi que hay al menos una solucion), y se
 destapan celdas solo si hacen falta para que sea unica. En la practica no hace
 falta destapar ninguna.
 
+### Picross 3D: no todas las pistas a la vista
+
+Con una pista en cada linea, el bloque salia lleno de ceros: un relieve de
+8x8x3 traia 28 ceros de 112 pistas, y un cero se resuelve sin pensar. El
+original no ensena todas las pistas: muchas caras van en blanco, y cuantas
+depende de la dificultad.
+
+Aqui se tapan de una en una, ceros primero, hasta el 30 % de las pistas en
+facil y el 65 % en experto. Cada tapa se queda solo si el puzzle se sigue
+resolviendo igual: con logica si antes bastaba, o con solucion unica. La
+ultima pista con circulo o cuadrado no se tapa nunca. En las pruebas quedan
+menos de la mitad de los ceros.
+
 ### Picross 3D sin pelearse con la pantalla
 
 Las criticas del Picross 3D original coinciden en dos problemas, y los dos
@@ -340,7 +361,10 @@ En el nonograma se echa a cara o cruz una vez por puzzle: o sale un dibujo de
 la biblioteca, o sale una figura generada. El dibujo sale 9 de cada 10 veces.
 
 El nonograma 2D tiene ademas su propia biblioteca, `data/pixeles.json`: 27
-dibujos de 7 a 13 pixeles, hechos para el nivel experto. Tres reglas:
+dibujos de 7 a 13 pixeles, que caen en facil y medio. Los tableros grandes
+salen de las laminas de Hormigas en silueta, a 10, 15, 20 y 25 de lado. Desde
+15, donde se tocan dos colores queda una celda vacia: los ojos, las manchas y
+las rayas se leen como un dibujo de lineas y no como un borron. Tres reglas:
 
 - **La rejilla mide lo que mide el dibujo.** Cada dibujo se recorta a su caja,
   asi que la rejilla puede salir rectangular (13x9, 11x12). Antes se centraba
@@ -379,7 +403,18 @@ Ademas solo tienes a mano las primeras cajas de la cola.
 
 El cuadro se dibuja en 3D y los cubos **no caen**: sale una hormiga del
 hormiguero por cada cubo, lo carga y se lo lleva. Eso no es adorno, es la unica
-pista visual de que esta sacando cada caja y por donde entra.
+pista visual de que esta sacando cada caja y por donde entra. Cada hormiga
+lleva el abdomen del color de su caja y anda con seis patas.
+
+**Se come primero lo mas cercano al hormiguero.** De los cubos al alcance, una
+caja toma antes los que tienen la ruta mas corta desde el hormiguero, por el
+camino de fuera. Antes se ordenaban por posicion en el tablero, y una caja se
+llevaba lo de arriba a la izquierda aunque tuviera cubos al lado.
+
+Hay **53 laminas** (`tools/build_laminas.py`), de animales, comida y objetos.
+En facil pueden salir 35, porque alli una lamina tiene como mucho seis
+colores. La que toca desbloquear no se repite hasta que han salido las demas
+(`Neuro.sinRepetir`).
 
 Lo que se quedo fuera a proposito: temporizadores, vidas, anuncios y mejoras de
 pago. Y **deshacer es libre e ilimitado**, que en el original es una mejora que
@@ -434,6 +469,7 @@ assets/
   js/worker-motor.js       Generacion en segundo plano
   js/rejilla-ui.js         Interfaz de rejilla: notas, deshacer, pistas
   js/core.js               Guardado, racha, cronometro, paneles
+  js/transicion.js         Transiciones entre pantallas (va en el <head>)
   js/ortografia.js         Modos y caja de Leitner
   js/entrenamiento.js      Los seis juegos de atencion
   js/nono.js               Nonograma 2D y picross 3D

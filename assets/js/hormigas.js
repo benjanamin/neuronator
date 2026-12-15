@@ -106,11 +106,49 @@ var Hormigas = (function () {
         primero(y * ancho + ancho - 1, -1, ancho); // desde la derecha
       }
     }
+    /* Se ordenan por lo que tarda una hormiga en llegar desde el hormiguero.
+       Antes se ordenaban por indice, y una caja se llevaba primero lo de
+       arriba a la izquierda aunque tuviera cubos al lado del hormiguero. */
+    var dist = Object.create(null);
+    for (var k = 0; k < out.length; k++) dist[out[k]] = distanciaNido(out[k], tablero, ancho, alto, soloAbajo);
     out.sort(function (a, b) {
-      return a - b;
+      return dist[a] - dist[b] || a - b;
     });
 
     return out;
+  }
+
+  /* El hormiguero esta debajo del cuadro, en el centro. Las hormigas salen
+     al camino de fuera, lo recorren hasta quedar enfrente del cubo y entran
+     en linea recta. Esta es la longitud de la ruta mas corta con la linea
+     despejada. Es la misma cuenta que hace la animacion en hormigas-3d.js. */
+  function distanciaNido(i, tablero, ancho, alto, soloAbajo) {
+    var x = i % ancho;
+    var y = Math.floor(i / ancho);
+    var cx = (ancho - 1) / 2;
+    var mejor = Infinity;
+    function libre(desde, paso, cuantos) {
+      for (var k = 0, j = desde; k < cuantos; k++, j += paso) {
+        if (tablero[j] !== VACIO) return false;
+      }
+      return true;
+    }
+    // Por abajo: a lo largo del camino de abajo y hacia arriba.
+    if (libre((alto - 1) * ancho + x, -ancho, alto - 1 - y)) {
+      mejor = Math.min(mejor, Math.abs(x - cx) + (alto - y));
+    }
+    if (soloAbajo) return mejor;
+    // Por los lados: hasta la esquina de abajo, subir y entrar.
+    var aIzq = cx + 1 + (alto - y) + (x + 1);
+    var aDer = ancho - cx + (alto - y) + (ancho - x);
+    if (libre(y * ancho, 1, x)) mejor = Math.min(mejor, aIzq);
+    if (libre(y * ancho + ancho - 1, -1, ancho - 1 - x)) mejor = Math.min(mejor, aDer);
+    // Por arriba: rodear por el lado mas corto.
+    if (libre(x, ancho, y)) {
+      var subir = alto + 1;
+      mejor = Math.min(mejor, cx + 1 + subir + (x + 1) + (y + 1), ancho - cx + subir + (ancho - x) + (y + 1));
+    }
+    return mejor;
   }
 
   function vecinos(i, ancho, alto) {

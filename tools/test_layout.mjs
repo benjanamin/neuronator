@@ -138,8 +138,10 @@ async function auditar(pagina, tel, info) {
           });
         }
         // En una pantalla de juego, lo que queda fuera no se puede tocar y es
-        // un fallo. En una que se desplaza, es normal.
-        if (!seDesplaza && (c.top > viewAlto - 1 || c.bottom < 1)) {
+        // un fallo. En una que se desplaza, es normal. Tambien es normal
+        // dentro de la vista del nonograma grande, que se desplaza sola.
+        const enVista = el.closest && el.closest('.nono-vista');
+        if (!seDesplaza && !enVista && (c.top > viewAlto - 1 || c.bottom < 1)) {
           r.fuera.push({ que: el.className || el.tagName, top: Math.round(c.top) });
         }
       }
@@ -155,8 +157,12 @@ async function auditar(pagina, tel, info) {
       }
 
       // El tablero no se puede salir por los lados.
-      for (const sel of ['.rejilla', '.nono', '.cuadro', '.zona3d', '.bloque-caja', '.nback-rejilla', '.corsi']) {
-        const el = document.querySelector(sel);
+      // Un nonograma de 20 o 25 es mas ancho que la pantalla a proposito: va
+      // dentro de una vista que se desplaza. Lo que no se puede salir es la
+      // vista.
+      for (const sel of ['.rejilla', '.nono-vista', '.nono', '.cuadro', '.zona3d', '.bloque-caja', '.nback-rejilla', '.corsi']) {
+        let el = document.querySelector(sel);
+        if (el && sel === '.nono' && el.closest('.nono-vista')) el = null;
         if (!el) continue;
         const c = el.getBoundingClientRect();
         if (c.left < -1 || c.right > viewAncho + 1) {

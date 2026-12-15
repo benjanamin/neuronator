@@ -464,6 +464,9 @@ var RejillaUI = (function () {
       refs.jaulas = [];
       refs.etiquetas = [];
       refs.jaulaDe = dentroDe;
+      // Celdas que llevan la etiqueta de su jaula: sus notas bajan un poco
+      // para que la etiqueta no las tape.
+      refs.conEtiqueta = Object.create(null);
       for (var q = 0; q < def.jaulas.length; q++) {
         var ja = def.jaulas[q];
         if (ja.cabecera !== undefined) continue; // kakuro usa cabeceras, no jaulas
@@ -475,6 +478,7 @@ var RejillaUI = (function () {
         var d = def.caja ? 0.085 : 0;
         var trozos = [];
         var minimo = Math.min.apply(null, jaula.celdas);
+        refs.conEtiqueta[minimo] = 1;
         for (z = 0; z < jaula.celdas.length; z++) {
           var i = jaula.celdas[z];
           var r = fila(i, lado);
@@ -763,6 +767,7 @@ var RejillaUI = (function () {
         }
         if (malas[i]) clases.push('mala');
         if (i === sel) clases.push('elegida');
+        if (refs.conEtiqueta && refs.conEtiqueta[i]) clases.push('con-etiqueta');
         if (est.resaltadas.indexOf(i) >= 0) clases.push('pista');
         if (def.lineas.length && v !== VACIA) clases.push('valor-' + def.valores[v]);
         c.className = clases.join(' ');

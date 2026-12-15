@@ -106,7 +106,9 @@ var HormigasUI = (function () {
     }
 
     /* La lamina que toca: una de este nivel que todavia no este en el
-       album. Si ya estan todas, cualquiera. */
+       album. Si ya estan todas, cualquiera. En los dos casos, sin repetir
+       hasta que hayan salido todas las demas: con azar puro salia la misma
+       lamina dos y tres veces seguidas. */
     function siguienteLamina(n) {
       var ids = Hormigas.idsDeNivel(n);
       if (!ids.length) return null;
@@ -114,8 +116,7 @@ var HormigasUI = (function () {
       var faltan = ids.filter(function (id) {
         return !tengo[id];
       });
-      var de = faltan.length ? faltan : ids;
-      return de[Math.floor(Math.random() * de.length)];
+      return Neuro.sinRepetir('hormigas-laminas', faltan.length ? faltan : ids);
     }
 
     function arrancar() {

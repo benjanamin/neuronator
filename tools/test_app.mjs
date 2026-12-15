@@ -87,7 +87,12 @@ await esperar(() => doc.querySelectorAll('#sesion .bloque').length > 0);
 {
   const bloques = [...doc.querySelectorAll('#sesion .bloque')];
   check('la sesion de hoy tiene tres bloques', bloques.length === 3, String(bloques.length));
-  check('el primer bloque es una rejilla', /rejilla\.html/.test(bloques[0].getAttribute('href')));
+  // El primer bloque alterna entre las rejillas de numeros y las de figuras
+  // (nonograma, picross 3D, hormigas), segun el dia. Antes se exigia rejilla
+  // y la prueba fallaba uno de cada tres dias.
+  check('el primer bloque es una rejilla o una figura',
+    /(rejilla|picross|hormigas)\.html/.test(bloques[0].getAttribute('href')),
+    bloques[0].getAttribute('href'));
   check('el segundo es ortografia', /ortografia\.html/.test(bloques[1].getAttribute('href')));
   check('el tercero es de atencion', /atencion\.html/.test(bloques[2].getAttribute('href')));
   check('cada bloque dice que entrena', bloques.every((b) => b.querySelector('small').textContent.length > 4));
@@ -188,7 +193,9 @@ seccion('Un bloque hecho se marca');
 {
   // Se anota una partida del juego que toca hoy y se recarga la portada.
   const href = doc.querySelector('#sesion .bloque').getAttribute('href');
-  const juego = /juego=([a-z]+)/.exec(href)[1];
+  // Hormigas no lleva ?juego=: el juego es la propia pagina.
+  const conJuego = /juego=([a-z0-9]+)/.exec(href);
+  const juego = conJuego ? conJuego[1] : /([a-z]+)\.html/.exec(href)[1];
   window.Neuro.registrar(juego, { completado: 1, ms: 60000, nivel: 'facil' });
 
   const otra = await abrirPagina(root, 'index.html', '', () => estado.fallos++);

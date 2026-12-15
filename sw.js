@@ -5,7 +5,7 @@
    falla si se queda atras. Antes se subia un numero a mano, y olvidarlo una
    vez dejaba al telefono sirviendo la version vieja, que se ve exactamente
    igual que un arreglo que no funciono. */
-const CACHE = 'neuronator-530481564330';
+const CACHE = 'neuronator-53a6867a5881';
 
 const SHELL = [
   'index.html',
@@ -24,6 +24,7 @@ const SHELL = [
   'assets/js/motor.js',
   'assets/js/variantes.js',
   'assets/js/core.js',
+  'assets/js/transicion.js',
   'assets/js/rejilla-ui.js',
   'assets/js/worker-motor.js',
   'assets/js/ortografia.js',
